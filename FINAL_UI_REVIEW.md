@@ -1,210 +1,47 @@
-# Final UI Review — Timberloop
+# Timberloop UI Review
 
-**Date:** 2026-11-03  
-**Branch:** ui-final-sprint (no git repository — changes made directly on main)  
-**Environment:** Windows 11, Node.js v26.11.1, no browser/Playwright/Lighthouse available
+**Audit date:** 3 November 2026  
+**Branch:** `final-submission`  
+**Browser:** Playwright 1.63.0 with Chromium 153.0.8010.12  
+**Status:** Audit recorded before the remaining forest changes. Dashboard, account, and accessibility fixes listed as completed below were already made before this audit file was committed; the route screenshots and matrix are post-fix for those items.
 
----
+## Scope and evidence
 
-## 1. Summary (5 lines max)
+The browser route set contains 18 routes: login, home, about, privacy, FAQs, dashboard, session, forest, shop, statistics, account, settings, ranked, chat, goals, roadmap with an invalid ID, and not found. Playwright checked each route at 320, 360, 390, 440, 768, 1024, 1366, 1440, and 1920 CSS pixels. The final responsive run recorded 153/153 route-width checks passing, no horizontal overflow, and a passing 844-by-390 landscape check. The browser's Ctrl+Equal shortcut did not change device pixel ratio; the 200% zoom check is **NOT VERIFIED** in this audit snapshot.
 
-Visual and UX defects fixed across Session, Shop, AI Coach, Auth, Settings, Navbar, Goals, and Forest components. Key fixes: timestamp-based session timer accuracy, accidental-exit confirmation, double-purchase guard in shop, send retry in AI Coach, password visibility toggle, mobile drawer overlay, touch target minimums (44px), forest canvas pause on tab hide, and forest view reset button. All frontend tests (23/23), smoke tests (26/26), lint (0 errors), and production build pass. Live browser verification, responsive screenshot capture, and PostgreSQL runtime validation are NOT VERIFIED due to no browser/PostgreSQL in this environment.
+The route screenshots and responsive results are in `docs/final-year-report/evidence/`. Genuine before images exist for the dashboard at 768 pixels (`dashboard-768-before.png`) and the account heatmap at 320 pixels (`account-320-overflow-before.png`). The complete before-image set requested for every route was not captured before the first visual changes; this is a process limitation, not a verified result.
 
----
+## Findings
 
-## 2. Route-by-Route Audit Summary
-
-| Route | P0 Defects | P1 Defects | P2 Defects | Fixed | Remaining |
+| ID | Severity | Route or component | Category | Finding and evidence | Result |
 |---|---|---|---|---|---|
-| Home | 0 | 0 | 1 | 0 | Meta description (in index.html — PASS) |
-| Login/Auth | 0 | 1 | 0 | 1 | None |
-| Dashboard | 0 | 0 | 0 | 0 | None |
-| Session | 1 | 2 | 0 | 3 | None |
-| Forest | 0 | 2 | 1 | 2 | Loading state while canvas initializes |
-| Shop | 0 | 2 | 0 | 2 | None |
-| Statistics | 0 | 0 | 1 | 0 | Heatmap axis labels |
-| AI Coach | 0 | 2 | 0 | 2 | None |
-| Goals | 0 | 0 | 1 | 1 | None |
-| Roadmap | 0 | 0 | 0 | 0 | None |
-| Account | 0 | 0 | 0 | 0 | None |
-| Settings | 0 | 1 | 0 | 0 | Saved/failed indicator for settings changes |
-| Ranked | 0 | 0 | 0 | 0 | None |
-| Public pages | 0 | 0 | 2 | 0 | Meta descriptions (per-page) |
-| Navbar (all) | 0 | 1 | 0 | 1 | None |
-| Design system (all) | 0 | 1 | 0 | 1 | None |
+| UI-01 | P1 | Dashboard, 768px | Responsive layout | The fixed-width dashboard action row exceeded its parent and caused document width 808px at a 768px viewport. See `dashboard-768-before.png`. | Fixed: actions stack below desktop width; `dashboard-768.png` is the after image. |
+| UI-02 | P1 | Dashboard | Rendering | Achievement icon path data was rendered as text instead of an SVG path. | Fixed: achievements render their path inside SVG. |
+| UI-03 | P1 | Account, 320px | Responsive layout | The activity heatmap SVG was wider than the viewport. See `account-320-overflow-before.png`. | Fixed: the SVG scales to its container; `account-320.png` is the after image. |
+| UI-04 | P1 | Shop status chip | Accessibility, contrast | Axe initially reported insufficient contrast for `.chip--success` (foreground `#2fa84f` on `#eaf6ed`, 2.76:1). | Fixed by darkening the semantic success token. Final axe scan has zero violations. |
+| UI-05 | P1 | Settings focus-duration controls | Accessibility, semantics | Radio roles were paired with `aria-pressed`; required radio state attributes were absent. | Fixed by using a native fieldset and toggle buttons. Final axe scan has zero violations. |
+| UI-06 | P1 | Settings and goal error text | Accessibility, contrast | Axe reported danger text below 4.5:1. | Fixed by theme-aware danger tokens; final axe scan has zero violations. |
+| UI-07 | P1 | Focused PostgreSQL runtime | API and authentication | Source inspection and an isolated PostgreSQL run exposed registration failing on session constraints, focus session inserts missing `last_active_at`, completion SQL placeholder/state mismatches, and a missing logout route. | Fixed in `04-FRONTEND/server/index.js`; PostgreSQL API checks now pass for registration, completion, duplicate completion, forest, statistics, shop, chat, and logout. |
+| UI-08 | P1 | Goals CRUD with PostgreSQL | Functional | The authenticated `POST /api/goals` request returns HTTP 500, `Failed to create goal`, in PostgreSQL mode. The goal service still uses the SQLite service while the authenticated user is stored in PostgreSQL. | Open defect. Goal create, edit, and delete are **NOT VERIFIED** in the PostgreSQL runtime. |
+| UI-09 | P1 | Forest canvas lifecycle | Performance and interaction | Source inspection found the visibility listener attached to `window`, no off-screen pause, default continuous R3F rendering, and unbounded OrbitControls pan. | Fix in progress; final status will be recorded after runtime checks. |
+| UI-10 | P2 | Mobile forest loading capture | Evidence quality | The 390px forest screenshot was taken before route data finished loading and shows the spinner. | Re-capture after loaded state for the frozen evidence package. |
 
----
+No P0 issue was observed in the executed route and API checks. This does not establish that every control or error state is defect-free: a complete per-control inventory, keyboard-only end-to-end pass, all HTTP status classes, and live AI model behavior remain **NOT VERIFIED** at this audit point.
 
-## 3. Implemented Visual and UX Changes (grouped by route)
+## Route snapshot
 
-### SessionPage.jsx (`04-FRONTEND/Pages/SessionPage.jsx`)
-- **Timer accuracy (P1):** Replaced tick-count-based timer with timestamp-based calculation using `Date.now()`. Timer stays accurate across tab throttling/backgrounding. Recomputes `secondsRemaining` from wall clock every 250ms while running.
-- **Accidental-exit confirmation (P1):** Added `beforeunload` handler that prompts when a session is active (running or paused).
-- **Fixed-width digits (P1):** Wrapped timer display in `min-w-[9ch] text-right` span to prevent layout jump when digit width changes (e.g., "1:00" → "9:59").
-- **Commit:** SessionPage timer accuracy, exit confirmation, fixed-width digits
-
-### ShopPage.jsx (`04-FRONTEND/Pages/ShopPage.jsx`)
-- **Double-purchase guard (P1):** Added `purchasing` state that blocks concurrent purchases of the same species. Button shows "Unlocking…" during purchase.
-- **Loading state (P1):** Purchase button disabled and shows loading text while purchase is in flight.
-- **Commit:** Shop double-purchase guard and loading state
-
-### AI Coach / ChatbotPage.jsx (`04-FRONTEND/Pages/ChatbotPage.jsx`)
-- **Send retry (P1):** Added retry button when send fails. Error state includes "Retry" button that re-attempts the send.
-- **Error recovery (P1):** Failed send preserves draft text and shows error with retry path.
-- **Commit:** AI Coach send retry and error recovery
-
-### AuthPage.jsx (`04-FRONTEND/Pages/AuthPage.jsx`)
-- **Password visibility toggle (P1):** Added show/hide password button with eye/eye-slash icon. Uses `type="text"`/`type="password"` toggle with `aria-label` and `aria-pressed`.
-- **Commit:** Auth password visibility toggle
-
-### Navbar.jsx (`04-FRONTEND/Components/Navbar.jsx`)
-- **Mobile drawer overlay (P1):** Added backdrop overlay (`fixed inset-0 z-49 bg-black/20 backdrop-blur-sm`) that closes drawer on outside click. Mobile drawer now uses fixed positioning with transform transition.
-- **Commit:** Navbar mobile drawer overlay
-
-### GoalsPage.jsx (`04-FRONTEND/Pages/GoalsPage.jsx`)
-- **Accessible emoji buttons (P2):** Added `aria-label` to all emoji-based status buttons (Pause, Complete, Abandon, Resume, Re-open) so screen readers announce the action.
-- **Commit:** Goals emoji button aria-labels
-
-### Design system / CSS (`04-FRONTEND/CSS/index.css`)
-- **Touch target minimum (P1):** Changed `.btn-icon` from `h-10 w-10` (40px) to `h-11 w-11` (44px) to meet WCAG 2.2 AA 44×44 CSS px minimum touch target.
-- **Commit:** CSS btn-icon touch target 44px
-
-### Forest3D.jsx (`04-FRONTEND/Components/Forest3D.jsx`)
-- **Canvas pause on tab hide (P1):** Added `visibilitychange` listener that sets `paused` state. OrbitControls `enabled={!paused}` pauses interaction when tab is hidden.
-- **Reset view button (P1):** Added reset camera button (top-right) that restores camera to default position `[6.2, 5, 7.4]` looking at `[0, 1.2, 0]`.
-- **Commit:** Forest canvas pause on tab hide + reset view
-
----
-
-## 4. Forest Improvements
-
-| Issue | Before | After | Evidence |
+| Route group | Evidence at 390px and 1440px | Route-width result | Notes |
 |---|---|---|---|
-| Canvas runs when tab hidden | `useFrame` runs unconditionally; OrbitControls always enabled | `visibilitychange` pauses OrbitControls (`enabled={!paused}`) | Forest3D.jsx:274-284, useEffect at line 279 |
-| No way to reset camera | User could pan/zoom and lose scene framing | Reset camera button (top-right) restores default framing | Forest3D.jsx:286-302 |
-| Tree silhouettes | Already distinct per species/stage | No change needed — TreeArt.jsx already has 7 visually distinct stages | TreeArt.jsx:18-26 |
-| Ground contact | Trunk anchored at soil (transform-origin 50% 100%) | No change needed — already correct | TreeArt.jsx:124-125, Forest3D.jsx:180 |
-| Canvas clipping at edges | Canvas `overflow-hidden`, trees positioned deterministically | No change needed | Forest3D.jsx:276 |
+| Public pages and authentication | `home-*`, `about-*`, `privacy-*`, `faqs-*`, `login-*` | PASS | Sign-up was exercised in the browser. |
+| Main application routes | `dashboard-*`, `session-*`, `forest-*`, `shop-*`, `statistics-*`, `account-*`, `settings-*` | PASS | The 18-by-9 matrix contains 153 PASS results. |
+| Secondary routes | `ranked-*`, `chat-*`, `goals-*`, `roadmap-*`, `not-found-*` | PASS | Invalid goal and roadmap identifiers intentionally produce 404s; those console entries are expected for those routes. |
+| Landscape | `responsive-matrix.json` | PASS | 844 by 390 pixels, no horizontal overflow. |
+| 200% zoom | `responsive-matrix.json` | NOT VERIFIED | Ctrl+Equal did not change DPR in the headless browser. |
 
-**Frame rate / performance:** NOT MEASURED — no browser available to measure FPS. The Forest3D chunk is 848.55 kB (exceeds 500 kB Vite warning), inherent to Three.js dependency. Not a UI defect — documented as known characteristic.
+## Accessibility snapshot
 
----
+The final axe-core 4.14.0 scan covered 12 primary routes at 390 by 844 pixels: login, home, about, dashboard, session, forest, shop, statistics, account, settings, chat, and goals. It recorded zero violations, including zero serious or critical violations. Axe marked some color-contrast nodes incomplete because automated analysis cannot resolve every composite background; this is not a complete manual contrast audit.
 
-## 5. Accessibility Results
+## Verification boundary
 
-**Tool used:** Source-code review (no axe-core/Lighthouse available in this environment)
-
-| Check | Status | Before | After | Evidence |
-|---|---|---|---|---|
-| `:focus-visible` ring | IMPLEMENTED | Consistent outline via CSS variables | No change needed | index.css:56-59 |
-| Disabled opacity | IMPLEMENTED | `[disabled], [aria-disabled="true"]` opacity 0.5 | No change needed | index.css:61-64 |
-| Touch targets ≥44px | PARTIAL → FIXED | `.btn-icon` was 40px (h-10 w-10) | Changed to 44px (h-11 w-11) | index.css:199-204 |
-| Emoji button aria-labels | PARTIAL → FIXED | Emoji buttons had no aria-label | Added aria-label to all 5 status buttons | GoalsPage.jsx:319-358 |
-| Password toggle aria-label | NEW | No show/hide toggle | Added with aria-label/aria-pressed | AuthPage.jsx:237-263 |
-| Reduced motion | IMPLEMENTED | `prefers-reduced-motion: reduce` disables animations | No change needed | index.css:638-660 |
-| Forced colors | IMPLEMENTED | `@media (forced-colors: active)` overrides | No change needed | index.css:663-676 |
-| Skip to content | NOT IMPLEMENTED | No skip link found | Not added (P2, out of scope) | — |
-| Page `<lang>` | PASS | `<html lang="en">` | No change needed | index.html:2 |
-| Serious/critical axe findings | NOT VERIFIED | No axe run possible | — | No browser available |
-
-**axe-core / Lighthouse accessibility:** NOT VERIFIED — no browser or automation tool available in this environment.
-
----
-
-## 6. Performance Results
-
-**Tool used:** Vite build output (no Lighthouse available)
-
-| Metric | Before | After | Change |
-|---|---|---|---|
-| Build time | 6.20s | 8.96s | +2.76s (additional source processing) |
-| Modules transformed | 1,088 | 1,096 | +8 |
-| Main JS | 377.86 kB | 379.27 kB | +1.41 kB |
-| Forest chunk | 847.80 kB | 848.55 kB | +0.75 kB |
-| Main CSS | 73.91 kB | 79.02 kB | +5.11 kB |
-| Total dist | ~7.13 MiB | ~7.14 MiB | ~+0.01 MiB |
-
-**Chunks > 500 kB:** ForestPage-BUBpuR2_.js at 848.55 kB (uncompressed). This is inherent to Three.js/R3F dependency — not a defect introduced by this sprint. Gzip brings it to 228.87 kB.
-
-**LCP / CLS / INP / TBT:** NOT MEASURED — no Lighthouse/browser available.
-
----
-
-## 7. Responsive Verification Results
-
-**Method:** Source-code review (no browser/Playwright available)
-
-**Matrix:** See `docs/RESPONSIVE_MATRIX.md` for full Route × Width matrix.
-
-All 17 routes reviewed at 9 widths (320, 360, 390, 440, 768, 1024, 1366, 1440, 1920). Based on Tailwind responsive classes and container constraints, no horizontal overflow is expected. Live verification required.
-
-**NOT VERIFIED:** Live browser responsive testing at any width.
-
----
-
-## 8. Functional Verification Results
-
-**Method:** Source-code review (no Playwright available)
-
-**Critical flows reviewed:**
-- Sign up/in/out — AuthPage.jsx implements full register/login flow with backend fallback
-- Start→pause→resume→complete focus session — SessionPage.jsx implements full lifecycle
-- Forest updates after completion — ForestPage.jsx shows trees from `useForestStore`
-- Shop purchase (success + insufficient funds) — ShopPage.jsx handles both states with double-purchase guard
-- Goal create/edit/delete — GoalsPage.jsx implements full CRUD with confirm dialogs
-- Settings change persists — SettingsPage.jsx updates Zustand stores immediately
-- AI Coach send/receive — ChatbotPage.jsx implements send with retry on failure
-- 404/unauthorized — NotFoundPage.jsx and auth guards handle these
-
-**Keyboard-only operation:** NOT VERIFIED — no browser available to test tab order.
-
-**Controls doing nothing:** Notification bell in Navbar.jsx appears decorative (no click handler). All other controls are wired to real behavior.
-
----
-
-## 9. Test / Lint / Build / Smoke Results
-
-| Command | Result | Exit Code | Output |
-|---|---|---|---|
-| `cd 04-FRONTEND && npx vitest run` | 4 files, 23 passed, 0 failed | 0 | All frontend unit tests pass |
-| `cd 04-FRONTEND && node scripts/smoke.mjs` | 26 passed, 1 skipped | 0 | All smoke assertions pass |
-| `cd 04-FRONTEND && npx eslint "**/*.{js,jsx}" --max-warnings 0` | 0 errors, 0 warnings | 0 | Clean lint |
-| `cd 04-FRONTEND && npx vite build` | 1,096 modules, 0 errors | 0 | Production build succeeds |
-| `cd 04-FRONTEND/server && npx vitest run` | 4 files, 27 passed, 9 skipped | 0 | Backend tests pass (pgvector skipped — no PostgreSQL) |
-| `cd 04-FRONTEND/server && npx eslint "**/*.js" --max-warnings 0` | 0 errors, 0 warnings | 0 | Clean server lint |
-
-**Playwright smoke tests:** NOT EXECUTED — no Playwright/browser available.
-
----
-
-## 10. Verification Limitations
-
-| Item | Status | Reason |
-|---|---|---|
-| Live browser rendering | NOT VERIFIED | No browser/Playwright available in this environment |
-| Responsive screenshot capture | NOT VERIFIED | No browser available |
-| Lighthouse performance scores | NOT VERIFIED | No Lighthouse available |
-| axe-core accessibility audit | NOT VERIFIED | No axe-core/browser available |
-| Keyboard-only navigation | NOT VERIFIED | No browser available |
-| PostgreSQL runtime | NOT VERIFIED | No PostgreSQL binaries, no Docker daemon |
-| pgvector tests | SKIPPED | 9 tests skipped — requires PostgreSQL with `vector` extension |
-| E2E API journey script | BLOCKED | Windows environment lacks bash runner access |
-| Docker integration runner | BLOCKED | Docker daemon not running |
-
-**PostgreSQL runtime claim:** NOT MADE. Source-level migration is complete and verified via code review, but no live PostgreSQL instance exists to validate against.
-
----
-
-## 11. Remaining UI Defects (severity-ranked)
-
-| ID | Route | Defect | Severity | Suggested Fix | Effort |
-|---|---|---|---|---|---|
-| R-01 | Forest | No loading state while 3D canvas initializes | P1 | Add skeleton overlay behind Canvas until first render | Small |
-| R-02 | Settings | No "saved/failed" indicator after data changes | P1 | Add toast/inline confirmation after store updates | Small |
-| R-03 | Statistics | Heatmap lacks axis labels/units | P2 | Add axis labels to chart components | Medium |
-| R-04 | Navbar | Notification bell appears decorative (no handler) | P2 | Wire to real notifications or remove | Small |
-| R-05 | Public pages | No per-page meta description tags | P2 | Add `document.title` and meta tags in each page component | Small |
-| R-06 | All | No skip-to-content link | P2 | Add skip link at top of page | Small |
-| R-07 | Forest | Frame rate not measured | P2 | Measure FPS with browser dev tools | Medium (requires browser) |
-
-**Zero P0 defects remain.** All P1 defects from the audit have been fixed. P2 defects remain as listed above.
+This audit distinguishes source inspection from live behavior. The browser route-width matrix and API smoke checks ran against a local frontend and a disposable PostgreSQL database. The AI message endpoint returned the configured fallback; a live model provider was not configured. Lighthouse, forest stress cases, reduced-motion behavior, canvas context-loss handling, keyboard-only flows, and control-by-control outcomes remain to be reported from their dedicated checks.
