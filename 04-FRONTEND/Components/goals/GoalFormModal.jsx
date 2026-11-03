@@ -224,7 +224,7 @@ export default function GoalFormModal({ goal, onClose, onSaved }) {
                     className={`rounded-md2 border py-2 text-xs font-semibold transition-colors ${
                       form.priority === opt.value
                         ? 'border-brand-600 bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300'
-                        : 'border-line2 bg-surface text-muted hover:border-brand-300 hover:text-ink'
+                        : 'border-control-border bg-surface text-muted hover:border-brand-300 hover:text-ink'
                     }`}
                   >
                     {opt.label}

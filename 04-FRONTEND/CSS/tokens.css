@@ -65,7 +65,8 @@
   --c-faint:    #57705F;  /* tertiary text — 4.71:1 canvas, 5.40:1 white
                            * (darkened from #8AA095: was 2.43:1, FAIL) */
   --c-line:     #DDE6DA;  /* borders / hairlines */
-  --c-line2:    #E7EEE3;  /* softer borders */
+  --c-line2:    #E7EEE3;  /* softer decorative borders */
+  --c-control-border: #82927F; /* interactive boundaries; >=3:1 on light surfaces */
 
   /* ── Neutrals · RGB channels for Tailwind ──────────────────────────────── *
    * tailwind.config.js maps `bg-canvas`, `text-ink`, `border-line`, … to
@@ -80,6 +81,7 @@
   --c-faint-rgb:    87 112 95;
   --c-line-rgb:     221 230 218;
   --c-line2-rgb:    231 238 227;
+  --c-control-border-rgb: 130 146 127;
 
   /* ── Type scale · modular ratio 1.25, base 16px ─────────────────────────── *
    * // ui-ux-pro-max skill: 1.25 modular scale, §Typography                  *
@@ -157,6 +159,7 @@
   --c-faint:    #839D85;
   --c-line:     #2A3D2C;
   --c-line2:    #243526;
+  --c-control-border: #5F7A63; /* >=3:1 on dark surfaces */
   --c-success: #7FC891;
   --c-danger:  #FF7373;
   --c-success-rgb: 127 200 145;
@@ -171,6 +174,7 @@
   --c-faint-rgb:    131 157 133;
   --c-line-rgb:     42 61 44;
   --c-line2-rgb:    36 53 38;
+  --c-control-border-rgb: 95 122 99;
 
   /* Elevation reads as a darker halo on dark surfaces */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);

@@ -183,7 +183,7 @@ export default function SessionPage() {
 className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-semibold transition-colors ${
   durationMinutes === mins
     ? 'bg-brand-600 text-white shadow-[0_0_0_2px_rgba(47,108,65,0.25)]'
-    : 'border ' + (dark ? 'border-white/15 text-white/60 hover:bg-white/10' : 'border-line2 bg-surface text-ink hover:border-brand-300')
+    : 'border ' + (dark ? 'border-control-border text-white/80 hover:bg-white/10' : 'border-control-border bg-surface text-ink hover:border-brand-300')
 }`}
 >
                     {mins}m
@@ -201,7 +201,7 @@ className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm fo
                 onChange={handleCustom}
                 placeholder={String(durationMinutes)}
                 className={`w-20 rounded-full border px-3 py-2 text-center text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 ${
-                  dark ? 'bg-white/5 border-white/10 text-white placeholder:text-white/20' : 'bg-surface border-line2 text-ink'
+                  dark ? 'bg-white/5 border-control-border text-white placeholder:text-white/50' : 'bg-surface border-control-border text-ink'
                 }`}
               />
               <span className={`text-xs ${faint}`}>min ({MIN_DURATION_MIN}–{MAX_DURATION_MIN})</span>
@@ -225,8 +225,8 @@ className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm fo
                       active
                         ? 'border-brand-400 bg-surface'
                         : dark
-                          ? 'border-white/10 hover:border-white/25'
-                          : 'border-line2 bg-surface/50 hover:border-brand-300 hover:bg-surface'}`}
+                          ? 'border-control-border hover:border-brand-400'
+                          : 'border-control-border bg-surface/50 hover:border-brand-300 hover:bg-surface'}`}
                     title={vis.name}
                     aria-label={`Grow a ${vis.name}`}>
                     <span className="h-10 w-10"><TreeArt species={id} stage="small" className="h-full w-full" /></span>
@@ -350,7 +350,7 @@ className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm fo
                 placeholder="What do you want to focus on?"
                 aria-label="Add a task"
                 className={`flex-1 min-h-[44px] rounded-lg border border-line2 bg-surface px-4 py-2 text-sm text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-brand-500 ${
-                  dark ? 'bg-white/5 border-white/10 text-white placeholder:text-white/20' : ''
+                  dark ? 'bg-white/5 border-control-border text-white placeholder:text-white/50' : ''
                 }`}
               />
               <button
@@ -488,12 +488,12 @@ className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm fo
  */
 function TodoItem({ task, onToggle, onRemove, ink, faint, dark }) {
   return (
-    <label className="group flex items-center gap-3 p-3 rounded-lg border border-line2 bg-surface cursor-pointer transition-colors hover:bg-surface2">
+    <label className="group flex items-center gap-3 p-3 rounded-lg border border-control-border bg-surface cursor-pointer transition-colors hover:bg-surface2">
       <input
         type="checkbox"
         checked={task.completed}
         onChange={() => onToggle(task.id)}
-        className={`h-4 w-4 rounded transition-colors ${dark ? 'border-white/30' : 'border-line2'} ${
+        className={`h-4 w-4 rounded transition-colors ${dark ? 'border-control-border' : 'border-control-border'} ${
           task.completed
             ? 'bg-brand-600 border-brand-600'                : dark
                   ? 'bg-white/5'

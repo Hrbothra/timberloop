@@ -177,7 +177,7 @@
     box-shadow: 0 1px 2px rgba(20, 38, 24, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   }
   .btn--secondary {
-    @apply btn border border-line2 bg-surface text-ink hover:border-brand-300 hover:bg-brand-50;
+    @apply btn border border-control-border bg-surface text-ink hover:border-brand-300 hover:bg-brand-50;
   }
   :root.dark .btn--secondary:hover {
     background-color: rgb(var(--c-surface2-rgb));
@@ -222,7 +222,7 @@
            bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-10;
   }
   select.field:focus {
-    @apply border-brand-400 ring-2 ring-brand-500/15 outline-none;
+    @apply border-brand-600 ring-2 ring-brand-500/15 outline-none;
   }
   select.field:invalid,
   select.field--invalid {
@@ -245,7 +245,7 @@
     @apply peer sr-only;
   }
   .check-wrap .check-box {
-    @apply h-5 w-5 rounded-sm2 border-2 border-line2 bg-surface
+    @apply h-5 w-5 rounded-sm2 border-2 border-control-border bg-surface
            transition-colors duration-150
            peer-checked:border-brand-600 peer-checked:bg-brand-600
            peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/30;
@@ -258,7 +258,7 @@
     background-size: 14px;
   }
   .check-wrap .check-circle {
-    @apply h-5 w-5 rounded-full border-2 border-line2 bg-surface
+    @apply h-5 w-5 rounded-full border-2 border-control-border bg-surface
            transition-colors duration-150
            peer-checked:border-brand-600 peer-checked:bg-brand-600
            peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/30;
@@ -346,9 +346,9 @@
 /* ═══ FORMS / FIELD GROUPS ════════════════════════════════════════════════════ */
   /* // ui-ux-pro-max skill: field composition, §Forms */
   .field {
-    @apply w-full rounded-md2 border border-line2 bg-surface px-3.5 py-2.5 text-sm text-ink
+    @apply w-full rounded-md2 border border-control-border bg-surface px-3.5 py-2.5 text-sm text-ink
            placeholder:text-faint transition-colors
-           focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15 focus:outline-none;
+           focus:border-brand-600 focus:ring-2 focus:ring-brand-500/15 focus:outline-none;
   }
   .field--invalid {
     @apply border-danger focus:border-danger focus:ring-danger/15;

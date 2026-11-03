@@ -26,6 +26,7 @@ export default {
         faint:    'rgb(var(--c-faint-rgb) / <alpha-value>)',    // tertiary text
         line:     'rgb(var(--c-line-rgb) / <alpha-value>)',     // borders
         line2:    'rgb(var(--c-line2-rgb) / <alpha-value>)',    // softer borders
+        'control-border': 'rgb(var(--c-control-border-rgb) / <alpha-value>)', // interactive boundaries
 
         // Brand evergreen scale (focus / primary)
         brand: {

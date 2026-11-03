@@ -191,7 +191,7 @@ export default function NodeDetail({ nodeId, nodes, dependencies, onClose }) {
                 className={`rounded-md2 border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                   node.status === opt.value
                     ? 'border-brand-600 bg-brand-600 text-white'
-                    : 'border-line2 bg-surface text-muted hover:border-brand-300 hover:text-ink'
+                    : 'border-control-border bg-surface text-muted hover:border-brand-300 hover:text-ink'
                 }`}
               >
                 {opt.label}

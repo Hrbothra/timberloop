@@ -269,7 +269,7 @@ export default function AuthPage() {
                 type="checkbox"
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
-                className="h-4 w-4 rounded border-line2 bg-surface text-brand-600 focus:ring-2 focus:ring-brand-500/20"
+                className="h-4 w-4 rounded border-control-border bg-surface text-brand-600 focus:ring-2 focus:ring-brand-500/20"
               />
               <span>Remember me</span>
             </label>

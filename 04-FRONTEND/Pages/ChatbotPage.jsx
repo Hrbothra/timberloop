@@ -318,7 +318,7 @@ export default function ChatbotPage() {
                   placeholder="Ask your coach…"
                   rows={1}
                   aria-label="Message your coach"
-                  className="min-h-[48px] flex-1 resize-none rounded-lg border border-line2 bg-surface px-4 py-3 text-sm text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                  className="min-h-[48px] flex-1 resize-none rounded-lg border border-control-border bg-surface px-4 py-3 text-sm text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-brand-500/40"
                 />
                 <button
                   type="submit"
