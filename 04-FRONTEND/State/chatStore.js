@@ -71,20 +71,30 @@ export const useChatStore = create((set, get) => ({
     if (!activeConversationId || !content.trim()) return null
     const userMsg = { role: 'user', content: content.trim(), createdAt: new Date().toISOString() }
     set({ messages: [...messages, userMsg], sending: true, error: null })
-    const r = await api.sendMessage({ conversationId: activeConversationId, content: content.trim() })
-    if (!r.ok) {
-      // Optimistically keep the user message but surface the failure.
-      set({ sending: false, error: r.message, backendAvailable: false })
-      return null
+    try {
+      const r = await api.sendMessage({ conversationId: activeConversationId, content: content.trim() })
+      if (!r.ok) throw new Error(r.message || 'Could not send your message. Please try again.')
+      // The user message is already shown optimistically; append the assistant
+      // reply persisted by the backend.
+      if (r.data.assistantMessage) {
+        set({ messages: [...get().messages, r.data.assistantMessage], sending: false, backendAvailable: true, error: null })
+      } else {
+        set({ sending: false, backendAvailable: true, error: null })
+      }
+      return r.data.assistantMessage || null
+    } catch (error) {
+      // Keep the conversation available for retry. A single failed message does
+      // not mean the health-checked API is offline, and the composer restores
+      // the draft when this promise rejects.
+      const currentMessages = get().messages
+      const lastMessage = currentMessages[currentMessages.length - 1]
+      set({
+        messages: lastMessage === userMsg ? currentMessages.slice(0, -1) : currentMessages,
+        sending: false,
+        error: error?.message || 'Could not send your message. Please try again.',
+      })
+      throw error
     }
-    // The user message is already shown optimistically; append the assistant
-    // reply persisted by the backend.
-    if (r.data.assistantMessage) {
-      set({ messages: [...get().messages, r.data.assistantMessage], sending: false, backendAvailable: true })
-    } else {
-      set({ sending: false, backendAvailable: true })
-    }
-    return r.data.assistantMessage || null
   },
 
   reset: () => set({ ...initial }),
