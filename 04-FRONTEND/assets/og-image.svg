@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">Forest Forge — Grow focus slowly</title>
+  <desc id="desc">A calm green productivity field with a single tree and the Forest Forge name</desc>
+  <rect width="1200" height="630" fill="#f3f5f0"/>
+  <circle cx="1020" cy="110" r="180" fill="#e2eadc"/>
+  <path d="M0 450c220-100 410-90 600 0s380 100 600 0v180H0Z" fill="#dce9d3"/>
+  <path d="M830 520 690 280h85L720 170l140 160h-72l120 190Z" fill="#2f5d50"/>
+  <path d="M816 488h38v72h-38z" fill="#7b5530"/>
+  <text x="86" y="220" fill="#172117" font-family="Arial, sans-serif" font-size="72" font-weight="700">Forest Forge</text>
+  <text x="90" y="300" fill="#2f5d50" font-family="Arial, sans-serif" font-size="38">Grow focus slowly.</text>
+  <text x="90" y="370" fill="#5a6358" font-family="Arial, sans-serif" font-size="26">Plan one task. Focus with intention. Keep growing.</text>
+</svg>

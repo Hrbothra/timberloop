@@ -1,0 +1,2 @@
+- Protected routes: `/dashboard`, `/session`, `/forest`, `/shop`, `/statistics`, `/account`, `/settings`, `/ranked/matches`, `/ranked/leaderboard`.
+- `/ranked/matches` and `/ranked/leaderboard` implement the ranked 1v1 competition system where each player uploads their own notes and competes under a common timer.

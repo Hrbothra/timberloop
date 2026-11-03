@@ -1,0 +1,33 @@
+# ==========================================
+# FOCUS FORGE - BACKEND DEVELOPMENT DOCKERFILE
+# ==========================================
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install build dependencies for native compilation and dumb-init for signals
+RUN apk add --no-cache python3 make g++ dumb-init
+
+# Fix directory ownership for non-root node user
+RUN chown -R node:node /app
+USER node
+
+# Copy manifests and install dependencies
+COPY --chown=node:node package.json package-lock.json ./
+RUN npm ci
+
+# Source code is mounted via Docker Compose volume in development
+COPY --chown=node:node 05-BACKEND ./05-BACKEND
+COPY --chown=node:node 06-DATABASE ./06-DATABASE
+
+ENV NODE_ENV=development
+ENV PORT=3000
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
+
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "05-BACKEND/API/server.js"]

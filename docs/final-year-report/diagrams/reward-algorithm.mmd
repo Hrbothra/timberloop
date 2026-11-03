@@ -1,0 +1,33 @@
+flowchart TD
+  Start([Session Complete Request]) --> ValidateClaim[Clamp client activeFocusSeconds]
+  ValidateClaim --> WallClockCheck{claimed <= wallClock + 5s grace?}
+  
+  WallClockCheck -->|No: Claimed too high| LogAnomaly[Log integrity_events: implausible_active_seconds]
+  LogAnomaly --> CapSeconds[activeSeconds = wallClockCap + 5s]
+  WallClockCheck -->|Yes| CapSeconds
+
+  CapSeconds --> ComputeRatio[ratio = activeSeconds / requestedFocusSeconds]
+  
+  ComputeRatio --> RatioCheck{ratio >= 0.98?}
+  RatioCheck -->|Yes: Full Focus| FullAward[outcome = 'completed'\nBase: +30 XP, +10 Focus Points]
+  RatioCheck -->|No| PartialCheck{activeSeconds >= 480s?}
+
+  PartialCheck -->|Yes: Partial Focus| PartialAward[outcome = 'partial'\nBase: +15 XP, 0 Focus Points]
+  PartialCheck -->|No: Under 8 min| ZeroAward[outcome = 'completed'\nBase: 0 XP, 0 Focus Points]
+
+  FullAward --> DailyCapCheck{account daily_xp + award <= 300?}
+  PartialAward --> DailyCapCheck
+  ZeroAward --> PersistSession
+
+  DailyCapCheck -->|Yes| AwardAll[Award calculated XP & Cosmetics to Account]
+  DailyCapCheck -->|Exceeds 300 cap| ClampDaily[Award clamped XP to reach 300 max cap]
+
+  AwardAll --> PersistSession[UPDATE focus_sessions status='completed']
+  ClampDaily --> PersistSession
+
+  PersistSession --> TreeCheck{outcome == 'completed'?}
+  TreeCheck -->|Yes| GrowTree[INSERT INTO trees: Alive sapling planted in forest]
+  TreeCheck -->|No: Partial / Failed| FailTree[Session recorded without tree or withered]
+
+  GrowTree --> End([Return 200 OK + Rewards JSON])
+  FailTree --> End

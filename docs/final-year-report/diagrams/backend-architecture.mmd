@@ -1,0 +1,58 @@
+flowchart TB
+  subgraph EntryPoint["Express HTTP Entry (server/index.js)"]
+    HTTPReq["Incoming HTTP Request"] --> SecurityPipeline
+  end
+
+  subgraph SecurityPipeline["Security & Gatekeeping Pipeline"]
+    direction TB
+    CORSCheck["1. CORS Whitelist Validator"]
+    SecHeaders["2. Security Headers Middleware (CSP, HSTS, NoSniff)"]
+    BodySizeLimit["3. Payload Size Guard (100kb standard / 30mb webcam)"]
+    RateLimiter["4. Memory Rate Limiter (Token bucket per route/IP)"]
+    CSRFGuard["5. CSRF Protection (Double-submit cookie validation)"]
+    AuthGuard["6. requireAuth Middleware (Cookie / Bearer token SHA-256 hash lookup)"]
+
+    CORSCheck --> SecHeaders --> BodySizeLimit --> RateLimiter --> CSRFGuard --> AuthGuard
+  end
+
+  subgraph RoutingLayer["API Routing & Controllers"]
+    direction TB
+    AuthCtrl["Auth Routes (/api/auth)"]
+    SessionCtrl["Focus Session Controller (/api/session)"]
+    ForestCtrl["Forest & Tree Controller (/api/forest)"]
+    ShopCtrl["Shop & Catalog Controller (/api/shop)"]
+    GoalsCtrl["Goals Router (/api/goals)"]
+    RoadmapsCtrl["Roadmaps Router (/api/roadmaps)"]
+    StatsCtrl["Stats & Summary Controller (/api/stats, /api/statistics)"]
+    ChatCtrl["AI Coach Chat Controller (/api/chat)"]
+  end
+
+  AuthGuard --> RoutingLayer
+
+  subgraph DomainServices["Domain Service Layer"]
+    direction TB
+    GoalService["goalService.js\n• Input validation rules\n• 409 Incomplete node blocker"]
+    RoadmapService["roadmapService.js\n• Iterative BFS cycle detection\n• 500 Node & 50 Edge guard\n• Child node reparenting"]
+    RetrieverModule["retriever.js & embeddings.js\n• 384-dim semantic embedding\n• Cosine similarity search"]
+    Scheduler["scheduler.js\n• Daily XP reset & cleanup tasks"]
+  end
+
+  GoalsCtrl --> GoalService
+  RoadmapsCtrl --> RoadmapService
+  ChatCtrl --> RetrieverModule
+
+  subgraph DatabaseAbstraction["Database Abstraction & Engine"]
+    DbFacade["databaseService.js (Relational Proxy & withTransaction)"]
+    SqliteEngine["db.js (node:sqlite DatabaseSync Singleton)"]
+    Pragmas["PRAGMA WAL\nPRAGMA foreign_keys = ON\nPRAGMA busy_timeout = 5000\nPRAGMA cache_size = -64000"]
+    DbFiles[("SQLite Storage File\ndata/focusforge.db\n(+ WAL & SHM files)")]
+
+    DbFacade --> SqliteEngine
+    SqliteEngine --> Pragmas
+    Pragmas --> DbFiles
+  end
+
+  RoutingLayer --> DbFacade
+  GoalService --> DbFacade
+  RoadmapService --> DbFacade
+  RetrieverModule -.-> DbFacade

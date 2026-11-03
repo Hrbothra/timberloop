@@ -1,0 +1,60 @@
+sequenceDiagram
+  autonumber
+  actor User as End User
+  participant Browser as Web Browser (React Client)
+  participant API as Express API Server
+  participant Security as Security Middleware
+  participant DB as SQLite Database (node:sqlite)
+
+  %% ── Registration / Login ──
+  rect rgb(240, 248, 255)
+    note over User, DB: 1. Authentication Phase (Login / Register)
+    User->>Browser: Enters email & password
+    Browser->>API: POST /api/auth/login { email, password }
+    API->>DB: SELECT * FROM users WHERE email = ?
+    DB-->>API: User record (password_hash)
+    API->>API: bcrypt.compare(password, password_hash)
+    alt Invalid Password
+      API-->>Browser: 401 Unauthorized { error: 'invalid_credentials' }
+      Browser-->>User: Display error message
+    else Valid Password
+      API->>API: Generate randomUUID() session token & token_hash = SHA256(token)
+      API->>DB: INSERT INTO sessions (id, user_id, token_hash, expires_at)
+      API-->>Browser: Set-Cookie: ff_session=token (HttpOnly, SameSite=Lax)<br/>Set-Cookie: ff_csrf=secret (Readable, SameSite=Lax)<br/>JSON { user, account }
+      Browser-->>User: Navigate to /dashboard
+    end
+  end
+
+  %% ── Authenticated Request ──
+  rect rgb(245, 255, 245)
+    note over User, DB: 2. Protected Route Request
+    User->>Browser: Performs action (e.g. create goal or plant tree)
+    Browser->>API: POST /api/goals (Headers: Cookie: ff_session, X-CSRF-Token: secret)
+    API->>Security: Validate CSRF token matches ff_csrf cookie
+    alt CSRF Mismatch
+      Security-->>Browser: 403 Forbidden { error: 'invalid_csrf' }
+    else CSRF Valid
+      Security->>API: Extract ff_session token & compute hash = SHA256(token)
+      API->>DB: SELECT s.*, u.* FROM sessions s JOIN users u ON u.id = s.user_id<br/>WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.expires_at > NOW()
+      alt Session Expired or Revoked
+        DB-->>API: null
+        API-->>Browser: 401 Unauthorized { error: 'invalid_token' }
+      else Session Active
+        DB-->>API: Session + User records
+        API->>API: Attach req.user = user
+        API->>DB: Execute domain logic within transaction
+        DB-->>API: Success
+        API-->>Browser: 201 Created { goal }
+      end
+    end
+  end
+
+  %% ── Logout ──
+  rect rgb(255, 245, 245)
+    note over User, DB: 3. Session Revocation (Logout)
+    User->>Browser: Clicks Logout
+    Browser->>API: POST /api/auth/logout
+    API->>DB: UPDATE sessions SET revoked_at = NOW() WHERE token_hash = SHA256(token)
+    API-->>Browser: Clear-Cookie: ff_session, ff_csrf
+    Browser-->>User: Redirect to /login
+  end

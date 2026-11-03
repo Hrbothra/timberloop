@@ -1,0 +1,713 @@
+/* ──────────────────────────────────────────────────────────────────────────────
+ * Timberloop — index.css (single Tailwind entry)
+ *
+ * Layered architecture: reset → layout → components → forms → feedback →
+ * navigation → data-display → motion → accessibility.
+ * Tokens are in tokens.css; this file is the single tailwind entry that
+ * references them via @apply.
+ *
+ * Citation:
+ *  // ui-ux-pro-max skill: layered CSS architecture, §Architecture
+ * ────────────────────────────────────────────────────────────────────────────── */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ═══ RESET / BASE ════════════════════════════════════════════════════════════ */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    min-width: 320px;
+  }
+  /* Ambient natural wash — layered soft radial tints, kept calm and consistent. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 40rem at 85% -10%, rgba(47, 108, 65, 0.07), transparent 60%),
+      radial-gradient(50rem 36rem at -15% 20%, rgba(208, 138, 60, 0.06), transparent 55%),
+      radial-gradient(70rem 50rem at 50% 110%, rgba(47, 108, 65, 0.05), transparent 60%);
+  }
+  ::selection {
+    background: rgba(47, 108, 65, 0.18);
+  }
+  /* Dark mode: the ambient wash must not glow on a dark canvas. */
+  :root.dark body::before {
+    background:
+      radial-gradient(60rem 40rem at 85% -10%, rgba(99, 167, 103, 0.10), transparent 60%),
+      radial-gradient(50rem 36rem at -15% 20%, rgba(208, 138, 60, 0.06), transparent 55%),
+      radial-gradient(70rem 50rem at 50% 110%, rgba(99, 167, 103, 0.07), transparent 60%);
+  }
+  :root.dark ::selection {
+    background: rgba(127, 202, 145, 0.28);
+  }
+  /* Focus ring is token-defined (CSS/tokens.css) — single consistent style. */
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+  /* Disabled opacity layer */
+  [disabled], [aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+/* ═══ LAYOUT PRIMITIVES ═══════════════════════════════════════════════════════ */
+@layer components {
+  /* Page shell — most pages use this. */
+  /* // ui-ux-pro-max skill: responsive containers, §Layout */
+  .page {
+    @apply mx-auto w-full max-w-6xl px-4 pt-6 pb-16 sm:px-6 lg:px-8;
+  }
+  .page--narrow {
+    @apply mx-auto w-full max-w-3xl px-4 pt-6 pb-16 sm:px-6;
+  }
+  /* Stacked sections — vertical spacing between page blocks. */
+  .page-stack {
+    @apply flex flex-col gap-8;
+  }
+  /* Toolbar — horizontal row with items and end-aligned actions. */
+  .toolbar {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
+  /* Cluster — tight horizontal group for tags, chips, inline items. */
+  .cluster {
+    @apply flex flex-wrap items-center gap-2;
+  }
+  /* Container query wrapper — for card-level responsive behavior. */
+  /* // ui-ux-pro-max skill: container queries, §Responsive */
+  .container-query {
+    container-type: inline-size;
+  }
+
+/* ═══ SURFACES ════════════════════════════════════════════════════════════════ */
+  /* Panel — card / raised surface. */
+  .panel {
+    @apply rounded-lg2 border border-line bg-surface shadow-card;
+    border-color: rgb(var(--c-line-rgb) / 0.7);
+  }
+  /* Dark mode: fixed-alpha shadows read as mud — use the token elevation. */
+  :root.dark .panel {
+    box-shadow: var(--shadow-1);
+  }
+  :root.dark .panel--hero {
+    box-shadow: var(--shadow-2);
+  }
+  .panel--flat {
+    @apply rounded-lg2 border border-line bg-surface2;
+  }
+  .panel--padded {
+    @apply p-5 sm:p-6;
+  }
+  /* Elevated feature panel — gently layered, not heavy. */
+  .panel--hero {
+    @apply relative overflow-hidden rounded-xl border border-line bg-surface shadow-lift;
+  }
+  .panel--hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(26rem 16rem at 90% 0%, rgba(47, 108, 65, 0.10), transparent 60%),
+      radial-gradient(22rem 14rem at 0% 100%, rgba(208, 138, 60, 0.08), transparent 55%);
+    pointer-events: none;
+  }
+  /* Section card — panel with header + body structure. */
+  .section-card {
+    @apply panel panel--padded;
+  }
+  .section-card__header {
+    @apply mb-4;
+  }
+  .section-card__title {
+    @apply text-lg font-bold text-ink;
+  }
+  .section-card__desc {
+    @apply mt-1 text-sm leading-relaxed text-muted;
+  }
+
+/* ═══ PAGE COMPOSITION ════════════════════════════════════════════════════════ */
+  /* Page header — used on nearly every page: eyebrow + h1 + subtitle.
+   * // ui-ux-pro-max skill: page headings, §Typography */
+  .page-header {
+    @apply mb-8 pt-2;
+  }
+  .page-header__title {
+    @apply mt-3 font-display text-4xl font-bold text-ink sm:text-5xl;
+  }
+  .page-header__subtitle {
+    @apply mt-2 text-sm leading-relaxed text-muted;
+  }
+  /* Compact page header — used on pages like About, FAQs, Privacy, Shop. */
+  .page-header--compact .page-header__title {
+    @apply mt-1 text-2xl font-bold tracking-tight text-ink;
+  }
+  /* Hairline divider */
+  .hairline {
+    @apply border-t border-line;
+  }
+
+/* ═══ BUTTONS ═════════════════════════════════════════════════════════════════ */
+  /* // ui-ux-pro-max skill: button variants, §Components */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md2 px-4 py-2.5
+           text-sm font-semibold transition-colors duration-150
+           focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn--primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-800;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0));
+    box-shadow: 0 1px 2px rgba(20, 38, 24, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  .btn--accent {
+    @apply btn bg-accent-500 text-white hover:bg-accent-600 active:bg-accent-700;
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0));
+    box-shadow: 0 1px 2px rgba(20, 38, 24, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+  .btn--secondary {
+    @apply btn border border-line2 bg-surface text-ink hover:border-brand-300 hover:bg-brand-50;
+  }
+  :root.dark .btn--secondary:hover {
+    background-color: rgb(var(--c-surface2-rgb));
+    border-color: var(--c-primary-400);
+  }
+  .btn--ghost {
+    @apply btn bg-transparent text-muted hover:bg-surface2 hover:text-ink;
+  }
+  .btn--danger {
+    @apply btn bg-transparent text-danger hover:bg-danger/10;
+  }
+  .btn--sm {
+    @apply px-3 py-1.5 text-[13px];
+  }
+  .btn--lg {
+    @apply px-6 py-3 text-[15px];
+  }
+  /* Icon button — square, no label. Minimum 44x44 touch target per WCAG 2.2. */
+  .btn-icon {
+    @apply inline-flex h-11 w-11 items-center justify-center rounded-md2
+           text-muted transition-colors duration-150
+           hover:bg-surface2 hover:text-ink
+           focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* Loading button: content hidden, spinner shown. */
+  .btn--loading {
+    @apply relative text-transparent pointer-events-none;
+  }
+  .btn--loading::after {
+    content: "";
+    position: absolute;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+  }
+  /* ── Select / dropdown ────────────────────────────────── */
+  /* // ui-ux-pro-max skill: native select, §Forms */
+  select.field {
+    @apply appearance-none bg-[url('data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2216%22%20height%3D%2216%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20fill%3D%22%235E7264%22%20d%3D%22m4%206%204%204%204-4%22%2F%3E%3C%2Fsvg%3E')]
+           bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-10;
+  }
+  select.field:focus {
+    @apply border-brand-400 ring-2 ring-brand-500/15 outline-none;
+  }
+  select.field:invalid,
+  select.field--invalid {
+    @apply border-danger focus:border-danger focus:ring-danger/15;
+  }
+
+  /* ── Textarea ────────────────────────────────────────── */
+  textarea.field {
+    @apply resize-y min-h-[80px];
+  }
+
+  /* ── Checkbox / Radio ────────────────────────────────── */
+  /* Custom checkbox — visual only, accessible native input preserved. */
+  /* // ui-ux-pro-max skill: custom checkbox, §Forms */
+  .check-wrap {
+    @apply relative flex items-center gap-2 cursor-pointer select-none;
+  }
+  .check-wrap input[type="checkbox"],
+  .check-wrap input[type="radio"] {
+    @apply peer sr-only;
+  }
+  .check-wrap .check-box {
+    @apply h-5 w-5 rounded-sm2 border-2 border-line2 bg-surface
+           transition-colors duration-150
+           peer-checked:border-brand-600 peer-checked:bg-brand-600
+           peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/30;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='2' d='M3 8l3 3 7-7'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 0;
+  }
+  .check-wrap input[type="checkbox"]:checked + .check-box {
+    background-size: 14px;
+  }
+  .check-wrap .check-circle {
+    @apply h-5 w-5 rounded-full border-2 border-line2 bg-surface
+           transition-colors duration-150
+           peer-checked:border-brand-600 peer-checked:bg-brand-600
+           peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500/30;
+  }
+  .check-wrap input[type="radio"]:checked + .check-circle::after {
+    content: "";
+    display: block;
+    width: 8px; height: 8px;
+    margin: 2px;
+    border-radius: 50%;
+    background: white;
+  }
+  .check-wrap input[type="checkbox"]:disabled + .check-box,
+  .check-wrap input[type="radio"]:disabled + .check-circle {
+    @apply opacity-50 cursor-not-allowed;
+  }
+
+  /* ── Toggle switch ───────────────────────────────────── */
+  /* // ui-ux-pro-max skill: toggle switch, §Forms */
+  .switch {
+    @apply relative inline-flex shrink-0 cursor-pointer items-center gap-3 select-none;
+  }
+  .switch__track {
+    @apply h-6 w-11 rounded-full bg-line2 transition-colors duration-200;
+  }
+  .switch__track::after {
+    content: '';
+    @apply absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-surface shadow-sm transition-transform duration-200;
+  }
+  :root.dark .switch__track::after {
+    background-color: var(--c-ink);
+  }
+  .switch input:checked + .switch__track {
+    @apply bg-brand-600;
+  }
+  .switch input:checked + .switch__track::after {
+    transform: translateX(1.25rem);
+  }
+  .switch input:focus-visible + .switch__track {
+    @apply ring-2 ring-brand-500/30 ring-offset-2;
+  }
+  .switch input:disabled + .switch__track {
+    @apply opacity-50 cursor-not-allowed;
+  }
+  .switch__label {
+    @apply text-sm font-medium text-ink;
+  }
+  .switch__desc {
+    @apply text-xs text-muted leading-snug;
+  }
+
+  /* ── Range slider ────────────────────────────────────── */
+  input[type="range"].range {
+    @apply w-full h-2 bg-line2 rounded-full appearance-none cursor-pointer;
+  }
+  input[type="range"].range::-webkit-slider-thumb {
+    @apply appearance-none w-5 h-5 rounded-full bg-brand-600 border-2 border-surface shadow-md;
+  }
+  input[type="range"].range::-moz-range-thumb {
+    @apply w-5 h-5 rounded-full bg-brand-600 border-2 border-surface shadow-md;
+  }
+  input[type="range"].range:focus-visible {
+    @apply outline-none ring-2 ring-brand-500/30 ring-offset-2;
+  }
+
+  /* ── Color swatch picker ─────────────────────────────── */
+  .swatch-group {
+    @apply flex flex-wrap gap-2;
+  }
+  .swatch {
+    @apply relative h-8 w-8 cursor-pointer rounded-full border-2 transition-all duration-200;
+  }
+  .swatch[aria-checked="true"] {
+    @apply ring-2 ring-offset-2 ring-brand-600;
+  }
+  .swatch:focus-visible {
+    @apply outline-none ring-2 ring-offset-2 ring-brand-500;
+  }
+  .swatch::after {
+    content: '';
+    @apply absolute inset-0 rounded-full opacity-0 transition-opacity duration-200;
+    background: repeating-conic-gradient(#d4d4d4 0% 25%, transparent 0% 50%) 0 0/8px 8px;
+  }
+
+/* ═══ FORMS / FIELD GROUPS ════════════════════════════════════════════════════ */
+  /* // ui-ux-pro-max skill: field composition, §Forms */
+  .field {
+    @apply w-full rounded-md2 border border-line2 bg-surface px-3.5 py-2.5 text-sm text-ink
+           placeholder:text-faint transition-colors
+           focus:border-brand-400 focus:ring-2 focus:ring-brand-500/15 focus:outline-none;
+  }
+  .field--invalid {
+    @apply border-danger focus:border-danger focus:ring-danger/15;
+  }
+  .field-label {
+    @apply mb-1.5 block text-[13px] font-semibold text-ink;
+  }
+  .field-hint {
+    @apply mt-1.5 text-xs text-muted;
+  }
+  .field-error {
+    @apply mt-1.5 text-xs font-medium text-danger;
+  }
+  .field-group {
+    @apply flex flex-col gap-4;
+  }
+  /* Field row — inline label + field (e.g. settings options). */
+  .field-row {
+    @apply flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between;
+  }
+
+/* ═══ DATA / TEXT DISPLAY ═════════════════════════════════════════════════════ */
+  /* // ui-ux-pro-max skill: typography patterns, §Typography */
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.14em] text-brand-600;
+  }
+  .eyebrow--accent {
+    @apply text-accent-600;
+  }
+  .eyebrow--muted {
+    @apply text-muted;
+  }
+  .stat-value {
+    @apply font-display text-2xl font-bold text-ink sm:text-3xl;
+  }
+  .stat-label {
+    @apply text-xs font-medium text-muted;
+  }
+  /* Chip / tag — inline label. */
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .chip--success { @apply chip bg-success/10 text-success; }
+  .chip--muted   { @apply chip bg-surface2 text-muted border border-line; }
+  .chip--accent  { @apply chip bg-accent-100 text-accent-700; }
+  .chip--danger  { @apply chip bg-danger/10 text-danger; }
+  .chip--info    { @apply chip bg-info/10 text-info; }
+
+  /* ── List row ────────────────────────────────────────── */
+  /* Repeated 6× across FAQ, ranked, statistics list sections. */
+  /* // ui-ux-pro-max skill: data list pattern, §DataDisplay */
+  .list-row {
+    @apply border-b border-line py-3 last:border-b-0;
+  }
+  .list-row--interactive {
+    @apply list-row cursor-pointer transition-colors hover:bg-surface2;
+  }
+
+  /* ── Metric / number display ────────────────────────── */
+  /* Compact metric block used in stat cards. */
+  .metric {
+    @apply flex flex-col;
+  }
+  .metric__value {
+    @apply font-display text-3xl font-bold tracking-tight text-ink;
+  }
+  .metric__label {
+    @apply text-xs font-medium text-muted;
+  }
+
+  /* ── Progress bar ────────────────────────────────────── */
+  /* // ui-ux-pro-max skill: progress bar, §Components */
+  .progress {
+    @apply h-2 overflow-hidden rounded-full bg-surface2;
+  }
+  .progress__fill {
+    @apply h-full rounded-full transition-all duration-300 ease-out;
+  }
+  .progress__fill--success { @apply bg-success; }
+  .progress__fill--brand   { @apply bg-brand-600; }
+  .progress__fill--accent  { @apply bg-accent-500; }
+  .progress__fill--danger  { @apply bg-danger; }
+
+  /* ── Badge / status indicator ────────────────────────── */
+  /* // ui-ux-pro-max skill: badge, §Components */
+  .badge {
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none;
+  }
+  .badge--online   { @apply badge bg-success/15 text-success; }
+  .badge--offline  { @apply badge bg-surface2 text-muted border border-line; }
+  .badge--danger   { @apply badge bg-danger/15 text-danger; }
+  .badge--accent   { @apply badge bg-accent-100 text-accent-700; }
+
+  /* ── Skeleton / loading ──────────────────────────────── */
+  /* // ui-ux-pro-max skill: skeleton loader, §Components */
+  .skeleton {
+    @apply animate-shimmer rounded-md2 bg-surface2;
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(28, 43, 34, 0.05) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+  }
+  .skeleton--text {
+    @apply skeleton h-4 w-full;
+  }
+  .skeleton--heading {
+    @apply skeleton h-7 w-3/5;
+  }
+  .skeleton--avatar {
+    @apply skeleton h-12 w-12 rounded-full;
+  }
+  .skeleton--card {
+    @apply skeleton h-40 w-full rounded-lg2;
+  }
+
+  /* ── Empty state ─────────────────────────────────────── */
+  .empty-state {
+    @apply flex flex-col items-center justify-center gap-4 rounded-lg2 border border-dashed
+           border-line2 bg-surface2 px-6 py-16 text-center;
+  }
+  .empty-state__icon {
+    @apply grid h-16 w-16 place-items-center rounded-2xl border border-line bg-surface shadow-card;
+  }
+  .empty-state__title {
+    @apply text-lg font-bold text-ink;
+  }
+  .empty-state__body {
+    @apply max-w-md text-sm text-muted;
+  }
+
+/* ═══ FEEDBACK ════════════════════════════════════════════════════════════════ */
+  /* Toast — ephemeral feedback. */
+  /* // ui-ux-pro-max skill: toast notification, §Feedback */
+  .toast {
+    @apply pointer-events-auto flex items-start gap-3 rounded-lg2 bg-surface p-4 shadow-pop
+           border border-line animate-slide-up;
+    max-width: 360px;
+  }
+  .toast--success { @apply border-l-4 border-l-success; }
+  .toast--danger  { @apply border-l-4 border-l-danger; }
+  .toast--info    { @apply border-l-4 border-l-info; }
+  .toast__icon {
+    @apply mt-0.5 shrink-0;
+  }
+  .toast__content {
+    @apply flex-1 text-sm;
+  }
+  .toast__title {
+    @apply font-semibold text-ink;
+  }
+  .toast__desc {
+    @apply mt-0.5 text-muted;
+  }
+  .toast__close {
+    @apply btn-icon h-7 w-7 shrink-0;
+  }
+
+  /* Dialog / modal overlay — compositional pattern. */
+  /* // ui-ux-pro-max skill: modal dialog, §Feedback */
+  .dialog-overlay {
+    @apply fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4
+           backdrop-blur-[2px] animate-fade-in;
+  }
+  .dialog {
+    @apply w-full max-w-md rounded-xl bg-surface shadow-pop animate-scale-in;
+  }
+  .dialog__header {
+    @apply flex items-center justify-between border-b border-line px-6 py-4;
+  }
+  .dialog__title {
+    @apply text-base font-bold text-ink;
+  }
+  .dialog__body {
+    @apply px-6 py-5;
+  }
+  .dialog__footer {
+    @apply flex items-center justify-end gap-3 border-t border-line px-6 py-4;
+  }
+  /* Confirmation dialog — destructive action pattern. */
+  .dialog--danger .dialog__title {
+    @apply text-danger;
+  }
+
+  /* Tooltip — pure CSS with title attr. Fallback for simple labels. */
+  .has-tooltip {
+    @apply relative;
+  }
+  .has-tooltip::after {
+    content: attr(data-tooltip);
+    /* `bg-ink` inverts with the theme, so the label text is `text-canvas`
+     * (a theme token) rather than hard-coded white — otherwise the tooltip
+     * became white-on-white in dark mode. */
+    @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap
+           rounded-md2 bg-ink px-2.5 py-1 text-xs text-canvas opacity-0
+           pointer-events-none transition-opacity duration-150 z-50;
+  }
+  .has-tooltip:hover::after,
+  .has-tooltip:focus-visible::after {
+    @apply opacity-100;
+  }
+
+/* ═══ NAVIGATION ══════════════════════════════════════════════════════════════ */
+  /* Breadcrumb — simple slash-separated chain. */
+  /* // ui-ux-pro-max skill: breadcrumb, §Navigation */
+  .breadcrumb {
+    @apply flex flex-wrap items-center gap-1.5 text-sm text-muted;
+  }
+  .breadcrumb a {
+    @apply transition-colors hover:text-brand-600;
+  }
+  .breadcrumb__sep {
+    @apply text-faint select-none;
+    font-size: 0.7em;
+  }
+  .breadcrumb__current {
+    @apply text-ink font-medium;
+  }
+
+  /* Tab bar — pill-style tabs (settings subtabs). */
+  /* // ui-ux-pro-max skill: tabs, §Navigation */
+  .tabs {
+    @apply flex gap-1 rounded-lg2 bg-surface2 p-1;
+  }
+  .tabs__item {
+    @apply flex-1 rounded-md2 px-4 py-2 text-sm font-medium text-muted
+           transition-colors duration-150 hover:text-ink
+           focus-visible:outline-none;
+  }
+  .tabs__item--active {
+    @apply bg-surface text-ink shadow-card;
+  }
+
+/* ═══ MOTION / TRANSITIONS ════════════════════════════════════════════════════ */
+  /* Three motion tiers per tokens.css:
+   * --motion-micro (150ms): buttons, hover
+   * --motion-transition (300ms): panel, page
+   * --motion-celebratory (650ms): reward
+   * // framer-motion-react skill: transition tiers, §Transitions */
+  .transition-micro {
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  .transition-panel {
+    transition-duration: 300ms;
+    transition-timing-function: ease-in-out;
+  }
+  .transition-reward {
+    transition-duration: 650ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* ── Live region / screen reader ─────────────────────── */
+  .sr-only {
+    @apply absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0;
+    clip: rect(0 0 0, 0);
+  }
+}
+
+/* ═══ SPIN KEYFRAME (for loading buttons) ═════════════════════════════════════ */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ═══ TREE SWAY ══════════════════════════════════════════════════════════ */
+/* Gentle wind sway for the 2D vector trees (TreeArt/Terrarium). Roots stay
+   planted: the transform origin is the base of the trunk so the whole crown
+   leans and the ground contact never drifts. */
+@keyframes tree-sway {
+  0%, 100% { transform: rotate(-0.6deg); }
+  50%      { transform: rotate(0.9deg); }
+}
+.tree-sway {
+  transform-origin: 50% 100%;
+  animation: tree-sway 7s ease-in-out infinite;
+}
+.tree-sway--slow {
+  transform-origin: 50% 100%;
+  animation: tree-sway 11s ease-in-out infinite;
+  animation-delay: -3s;
+}
+
+/* ═══ REDUCED MOTION ══════════════════════════════════════════════════════════ */
+/* // ui-ux-pro-max skill: reduced-motion, §Accessibility
+ * Disables celebratory and transition tiers, keeps micro only. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .transition-micro,
+  .transition-panel,
+  .transition-reward {
+    transition-duration: 0ms !important;
+  }
+  .animate-shimmer,
+  .animate-fade-in,
+  .animate-pop-in,
+  .animate-scale-in,
+  .animate-slide-up,
+  .animate-slide-down,
+  .tree-sway,
+  .tree-sway--slow {
+    animation: none !important;
+  }
+}
+
+/* ═══ HIGH CONTRAST ════════════════════════════════════════════════════════════ */
+@media (forced-colors: active) {
+  .btn--primary,
+  .btn--accent {
+    border: 1px solid ButtonText;
+  }
+  .progress__fill {
+    forced-color-adjust: none;
+  }
+  .badge,
+  .chip,
+  .toast {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* ═══ LOW-END DEVICE PROFILE ══════════════════════════════════════════════ */
+/* Set by Utils/perf.js before first paint. Only expensive *effects* are
+ * reduced; layout, colour, type and content stay identical, so nothing looks
+ * "degraded" — it just costs less to paint on weak GPUs/CPUs. */
+html[data-perf="low"] .backdrop-blur,
+html[data-perf="low"] .backdrop-blur-sm,
+html[data-perf="low"] .backdrop-blur-md,
+html[data-perf="low"] [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-perf="low"] .tree-sway,
+html[data-perf="low"] .tree-sway--slow,
+html[data-perf="low"] .animate-shimmer {
+  animation: none !important;
+}
+
+html[data-perf="low"] .transition-panel,
+html[data-perf="low"] .transition-reward {
+  transition-duration: 120ms !important;
+}
+
+/* Keep long, scrolled-out sections out of layout/paint work. */
+html[data-perf="low"] .panel,
+html[data-perf="low"] section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-sway,
+  .tree-sway--slow {
+    animation: none !important;
+  }
+}

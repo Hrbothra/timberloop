@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Forest Forge turns focused work into a growing, recoverable productivity forest." />
+    <meta name="theme-color" content="#f3f5f0" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Forest Forge — Grow focus slowly" />
+    <meta property="og:description" content="Plan meaningful work, focus on one task, and grow a forest that reflects your consistency." />
+    <meta property="og:image" content="./assets/og-image.svg" />
+    <meta property="og:image:alt" content="A calm green Forest Forge field with a single growing tree" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Forest Forge — Grow focus slowly</title>
+    <link rel="canonical" href="/" />
+    <link rel="icon" href="./assets/favicon.ico" type="image/x-icon" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./assets/16x16.png" />
+    <link rel="apple-touch-icon" href="./assets/logo.png" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+  </head>
+  <body>
+    <section class="auth-screen" id="authScreen">
+      <div class="auth-card">
+        <p class="kicker">Forest Forge</p>
+        <h1>Grow focus slowly.</h1>
+        <p class="muted">Plan one meaningful task, focus without distractions, and grow a forest that recovers with you.</p>
+        <p class="hero-cta-note">Your first focused session starts with a task and ends with a tree worth keeping.</p>
+        <div class="auth-banner hidden" id="authBanner" role="alert"></div>
+
+        <div class="auth-tabs">
+          <button class="active" type="button" data-auth-mode="signin">Sign in</button>
+          <button type="button" data-auth-mode="signup">Sign up</button>
+        </div>
+
+        <form class="auth-form" id="authForm" novalidate aria-busy="false">
+          <div class="field-group">
+            <label for="authUsername">Username</label>
+            <div class="input-wrapper">
+              <input
+                id="authUsername"
+                name="username"
+                autocomplete="username"
+                autocapitalize="none"
+                maxlength="24"
+                placeholder="Enter your username"
+                aria-describedby="usernameError usernameHint"
+              />
+            </div>
+            <p class="field-hint" id="usernameHint">3-24 characters. Start with a letter. Use letters, numbers, underscore, or hyphen.</p>
+            <p class="field-error" id="usernameError" aria-live="polite"></p>
+          </div>
+
+          <div class="field-group signup-only hidden" id="emailField">
+            <label for="authEmail">Email</label>
+            <div class="input-wrapper">
+              <input
+                id="authEmail"
+                name="email"
+                autocomplete="email"
+                autocapitalize="none"
+                inputmode="email"
+                maxlength="120"
+                placeholder="Enter your email"
+                aria-describedby="emailError emailHint"
+              />
+            </div>
+            <p class="field-hint" id="emailHint">Use a valid email address. It is stored in the local account database.</p>
+            <p class="field-error" id="emailError" aria-live="polite"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="authPassword">Password</label>
+            <div class="input-wrapper">
+              <input
+                id="authPassword"
+                name="password"
+                autocomplete="current-password"
+                type="password"
+                placeholder="Enter your password"
+                aria-describedby="passwordError passwordHint"
+              />
+              <button class="toggle-password" id="togglePassword" type="button" aria-label="Show password">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <g class="eye-open">
+                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="2.6" />
+                  </g>
+                  <g class="eye-closed">
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 6.2A9.3 9.3 0 0 1 12 6c6.5 0 10 6 10 6a16.9 16.9 0 0 1-3.1 3.8" />
+                    <path d="M6.7 6.9C3.7 8.7 2 12 2 12a16.5 16.5 0 0 0 6.7 5.3" />
+                  </g>
+                </svg>
+              </button>
+            </div>
+            <p class="field-hint" id="passwordHint">Use your saved account password.</p>
+            <p class="field-error" id="passwordError" aria-live="polite"></p>
+          </div>
+
+          <div class="auth-footer">
+            <a class="forgot-link" id="forgotPassword" href="#">Forgot password?</a>
+            <button class="saved-link" id="useSavedPassword" type="button">Use saved password</button>
+          </div>
+
+          <button class="button primary" id="authSubmit" type="submit">Sign in</button>
+
+          <div class="divider">or</div>
+
+          <div class="provider-grid">
+            <button class="button-provider" type="button" data-provider="google">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                />
+              </svg>
+              Continue with Google
+            </button>
+            <button class="button-provider" type="button" data-provider="github">
+              <span class="provider-dot github-dot" aria-hidden="true"></span>
+              Continue with GitHub
+            </button>
+            <button class="button-provider" type="button" data-provider="microsoft">
+              <span class="provider-dot microsoft-dot" aria-hidden="true"></span>
+              Continue with Microsoft
+            </button>
+          </div>
+        </form>
+        <p class="auth-message" id="authMessage">Your data is stored locally and unlocked with your password.</p>
+      </div>
+    </section>
+
+    <div class="app-shell hidden" id="appShell">
+      <nav class="top-nav">
+        <div class="brand">
+          <strong>Forest Forge</strong>
+          <span id="userLabel">Locked</span>
+        </div>
+
+        <div class="nav-tabs" id="navTabs">
+          <button class="active" type="button" data-view="field">Field</button>
+          <button type="button" data-view="focus">Focus</button>
+          <button type="button" data-view="shop">Shop</button>
+          <button type="button" data-view="growth">Growth</button>
+          <button type="button" data-view="account">Account</button>
+        </div>
+
+        <div class="wallet" id="wallet"></div>
+      </nav>
+
+      <main class="views">
+        <section class="view field-view active" id="fieldView">
+          <canvas id="fieldCanvas" aria-label="3D tree field"></canvas>
+          <span class="sr-only" id="renderStatus">3D pending</span>
+          <div class="field-hud">
+            <p class="kicker">3D Field</p>
+            <h2 id="fieldTitle">0 trees</h2>
+            <p class="muted" id="fieldHint">Buy a tree from the shop after earning XP.</p>
+            <p class="field-capacity" id="fieldCapacity">0 / 36 plots used</p>
+          </div>
+          <div class="field-inspector" id="fieldInspector"></div>
+        </section>
+
+        <section class="view compact-view" id="focusView">
+          <div class="stack-card focus-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+              <p class="kicker" id="phaseLabel">Focus</p>
+              <div class="growth-preview" id="growthPreview"></div>
+            </div>
+            
+            <div class="timer-ring" id="timerRing">
+              <span id="clock">15:00</span>
+            </div>
+            <p class="muted center" id="timerNote">&lt;8:00 gives 0 rewards. 15:00 gives full rewards.</p>
+            
+            <div class="timer-controls">
+              <label for="focusMinutes">Focus length <strong id="focusMinutesValue">15 min</strong></label>
+              <input id="focusMinutes" type="range" min="15" max="60" step="5" value="15" />
+              <div class="break-row">
+                <span>Short break</span>
+                <strong id="shortBreakValue">1 min</strong>
+              </div>
+              <label for="longBreakMinutes">Long break <strong id="longBreakValue">15 min</strong></label>
+              <input id="longBreakMinutes" type="range" min="15" max="30" step="5" value="15" />
+            </div>
+            
+            <input id="focusTitle" maxlength="80" placeholder="What are you focusing on?" />
+            <div class="action-row">
+              <button class="button primary" id="startTimer" type="button">Start</button>
+              <button class="button" id="pauseTimer" type="button">Pause</button>
+              <button class="button danger" id="endTimer" type="button">End</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="view compact-view" id="shopView">
+          <div class="section-head">
+            <div>
+              <p class="kicker">Shop</p>
+              <h2>Trees</h2>
+            </div>
+            <span class="muted">Choose your first tree — each has a unique growth style.</span>
+          </div>
+          <div class="pill-filters" id="shopFilters">
+            <button class="pill active" data-filter="all">All</button>
+            <button class="pill" data-filter="affordable">Affordable</button>
+            <button class="pill" data-filter="trait">By trait</button>
+          </div>
+          <div class="shop-grid" id="shopGrid"></div>
+        </section>
+
+        <section class="view compact-view" id="growthView">
+          <div class="section-head">
+            <div>
+              <p class="kicker">Growth</p>
+              <h2>Transformations</h2>
+            </div>
+            <span class="muted">Each stage requires focus sessions + seeds/water. Tap a stage to see requirements.</span>
+          </div>
+          <div class="growth-layout">
+            <div class="tree-list" id="treeList"></div>
+            <div class="growth-panel" id="growthPanel"></div>
+          </div>
+        </section>
+
+        <section class="view compact-view" id="accountView">
+          <div class="section-head">
+            <div>
+              <p class="kicker">Account</p>
+              <h2>Privacy & Restrictions</h2>
+            </div>
+          </div>
+          <div class="account-grid">
+            <article class="stack-card">
+              <h3>Authentication</h3>
+              <p class="muted">Sign in and sign up are local to this browser. Passwords are never stored directly.</p>
+              <p class="security-line" id="authAudit">Your data is encrypted and stored only on this device. Passwords are never sent to our servers.</p>
+              <button class="button danger" id="signOutButton" type="button">Sign out</button>
+            </article>
+            <article class="stack-card">
+              <h3>Encryption</h3>
+              <p class="muted">Your forest state is encrypted with a password-derived AES-GCM key before it is saved.</p>
+              <button class="button" id="resetButton" type="button">Reset encrypted save</button>
+            </article>
+            <article class="stack-card">
+              <h3>Restrictions</h3>
+              <div class="segmented" id="policyModes">
+                <button class="active" type="button" data-policy-mode="monitor">Monitor</button>
+                <button type="button" data-policy-mode="strict">Strict</button>
+              </div>
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px;">
+                <label for="allowedApps" style="margin: 0;">Allowed apps/sites</label>
+                <button type="button" class="saved-link" style="font-size: 0.75rem;" onclick="document.getElementById('allowedApps').focus()">Edit</button>
+              </div>
+              <textarea id="allowedApps" rows="3" placeholder="docs.google.com, figma, notion"></textarea>
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px;">
+                <label for="blockedApps" style="margin: 0;">Blocked apps/sites</label>
+                <button type="button" class="saved-link" style="font-size: 0.75rem;" onclick="document.getElementById('blockedApps').focus()">Edit</button>
+              </div>
+              <textarea id="blockedApps" rows="3" placeholder="youtube.com, instagram, games"></textarea>
+              <p class="security-line" id="restrictionStatus">Monitor mode pauses after long background use.</p>
+            </article>
+            <article class="stack-card">
+              <h3>Provider Login</h3>
+              <p class="muted" id="oauthStatus">OAuth providers need registered client IDs before they can authenticate accounts.</p>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="cookie-banner hidden" id="cookieBanner" role="dialog" aria-labelledby="cookieTitle" aria-describedby="cookieMessage">
+      <div>
+        <p class="kicker" id="cookieTitle">Privacy first</p>
+        <p id="cookieMessage">Essential storage only — see <a href="/privacy" class="underline">Privacy Policy</a>.</p>
+      </div>
+      <div class="cookie-actions">
+        <button class="button" id="declineCookies" type="button">Keep optional off</button>
+        <button class="button primary" id="acceptCookies" type="button">Allow analytics</button>
+      </div>
+    </div>
+    <div class="mobile-cta hidden" id="mobileCta">
+      <button class="button primary" type="button" data-mobile-focus>Start a focus session</button>
+    </div>
+    <script src="./app.js"></script>
+  </body>
+</html>

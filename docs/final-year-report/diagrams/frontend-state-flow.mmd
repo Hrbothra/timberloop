@@ -1,0 +1,42 @@
+flowchart TD
+  subgraph ComponentState["1. React Component State (Ephemeral)"]
+    FormInputs["Form Input Buffers & Validation Errors"]
+    ModalToggles["Modal Open/Close Visibility Flags"]
+    FilterTabs["Active Filter & Sort Selection (e.g. statusFilter)"]
+  end
+
+  subgraph ZustandStores["2. Zustand State Stores (Client RAM)"]
+    UserCache["userStore: Authenticated user snapshot"]
+    SessionLive["sessionStore: Active timer countdown interval, mode, elapsed seconds"]
+    GoalCache["goalStore: Cached goals array & total count"]
+    RoadmapCache["roadmapStore: Active roadmap bundle (nodes, DAG edges, progress)"]
+    ShopCache["shopStore: Tree species catalog & unlock states"]
+  end
+
+  subgraph LocalStorage["3. Browser LocalStorage (Device-Local Persistence)"]
+    ThemePrefs["ff-theme: Light / Dark mode preference"]
+    SoundPrefs["ff-session-prefs: White noise / chime volume & mute"]
+    OfflineQueue["ff-offline-queue: Idempotency-keyed pending session sync"]
+  end
+
+  subgraph NetworkBoundary["4. API Boundary Client (State/api.js)"]
+    Deduplicator["In-flight GET request deduplication map"]
+    CsrfInjector["Automatic X-CSRF-Token cookie extraction"]
+    ErrorNormalizer["Standardized { ok: boolean, data, error } unwrap"]
+  end
+
+  subgraph AuthoritativeBackend["5. Authoritative Server State (Backend SQLite)"]
+    ServerSessions["sessions: Cryptographic token hashes & expiry"]
+    ServerEconomy["accounts: Authoritative XP, currency, level points"]
+    ServerForest["trees: Persistent 3D tree coordinates, species, stage"]
+    ServerRoadmaps["roadmaps & roadmap_nodes: Validated DAG steps & progress"]
+  end
+
+  ComponentState -->|"Submit / Action Dispatch"| ZustandStores
+  ZustandStores -->|"Persist UI Preferences"| LocalStorage
+  LocalStorage -->|"Hydrate on App Boot"| ZustandStores
+  ZustandStores -->|"Async Domain Mutations"| NetworkBoundary
+  NetworkBoundary -->|"HTTP POST / PATCH / DELETE"| AuthoritativeBackend
+  AuthoritativeBackend -->|"Authoritative JSON Response"| NetworkBoundary
+  NetworkBoundary -->|"Reconcile & Update Snapshot"| ZustandStores
+  ZustandStores -->|"Re-render Components"| ComponentState

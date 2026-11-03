@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- FOCUS-FORGE-BRAND: working name only; replace after branding is confirmed. -->
+    <title>Timberloop</title>
+    <meta name="description" content="Timberloop — grow your forest, forge your focus." />
+    <link rel="icon" href="/assets/favicon.svg" />
+    <!--
+      Pre-paint theme restore. React applies the theme in an effect (after the
+      first paint), so without this the page flashed light before turning dark.
+      Reads the same key themeStore persists to (`ff-theme`); every failure path
+      falls back to the OS preference.
+    -->
+    <script>
+      (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem('ff-theme') || '{}');
+          var mode = (saved && saved.state && saved.state.themeMode) || 'system';
+          if (mode === 'system') {
+            mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          if (mode !== 'dark' && mode !== 'light') mode = 'light';
+          document.documentElement.classList.toggle('dark', mode === 'dark');
+          document.documentElement.style.colorScheme = mode;
+        } catch (e) {
+          /* private mode / disabled storage — light theme is a safe default */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.jsx"></script>
+  </body>
+</html>

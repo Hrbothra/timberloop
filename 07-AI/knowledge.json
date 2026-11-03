@@ -1,0 +1,632 @@
+[
+  {
+    "id": "learning_retrieval_practice",
+    "domain": "learning",
+    "topic": "memory",
+    "title": "Retrieval practice strengthens learning",
+    "content": "Actively trying to recall information from memory is generally more effective for durable learning than repeatedly rereading the same material. Retrieval can include practice questions, flashcards, blank-page recall, explaining from memory, or reconstructing a concept without looking.",
+    "evidence_level": "strong",
+    "cautions": "Retrieval is not the same as testing only at the end. Early attempts can be difficult, and feedback is useful for correcting errors."
+  },
+  {
+    "id": "learning_retrieval_feedback",
+    "domain": "learning",
+    "topic": "memory",
+    "title": "Retrieval works best with corrective feedback",
+    "content": "When learners retrieve an answer incorrectly or incompletely, checking the correct answer helps prevent the error from becoming reinforced. A useful cycle is attempt recall, check, correct, and later retrieve again.",
+    "evidence_level": "strong",
+    "cautions": "Feedback should clarify the misconception rather than simply reveal a score."
+  },
+  {
+    "id": "learning_spacing",
+    "domain": "learning",
+    "topic": "memory",
+    "title": "Spacing improves long-term retention",
+    "content": "Distributing study of the same material across multiple sessions generally produces better long-term retention than concentrating equivalent study into one session. The best spacing interval depends on how long the material needs to be retained.",
+    "evidence_level": "strong",
+    "cautions": "Spacing often feels harder than cramming because retrieval becomes less fluent, but the difficulty can be desirable for durable learning."
+  },
+  {
+    "id": "learning_spacing_schedule",
+    "domain": "learning",
+    "topic": "revision",
+    "title": "Revision schedules should adapt to the retention horizon",
+    "content": "If material must be remembered for weeks or months, repeated reviews should be distributed across that period. A practical schedule can start with a review soon after initial learning and then progressively spread later reviews, while adapting to actual recall performance.",
+    "evidence_level": "strong",
+    "cautions": "There is no universally optimal fixed interval for every learner or subject."
+  },
+  {
+    "id": "learning_interleaving",
+    "domain": "learning",
+    "topic": "practice",
+    "title": "Interleaving can improve discrimination between problem types",
+    "content": "Mixing related problem types or concepts can help learners learn to identify which strategy applies, rather than simply repeating one procedure in a block. Interleaving can be especially useful when different problem types look superficially similar.",
+    "evidence_level": "moderate",
+    "cautions": "Blocked practice can still be useful when a skill or procedure is completely new and needs initial fluency."
+  },
+  {
+    "id": "learning_elaboration",
+    "domain": "learning",
+    "topic": "understanding",
+    "title": "Elaboration connects new ideas to prior knowledge",
+    "content": "Learning can become more meaningful when a learner explains why something is true, links it to prior knowledge, generates examples, compares related ideas, or explains a mechanism in their own words.",
+    "evidence_level": "moderate",
+    "cautions": "Elaboration is most useful when explanations are accurate; inventing unsupported connections can create misconceptions."
+  },
+  {
+    "id": "learning_self_explanation",
+    "domain": "learning",
+    "topic": "understanding",
+    "title": "Self-explanation can expose gaps in understanding",
+    "content": "Explaining a solution, concept, or process without simply repeating the textbook can reveal where reasoning becomes vague. A useful prompt is: what happens, why does it happen, and how would I recognize it in a new example?",
+    "evidence_level": "moderate",
+    "cautions": "Self-explanation should be checked against reliable material when the learner is unsure."
+  },
+  {
+    "id": "learning_generation",
+    "domain": "learning",
+    "topic": "memory",
+    "title": "Generating an answer can improve encoding",
+    "content": "Trying to generate a solution, prediction, definition, or explanation before seeing the answer can create a useful learning opportunity. The generated response does not need to be correct for the attempt to be useful, but feedback matters.",
+    "evidence_level": "moderate",
+    "cautions": "For unfamiliar complex material, generation may need scaffolding rather than an unsupported attempt."
+  },
+  {
+    "id": "learning_cognitive_load",
+    "domain": "learning",
+    "topic": "cognitive load",
+    "title": "Working memory has limited capacity",
+    "content": "People cannot consciously process unlimited new information at once. When material is complex, reducing unnecessary information, breaking tasks into meaningful units, and providing clear structure can make learning easier.",
+    "evidence_level": "strong",
+    "cautions": "Breaking everything into tiny pieces is not automatically better; meaningful organization matters."
+  },
+  {
+    "id": "learning_intrinsic_load",
+    "domain": "learning",
+    "topic": "cognitive load",
+    "title": "Complexity can come from the material itself",
+    "content": "Some topics require coordinating many interacting elements at once. When intrinsic complexity is high, learners may benefit from prerequisites, worked examples, diagrams, gradual increases in complexity, and explicit connections between parts.",
+    "evidence_level": "moderate",
+    "cautions": "Complexity depends partly on prior knowledge, so the same topic can be easy for one learner and demanding for another."
+  },
+  {
+    "id": "learning_worked_examples",
+    "domain": "learning",
+    "topic": "problem solving",
+    "title": "Worked examples can reduce unnecessary problem-solving load for beginners",
+    "content": "Seeing a fully worked solution can help novices understand the steps and structure of a problem before they independently solve similar problems. Gradually removing the worked support can transition learners toward independent practice.",
+    "evidence_level": "strong",
+    "cautions": "Once learners are more experienced, too many fully worked examples can become less useful than active problem solving."
+  },
+  {
+    "id": "learning_metacognition",
+    "domain": "learning",
+    "topic": "metacognition",
+    "title": "Confidence is not a perfect measure of learning",
+    "content": "Material can feel familiar after rereading or reviewing notes without being retrievable later. A better check is to close the material and attempt to recall, explain, or solve something without assistance.",
+    "evidence_level": "strong",
+    "cautions": "Confidence still contains useful information, but it should be calibrated against actual performance."
+  },
+  {
+    "id": "learning_calibration",
+    "domain": "learning",
+    "topic": "metacognition",
+    "title": "Use performance to calibrate study decisions",
+    "content": "A learner can compare predicted performance with actual performance on practice questions or recall attempts. Large gaps suggest that study decisions may be relying too heavily on familiarity rather than demonstrated retrieval.",
+    "evidence_level": "moderate",
+    "cautions": "Use enough varied questions to avoid drawing conclusions from a single lucky or unlucky attempt."
+  },
+  {
+    "id": "learning_note_taking",
+    "domain": "learning",
+    "topic": "notes",
+    "title": "Notes are most useful when they support later thinking",
+    "content": "Notes can help organize information and create a reference, but copying large amounts verbatim does not guarantee learning. Transforming material into concise explanations, questions, comparisons, diagrams, or examples can make notes more useful for later retrieval.",
+    "evidence_level": "moderate",
+    "cautions": "The best note format depends on the subject and purpose; notes are not inherently good or bad."
+  },
+  {
+    "id": "learning_practice_testing",
+    "domain": "learning",
+    "topic": "exam preparation",
+    "title": "Practice questions reveal application gaps",
+    "content": "Practice questions can reveal whether a learner can use knowledge under conditions that resemble the target task. They are especially valuable when followed by analysis of mistakes rather than simply counting correct answers.",
+    "evidence_level": "strong",
+    "cautions": "Practice should cover the range of material and question types that matter for the actual assessment."
+  },
+  {
+    "id": "learning_error_analysis",
+    "domain": "learning",
+    "topic": "mistakes",
+    "title": "Mistake analysis is more useful than simply marking an answer wrong",
+    "content": "After an error, identify what kind of error occurred: missing knowledge, misunderstood concept, incorrect procedure, careless execution, misreading, or failure to recognize the problem type. Different error types call for different interventions.",
+    "evidence_level": "moderate",
+    "cautions": "Avoid turning every mistake into a character judgment; the goal is to improve the process."
+  },
+  {
+    "id": "learning_transfer",
+    "domain": "learning",
+    "topic": "application",
+    "title": "Transfer requires applying knowledge in varied contexts",
+    "content": "Knowing a concept in one familiar format does not guarantee the ability to use it in a new situation. Varied examples, mixed practice, comparison, explanation, and application can help learners recognize when knowledge is relevant.",
+    "evidence_level": "moderate",
+    "cautions": "Variation should remain meaningful rather than adding random difficulty."
+  },
+  {
+    "id": "focus_task_sizing",
+    "domain": "focus",
+    "topic": "task design",
+    "title": "Specific tasks are easier to start than vague goals",
+    "content": "A goal such as 'study chemistry' contains many possible actions. Turning it into a concrete next action, such as 'solve questions 1–5 on equilibrium,' reduces ambiguity and makes starting easier.",
+    "evidence_level": "moderate",
+    "cautions": "Task sizing should be small enough to start but meaningful enough to create progress."
+  },
+  {
+    "id": "focus_task_friction",
+    "domain": "focus",
+    "topic": "task initiation",
+    "title": "Reducing friction can make starting easier",
+    "content": "The first step of a task becomes easier when the environment already contains what is needed: the right document is open, materials are prepared, distractions are reduced, and the next action is obvious.",
+    "evidence_level": "moderate",
+    "cautions": "Preparation should not become another form of procrastination."
+  },
+  {
+    "id": "focus_distraction_environment",
+    "domain": "focus",
+    "topic": "distraction",
+    "title": "The environment can shape attention",
+    "content": "Notifications, visible entertainment, easy access to social media, and frequent context switching create opportunities for attention to move away from the intended task. Removing or increasing friction around distractions can make sustained attention easier.",
+    "evidence_level": "moderate",
+    "cautions": "Environmental changes help, but they do not eliminate normal fluctuations in attention."
+  },
+  {
+    "id": "focus_context_switching",
+    "domain": "focus",
+    "topic": "attention",
+    "title": "Frequent task switching has cognitive costs",
+    "content": "Moving repeatedly between unrelated tasks requires reorienting attention and remembering where each task left off. Batching similar work and reducing unnecessary switching can make focused work more efficient.",
+    "evidence_level": "strong",
+    "cautions": "Some work genuinely requires responding to multiple streams; the goal is to reduce unnecessary switching, not eliminate flexibility."
+  },
+  {
+    "id": "focus_single_next_action",
+    "domain": "focus",
+    "topic": "task initiation",
+    "title": "A visible next action reduces decision load",
+    "content": "When the next physical or mental action is explicit, the learner does not need to repeatedly decide what to do next. Examples include opening a specific chapter, writing the first sentence, or solving one named problem.",
+    "evidence_level": "moderate",
+    "cautions": "If the next action remains confusing, the underlying task may need clarification rather than more motivation."
+  },
+  {
+    "id": "focus_breaks",
+    "domain": "focus",
+    "topic": "breaks",
+    "title": "Breaks can help sustain productive work",
+    "content": "Long periods of work are not automatically better. Short breaks can provide opportunities to recover attention and reduce fatigue. The useful duration and frequency depend on task difficulty, fatigue, and the individual.",
+    "evidence_level": "moderate",
+    "cautions": "A break that turns into an uncontrolled distraction may not provide the intended recovery."
+  },
+  {
+    "id": "focus_deep_work",
+    "domain": "focus",
+    "topic": "sustained attention",
+    "title": "Long uninterrupted sessions are a strategy, not a requirement",
+    "content": "Sustained attention can be valuable for complex work, but not every task requires a long deep-work block. The appropriate session length depends on the work, skill, energy, and constraints.",
+    "evidence_level": "general",
+    "cautions": "Do not treat a particular timer method as universally optimal."
+  },
+  {
+    "id": "focus_pomodoro",
+    "domain": "focus",
+    "topic": "timers",
+    "title": "Timeboxing can provide structure without being a universal rule",
+    "content": "A timer can reduce uncertainty about how long to work and create a clear stopping point. Common intervals are only conventions; the user can adapt them to the task rather than treating a fixed interval as scientifically mandatory.",
+    "evidence_level": "general",
+    "cautions": "If timers increase pressure or encourage premature stopping, another structure may work better."
+  },
+  {
+    "id": "focus_attention_restoration",
+    "domain": "focus",
+    "topic": "fatigue",
+    "title": "Attention can fluctuate with fatigue and context",
+    "content": "Difficulty concentrating can result from insufficient rest, demanding work, stress, boredom, interruptions, or an unclear task. Before prescribing a productivity technique, identify which bottleneck is most plausible.",
+    "evidence_level": "general",
+    "cautions": "Persistent severe concentration problems can have causes outside ordinary productivity and may warrant professional assessment."
+  },
+  {
+    "id": "focus_digital_notifications",
+    "domain": "focus",
+    "topic": "digital habits",
+    "title": "Notifications create avoidable attention interruptions",
+    "content": "Frequent alerts can interrupt ongoing work and create opportunities to switch tasks. Muting nonessential notifications, using scheduled checks, or separating communication from focus periods can reduce interruptions.",
+    "evidence_level": "moderate",
+    "cautions": "Essential communication should remain available when the person's responsibilities require it."
+  },
+  {
+    "id": "procrastination_avoidance",
+    "domain": "procrastination",
+    "topic": "avoidance",
+    "title": "Procrastination can involve short-term mood repair",
+    "content": "People may postpone a task because starting it creates boredom, uncertainty, anxiety, frustration, or fear of failure, while another activity provides immediate relief. The short-term relief can reinforce postponement even when the long-term consequences are negative.",
+    "evidence_level": "moderate",
+    "cautions": "Do not assume every delay is emotional avoidance; workload, unclear priorities, fatigue, and external constraints also matter."
+  },
+  {
+    "id": "procrastination_task_ambiguity",
+    "domain": "procrastination",
+    "topic": "task ambiguity",
+    "title": "Ambiguous tasks invite postponement",
+    "content": "A task that has no clear beginning or stopping point can feel disproportionately difficult to start. Defining a concrete first action and a bounded outcome can reduce that ambiguity.",
+    "evidence_level": "moderate",
+    "cautions": "Making a task smaller does not solve genuine overload if the total workload is unrealistic."
+  },
+  {
+    "id": "procrastination_implementation_intentions",
+    "domain": "procrastination",
+    "topic": "planning",
+    "title": "If-then plans can connect cues to actions",
+    "content": "An implementation intention specifies a situation and a response, such as 'When I sit at my desk after dinner, I will open the assignment and work on the first problem.' This reduces the need to make the same decision at the moment of action.",
+    "evidence_level": "moderate",
+    "cautions": "Plans work best when the cue is realistic and the action is specific."
+  },
+  {
+    "id": "procrastination_five_minute_start",
+    "domain": "procrastination",
+    "topic": "task initiation",
+    "title": "A deliberately tiny starting action can lower activation energy",
+    "content": "When a task feels overwhelming, committing to a very small first action can make initiation less intimidating. The purpose is to begin contact with the task, not to pretend that a large workload can always be solved in five minutes.",
+    "evidence_level": "general",
+    "cautions": "Do not use tiny starts to avoid honestly estimating the total work remaining."
+  },
+  {
+    "id": "procrastination_perfectionism",
+    "domain": "procrastination",
+    "topic": "perfectionism",
+    "title": "Unrealistic standards can make starting harder",
+    "content": "If the first attempt is expected to be excellent, the learner may avoid producing a rough draft or making mistakes. Separating creation from later refinement can make progress easier.",
+    "evidence_level": "moderate",
+    "cautions": "High standards are not inherently harmful; the issue is when standards prevent useful action or recovery."
+  },
+  {
+    "id": "planning_prioritization",
+    "domain": "study_planning",
+    "topic": "priorities",
+    "title": "Prioritize by importance, urgency, and learning value",
+    "content": "When time is limited, prioritize work using factors such as assessment importance, current mastery, dependency on other topics, deadlines, and likely benefit from practice. 'Do everything equally' is rarely a good strategy under severe time constraints.",
+    "evidence_level": "general",
+    "cautions": "The right priority depends on the actual course requirements and assessment structure."
+  },
+  {
+    "id": "planning_active_revision",
+    "domain": "study_planning",
+    "topic": "revision",
+    "title": "Revision should include retrieval and application",
+    "content": "A revision plan is stronger when it includes attempts to recall and apply material, not only time spent reading. For many subjects, a cycle of learn, retrieve, check, analyze errors, and revisit later is useful.",
+    "evidence_level": "strong",
+    "cautions": "Some subjects also require substantial initial explanation, demonstrations, or worked examples."
+  },
+  {
+    "id": "planning_deadline_backcasting",
+    "domain": "study_planning",
+    "topic": "deadlines",
+    "title": "Work backward from the real deadline",
+    "content": "Planning backward from an exam or submission date can reveal how much learning, practice, revision, and buffer time is available. It can also expose unrealistic plans early enough to adjust scope or priorities.",
+    "evidence_level": "general",
+    "cautions": "Leave buffer for unexpected delays and avoid assuming every available hour will be productive."
+  },
+  {
+    "id": "planning_capacity",
+    "domain": "study_planning",
+    "topic": "workload",
+    "title": "Plans should be based on realistic capacity",
+    "content": "A schedule that fills every available minute is fragile. Travel, meals, fatigue, classes, interruptions, and recovery all consume time. A realistic plan leaves enough slack to absorb normal variation.",
+    "evidence_level": "general",
+    "cautions": "If the workload fundamentally exceeds available time, better scheduling alone cannot solve the mismatch."
+  },
+  {
+    "id": "planning_energy_matching",
+    "domain": "study_planning",
+    "topic": "energy",
+    "title": "Match demanding work to periods of better alertness when possible",
+    "content": "People differ in when they feel most alert. When schedules allow, cognitively demanding work can be placed in periods of stronger alertness, while lower-demand tasks can occupy lower-energy periods.",
+    "evidence_level": "general",
+    "cautions": "Do not encourage harmful sleep restriction simply to create a preferred study window."
+  },
+  {
+    "id": "planning_exam_simulation",
+    "domain": "study_planning",
+    "topic": "exams",
+    "title": "Exam-like practice can expose timing and retrieval problems",
+    "content": "Under realistic conditions, practice can reveal whether the learner can retrieve and apply knowledge within the actual time and format constraints. Reviewing the practice afterward is essential.",
+    "evidence_level": "moderate",
+    "cautions": "Frequent full simulations can be inefficient if foundational gaps have not been addressed."
+  },
+  {
+    "id": "sleep_duration",
+    "domain": "sleep",
+    "topic": "sleep quantity",
+    "title": "Adequate sleep supports learning and daytime functioning",
+    "content": "Sleep contributes to attention, memory, learning, mood, and general functioning. Regularly sacrificing sleep to study can undermine the cognitive processes needed for effective studying.",
+    "evidence_level": "strong",
+    "cautions": "Individual sleep needs vary. Persistent sleep problems should be discussed with a qualified healthcare professional."
+  },
+  {
+    "id": "sleep_consistency",
+    "domain": "sleep",
+    "topic": "schedule",
+    "title": "A consistent sleep schedule can support circadian stability",
+    "content": "Keeping sleep and wake times reasonably consistent can help align the body's circadian system with the daily schedule. Large irregular shifts can make sleep timing more difficult for some people.",
+    "evidence_level": "moderate",
+    "cautions": "Schedules should account for real life rather than demanding perfect consistency."
+  },
+  {
+    "id": "sleep_learning",
+    "domain": "sleep",
+    "topic": "memory",
+    "title": "Sleep is involved in memory consolidation",
+    "content": "Sleep supports processes involved in stabilizing and integrating memories. This is one reason an adequate night of sleep can be more useful for learning than repeatedly extending study late into the night.",
+    "evidence_level": "strong",
+    "cautions": "Sleep does not replace studying; it complements effective learning."
+  },
+  {
+    "id": "sleep_all_nighter",
+    "domain": "sleep",
+    "topic": "late-night studying",
+    "title": "All-nighters are a poor default study strategy",
+    "content": "Severely restricting sleep can impair alertness, attention, memory, decision-making, and mood. If an exam is approaching, prioritizing high-value material and protecting as much sleep as realistically possible is generally safer than routinely staying awake all night.",
+    "evidence_level": "strong",
+    "cautions": "This is not a promise that one night of poor sleep will determine an exam outcome; it is a reason not to make severe sleep deprivation the plan."
+  },
+  {
+    "id": "sleep_naps",
+    "domain": "sleep",
+    "topic": "naps",
+    "title": "Naps can affect alertness and nighttime sleep",
+    "content": "A nap may temporarily improve alertness for some people, but timing and duration matter. Long or late naps can interfere with nighttime sleep in some individuals.",
+    "evidence_level": "moderate",
+    "cautions": "There is substantial individual variation in nap response."
+  },
+  {
+    "id": "sleep_caffeine",
+    "domain": "sleep",
+    "topic": "caffeine",
+    "title": "Caffeine can affect sleep depending on dose and timing",
+    "content": "Caffeine is a stimulant and can make it harder for some people to fall asleep or reduce sleep quality, especially when consumed later in the day. Sensitivity varies considerably.",
+    "evidence_level": "strong",
+    "cautions": "The assistant should not prescribe stimulant doses or encourage excessive caffeine use to compensate for inadequate sleep."
+  },
+  {
+    "id": "sleep_light",
+    "domain": "sleep",
+    "topic": "circadian rhythm",
+    "title": "Light is an important circadian cue",
+    "content": "Light exposure is one of the major signals that helps regulate the circadian system. Daytime light and a consistent daily schedule can support alignment between the internal clock and desired sleep timing.",
+    "evidence_level": "strong",
+    "cautions": "People with significant sleep or circadian disorders may need individualized clinical guidance."
+  },
+  {
+    "id": "sleep_wind_down",
+    "domain": "sleep",
+    "topic": "sleep routine",
+    "title": "A predictable wind-down can help separate daytime activity from sleep",
+    "content": "A calm pre-sleep routine can make the transition to sleep more predictable. Reducing stimulating work immediately before bed and using a consistent sequence can be useful for some people.",
+    "evidence_level": "general",
+    "cautions": "Sleep difficulties that persist despite reasonable habits may require professional evaluation."
+  },
+  {
+    "id": "sleep_study_tradeoff",
+    "domain": "sleep",
+    "topic": "study decisions",
+    "title": "The value of another study hour depends on what it costs",
+    "content": "An extra hour of studying is not automatically beneficial if it substantially reduces sleep before a demanding day. A useful decision compares the expected learning benefit of more study with the cognitive cost of lost sleep.",
+    "evidence_level": "general",
+    "cautions": "The assistant should avoid giving rigid hour-by-hour sleep prescriptions without knowing the person's circumstances."
+  },
+  {
+    "id": "motivation_action",
+    "domain": "motivation",
+    "topic": "motivation",
+    "title": "Motivation and action can influence each other",
+    "content": "People do not always need to feel motivated before starting. Beginning with a manageable action can sometimes create momentum, progress, or increased willingness to continue.",
+    "evidence_level": "general",
+    "cautions": "This does not mean motivation problems are always solved by simply forcing action."
+  },
+  {
+    "id": "motivation_intrinsic",
+    "domain": "motivation",
+    "topic": "motivation",
+    "title": "Meaning and autonomy can support motivation",
+    "content": "Motivation can be influenced by whether a person experiences a task as meaningful, aligned with personal goals, and sufficiently autonomous. External rewards can help behavior in some contexts but do not guarantee sustained intrinsic interest.",
+    "evidence_level": "moderate",
+    "cautions": "Not every necessary task will feel intrinsically meaningful; practical structures can still be useful."
+  },
+  {
+    "id": "habits_cue",
+    "domain": "habits",
+    "topic": "habit formation",
+    "title": "Repeated behavior in stable contexts can become easier to initiate",
+    "content": "Habits can develop when a behavior is repeatedly performed in a consistent context. Stable cues can reduce the amount of deliberate decision-making needed to begin the behavior.",
+    "evidence_level": "moderate",
+    "cautions": "Habit formation is not instantaneous and varies widely between behaviors and people."
+  },
+  {
+    "id": "habits_friction",
+    "domain": "habits",
+    "topic": "environment",
+    "title": "Friction can be used to shape behavior",
+    "content": "Making a desired behavior easier and an unwanted behavior slightly harder can change the probability of performing them. Examples include preparing study materials beforehand or moving distracting apps away from the main screen.",
+    "evidence_level": "moderate",
+    "cautions": "Environmental design should remain practical rather than becoming an elaborate ritual."
+  },
+  {
+    "id": "habits_consistency",
+    "domain": "habits",
+    "topic": "consistency",
+    "title": "Consistency matters more than perfect streaks",
+    "content": "Missing one planned session does not erase previous progress. A resilient habit system focuses on returning to the behavior rather than treating one miss as failure.",
+    "evidence_level": "general",
+    "cautions": "Consistency should not become pressure to maintain a streak at the expense of health or necessary recovery."
+  },
+  {
+    "id": "habits_rewards",
+    "domain": "habits",
+    "topic": "rewards",
+    "title": "Rewards can reinforce behavior but should fit the goal",
+    "content": "Immediate rewards can make a behavior more appealing, particularly when the natural benefit is delayed. In productivity systems, rewards should not undermine the task itself or create excessive dependence on external reinforcement.",
+    "evidence_level": "moderate",
+    "cautions": "The assistant should not prescribe manipulative or compulsive reward systems."
+  },
+  {
+    "id": "wellbeing_academic_stress",
+    "domain": "wellbeing",
+    "topic": "academic stress",
+    "title": "Academic stress can affect attention and learning",
+    "content": "High stress can consume attention through worry and make it harder to concentrate on the task at hand. When overwhelmed, reducing the immediate problem to a few concrete next actions can sometimes restore a sense of control.",
+    "evidence_level": "moderate",
+    "cautions": "Severe, persistent, or impairing distress should not be treated as merely a productivity problem."
+  },
+  {
+    "id": "wellbeing_overwhelm",
+    "domain": "wellbeing",
+    "topic": "overwhelm",
+    "title": "Overwhelm often benefits from externalizing the workload",
+    "content": "When many obligations compete for attention, writing them down and separating urgent actions from later tasks can reduce the need to hold everything in working memory. Then choose one realistic next action.",
+    "evidence_level": "general",
+    "cautions": "If the total workload is objectively impossible, reorganizing it is not enough; priorities or expectations may need to change."
+  },
+  {
+    "id": "wellbeing_self_compassion",
+    "domain": "wellbeing",
+    "topic": "self-criticism",
+    "title": "Self-compassion can support constructive recovery from setbacks",
+    "content": "Responding to a setback with a realistic and non-shaming attitude can make it easier to analyze what happened and choose the next action. Self-compassion does not require pretending that mistakes do not matter.",
+    "evidence_level": "moderate",
+    "cautions": "The assistant should avoid turning self-compassion into empty reassurance."
+  },
+  {
+    "id": "wellbeing_test_anxiety",
+    "domain": "wellbeing",
+    "topic": "test anxiety",
+    "title": "Test anxiety can compete with task attention",
+    "content": "Worry about performance can consume mental resources and interfere with concentration. Preparation, realistic practice under exam-like conditions, and practical coping strategies can help some learners.",
+    "evidence_level": "moderate",
+    "cautions": "Severe or persistent anxiety that significantly disrupts daily life deserves professional support."
+  },
+  {
+    "id": "wellbeing_failure",
+    "domain": "wellbeing",
+    "topic": "failure",
+    "title": "A poor result is information, not a complete evaluation of ability",
+    "content": "An academic result reflects performance under particular conditions and can be influenced by preparation, strategy, health, stress, timing, and the assessment itself. It can be analyzed for actionable lessons without turning it into a global judgment about personal worth.",
+    "evidence_level": "general",
+    "cautions": "Avoid making unsupported claims that a particular failure will definitely lead to future success."
+  },
+  {
+    "id": "wellbeing_recovery",
+    "domain": "wellbeing",
+    "topic": "recovery",
+    "title": "Recovery is part of sustainable productivity",
+    "content": "Rest, sleep, food, movement, social connection, and periods away from demanding cognitive work can support sustainable functioning. A productivity system that ignores recovery can become counterproductive.",
+    "evidence_level": "general",
+    "cautions": "The assistant should not prescribe exercise, diet, or sleep routines as medical treatment."
+  },
+  {
+    "id": "wellbeing_emotional_validation",
+    "domain": "wellbeing",
+    "topic": "emotional support",
+    "title": "Validate feelings without making unsupported conclusions",
+    "content": "A supportive response can acknowledge that a person's frustration, stress, fear, or disappointment makes sense in context without claiming certainty about its cause. Then it can help identify a practical next step if appropriate.",
+    "evidence_level": "general",
+    "cautions": "Do not diagnose emotions, disorders, or causes from a short conversation."
+  },
+  {
+    "id": "wellbeing_professional_help",
+    "domain": "wellbeing",
+    "topic": "support",
+    "title": "Persistent or severe distress may require professional support",
+    "content": "If emotional distress, anxiety, sleep problems, concentration problems, or low mood are persistent, severe, worsening, or substantially interfering with daily functioning, professional assessment can be appropriate.",
+    "evidence_level": "general",
+    "cautions": "The assistant should not present itself as a clinician or replace professional care."
+  },
+  {
+    "id": "wellbeing_crisis",
+    "domain": "wellbeing",
+    "topic": "safety",
+    "title": "Immediate safety concerns take priority over productivity advice",
+    "content": "If a user indicates imminent danger, self-harm intent, or inability to stay safe, the conversation should prioritize immediate safety, connection with a trusted person, and appropriate local emergency or crisis support rather than study or productivity optimization.",
+    "evidence_level": "strong",
+    "cautions": "Do not provide instructions that facilitate self-harm. The assistant should encourage urgent real-world help when there is immediate danger."
+  },
+  {
+    "id": "integrated_study_session",
+    "domain": "learning",
+    "topic": "study sessions",
+    "title": "A productive study session can have distinct phases",
+    "content": "A useful session may include defining a concrete objective, briefly reviewing necessary material, attempting retrieval or problems, checking errors, and deciding what should be revisited later. The exact structure should match the subject and learner.",
+    "evidence_level": "general",
+    "cautions": "Not every session needs every phase."
+  },
+  {
+    "id": "integrated_active_vs_passive",
+    "domain": "learning",
+    "topic": "study methods",
+    "title": "Passive exposure and active practice serve different roles",
+    "content": "Reading, watching, and listening can introduce or clarify material, while retrieval, practice, explanation, and application test whether the learner can actually use it. Effective studying often combines both rather than treating one mode as universally sufficient.",
+    "evidence_level": "strong",
+    "cautions": "The balance should depend on whether the learner is acquiring a new concept, building fluency, or preparing for an assessment."
+  },
+  {
+    "id": "integrated_focus_learning",
+    "domain": "learning",
+    "topic": "focus",
+    "title": "Better focus does not automatically mean better learning",
+    "content": "A person can concentrate intensely on ineffective study methods. Focus is valuable when directed toward activities that support the learning objective, such as solving problems, retrieving information, explaining concepts, or correcting errors.",
+    "evidence_level": "general",
+    "cautions": "Do not equate time-on-task or uninterrupted time with learning quality."
+  },
+  {
+    "id": "integrated_study_selection",
+    "domain": "learning",
+    "topic": "decision making",
+    "title": "Choose study methods based on the desired outcome",
+    "content": "If the goal is long-term retention, retrieval and spacing are important. If the goal is procedural fluency, repeated application and feedback matter. If the goal is conceptual understanding, explanation, examples, comparison, and application can be useful.",
+    "evidence_level": "strong",
+    "cautions": "Real courses usually require multiple outcomes, so a mixed strategy may be appropriate."
+  },
+  {
+    "id": "coach_dont_overprescribe",
+    "domain": "coach_behavior",
+    "topic": "recommendations",
+    "title": "Recommendations should match the user's actual bottleneck",
+    "content": "Before recommending a technique, distinguish between common bottlenecks such as unclear tasks, excessive workload, distraction, fatigue, lack of knowledge, emotional avoidance, or poor planning. The same symptom can have different causes.",
+    "evidence_level": "general",
+    "cautions": "The assistant should ask a brief clarifying question when the distinction materially changes the advice."
+  },
+  {
+    "id": "coach_personalize_constraints",
+    "domain": "coach_behavior",
+    "topic": "personalization",
+    "title": "Advice should respect explicit constraints",
+    "content": "If a user says a method does not work for them, do not repeatedly prescribe it as the default. Adapt the strategy while preserving the underlying objective.",
+    "evidence_level": "general",
+    "cautions": "A previously rejected technique can be mentioned only if the user later asks about it or circumstances have clearly changed."
+  },
+  {
+    "id": "coach_uncertainty",
+    "domain": "coach_behavior",
+    "topic": "uncertainty",
+    "title": "The assistant should distinguish established evidence from practical heuristics",
+    "content": "Some recommendations have relatively strong research support, while others are reasonable practical strategies with less direct evidence. The assistant should avoid presenting every productivity tip as scientifically proven.",
+    "evidence_level": "strong",
+    "cautions": "Do not invent citations, effect sizes, or research findings."
+  },
+  {
+    "id": "coach_no_diagnosis",
+    "domain": "coach_behavior",
+    "topic": "safety",
+    "title": "Productivity symptoms should not be casually diagnosed",
+    "content": "Difficulty focusing, procrastination, poor sleep, low motivation, and academic stress can have many causes. A conversational assistant should discuss possibilities cautiously rather than labeling the user with a disorder.",
+    "evidence_level": "strong",
+    "cautions": "Persistent or severe impairment can justify suggesting professional evaluation without claiming a diagnosis."
+  }
+]

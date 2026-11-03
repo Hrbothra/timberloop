@@ -1,0 +1,123 @@
+/**
+ * Goal and Roadmap Foundation Schema (SQLite Adapted)
+ * Adds tables for goal setting, roadmap planning, and learning intelligence
+ */
+
+-- User Preferences Table
+CREATE TABLE IF NOT EXISTS user_preferences (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    available_time_weekly INTEGER NOT NULL CHECK (available_time_weekly >= 0),
+    preferred_session_length INTEGER NOT NULL CHECK (preferred_session_length >= 5 AND preferred_session_length <= 180),
+    learning_style TEXT CHECK (learning_style IN ('visual', 'auditory', 'kinesthetic', 'reading', 'mixed')),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+-- Goals Table
+CREATE TABLE IF NOT EXISTS goals (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL CHECK (CHAR_LENGTH(title) >= 3 AND CHAR_LENGTH(title) <= 200),
+    description TEXT,
+    target_completion_date TEXT,
+    priority TEXT NOT NULL CHECK (priority IN ('low', 'medium', 'high')),
+    status TEXT NOT NULL CHECK (status IN ('draft', 'active', 'paused', 'completed', 'archived')) DEFAULT 'draft',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE INDEX IF NOT EXISTS goals_user_id_idx ON goals(user_id);
+CREATE INDEX IF NOT EXISTS goals_status_idx ON goals(status);
+CREATE INDEX IF NOT EXISTS goals_target_date_idx ON goals(target_completion_date) WHERE target_completion_date IS NOT NULL;
+
+-- Goal Evidence Table (links evidence to goals)
+CREATE TABLE IF NOT EXISTS goal_evidence (
+    id TEXT PRIMARY KEY,
+    goal_id TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+    evidence_type TEXT NOT NULL CHECK (evidence_type IN ('session', 'task', 'assessment', 'resource', 'project')),
+    evidence_id TEXT NOT NULL, -- Generic reference to evidence item
+    relevance_score NUMERIC NOT NULL CHECK (relevance_score >= 0.0 AND relevance_score <= 1.0),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE INDEX IF NOT EXISTS goal_evidence_goal_id_idx ON goal_evidence(goal_id);
+CREATE INDEX IF NOT EXISTS goal_evidence_type_idx ON goal_evidence(evidence_type);
+
+-- Roadmaps Table (versioned planning documents for goals)
+CREATE TABLE IF NOT EXISTS roadmaps (
+    id TEXT PRIMARY KEY,
+    goal_id TEXT NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL CHECK (version >= 1),
+    status TEXT NOT NULL CHECK (status IN ('draft', 'active', 'superseded')) DEFAULT 'draft',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    UNIQUE(goal_id, version)
+);
+
+CREATE INDEX IF NOT EXISTS roadmaps_goal_id_idx ON roadmaps(goal_id);
+CREATE INDEX IF NOT EXISTS roadmaps_status_idx ON roadmaps(status);
+
+-- Roadmap Nodes Table (individual elements in a roadmap)
+CREATE TABLE IF NOT EXISTS roadmap_nodes (
+    id TEXT PRIMARY KEY,
+    roadmap_id TEXT NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,
+    title TEXT NOT NULL CHECK (CHAR_LENGTH(title) >= 3 AND CHAR_LENGTH(title) <= 200),
+    description TEXT,
+    node_type TEXT NOT NULL CHECK (node_type IN ('capability', 'skill', 'task', 'milestone', 'project')),
+    estimated_effort_minutes INTEGER CHECK (estimated_effort_minutes >= 5 AND estimated_effort_minutes <= 10080), -- 5 min to 1 week
+    prerequisites TEXT NOT NULL DEFAULT '[]', -- Array of node IDs as JSON text
+    status TEXT NOT NULL CHECK (status IN ('unknown', 'introduced', 'in_progress', 'completed', 'needs_review', 'strong')) DEFAULT 'unknown',
+    order_index INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE INDEX IF NOT EXISTS roadmap_nodes_roadmap_id_idx ON roadmap_nodes(roadmap_id);
+CREATE INDEX IF NOT EXISTS roadmap_nodes_status_idx ON roadmap_nodes(status);
+CREATE INDEX IF NOT EXISTS roadmap_nodes_order_idx ON roadmap_nodes(roadmap_id, order_index);
+
+-- Roadmap Node Evidence Table (links evidence to roadmap nodes)
+CREATE TABLE IF NOT EXISTS roadmap_node_evidence (
+    id TEXT PRIMARY KEY,
+    node_id TEXT NOT NULL REFERENCES roadmap_nodes(id) ON DELETE CASCADE,
+    evidence_type TEXT NOT NULL CHECK (evidence_type IN ('session', 'task', 'assessment', 'resource', 'project')),
+    evidence_id TEXT NOT NULL, -- Generic reference to evidence item
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE INDEX IF NOT EXISTS roadmap_node_evidence_node_id_idx ON roadmap_node_evidence(node_id);
+CREATE INDEX IF NOT EXISTS roadmap_node_evidence_type_idx ON roadmap_node_evidence(evidence_type);
+
+-- AI Recommendations Table (tracks AI suggestions and outcomes)
+CREATE TABLE IF NOT EXISTS ai_recommendations (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recommendation_type TEXT NOT NULL CHECK (recommendation_type IN ('next_action', 'resource', 'practice', 'clarification', 'revision')),
+    payload TEXT NOT NULL, -- Contains the recommendation details as JSON text
+    user_response TEXT CHECK (user_response IN ('accepted', 'rejected', 'ignored', NULL)),
+    outcome TEXT CHECK (outcome IN ('successful', 'unsuccessful', 'partial', NULL)),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE INDEX IF NOT EXISTS ai_recommendations_user_id_idx ON ai_recommendations(user_id);
+CREATE INDEX IF NOT EXISTS ai_recommendations_type_idx ON ai_recommendations(recommendation_type);
+CREATE INDEX IF NOT EXISTS ai_recommendations_created_at_idx ON ai_recommendations(created_at DESC);
+
+-- AI Proposals Table (for roadmap change proposals requiring user approval)
+CREATE TABLE IF NOT EXISTS ai_proposals (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    proposal_type TEXT NOT NULL DEFAULT 'roadmap_change' CHECK (proposal_type = 'roadmap_change'),
+    payload TEXT NOT NULL, -- Contains proposed changes (nodes to add/remove/modify) as JSON text
+    reason TEXT NOT NULL,
+    evidence TEXT NOT NULL DEFAULT '[]', -- Array of evidence references supporting the proposal as JSON text
+    status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'rejected', 'expired')) DEFAULT 'pending',
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    expires_at TEXT -- When proposal expires if not acted upon
+);
+
+CREATE INDEX IF NOT EXISTS ai_proposals_user_id_idx ON ai_proposals(user_id);
+CREATE INDEX IF NOT EXISTS ai_proposals_status_idx ON ai_proposals(status);
+CREATE INDEX IF NOT EXISTS ai_proposals_created_at_idx ON ai_proposals(created_at DESC);

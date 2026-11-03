@@ -1,0 +1,50 @@
+# ==========================================
+# FOCUS FORGE - BACKEND PRODUCTION DOCKERFILE
+# Multi-stage, non-root execution with dumb-init
+# ==========================================
+
+# Stage 1: Build & Dependencies
+FROM node:20-alpine AS dependencies
+
+WORKDIR /app
+
+# Install build tools required for native add-ons (e.g. argon2)
+RUN apk add --no-cache python3 make g++
+
+# Copy package manifests
+COPY package.json package-lock.json ./
+
+# Install production dependencies only
+RUN npm ci --omit=dev && npm cache clean --force
+
+# Stage 2: Production Runtime
+FROM node:20-alpine AS runner
+
+WORKDIR /app
+
+# Install dumb-init for proper signal handling (PID 1 forwarding)
+RUN apk add --no-cache dumb-init
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+# Copy node_modules from dependencies stage
+COPY --chown=node:node --from=dependencies /app/node_modules ./node_modules
+COPY --chown=node:node package.json ./
+
+# Copy backend application source code and database layer
+COPY --chown=node:node 05-BACKEND ./05-BACKEND
+COPY --chown=node:node 06-DATABASE ./06-DATABASE
+
+# Enforce least-privilege non-root execution
+USER node
+
+# Expose internal backend application port
+EXPOSE 3000
+
+# Health check probing backend /api/health endpoint
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
+
+ENTRYPOINT ["dumb-init", "--"]
+CMD ["node", "05-BACKEND/API/server.js"]

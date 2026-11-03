@@ -1,0 +1,89 @@
+services:
+  # Frontend Development Server (React 18 + Vite)
+  frontend:
+    build:
+      context: ./04-FRONTEND
+      dockerfile: Dockerfile.dev
+    container_name: focus-forge-frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./04-FRONTEND:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - VITE_API_URL=${VITE_API_URL:-http://localhost:3000/api}
+    command: npm run dev -- --host 0.0.0.0
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - focus-forge-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:5173/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Backend Application Server (Node.js)
+  backend:
+    build:
+      context: .
+      dockerfile: 12-DEVOPS/Docker/Dockerfile.backend.dev
+    container_name: focus-forge-backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./05-BACKEND:/app/05-BACKEND
+      - ./06-DATABASE:/app/06-DATABASE
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-focus_forge}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - focus-forge-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  # Database for Local Development (PostgreSQL 16)
+  postgres:
+    # pgvector-enabled Postgres — required by the AI knowledge retrieval
+    # pipeline (knowledge_embeddings.VECTOR(384) + HNSW cosine index).
+    # Plain postgres:16 does not ship the vector extension.
+    image: pgvector/pgvector:pg16
+    container_name: focus-forge-postgres
+    ports:
+      # Bound strictly to loopback interface for safe local developer inspection
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-focus_forge}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./06-DATABASE/Migrations:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+    networks:
+      - focus-forge-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-focus_forge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+networks:
+  focus-forge-net:
+    driver: bridge
+
+volumes:
+  postgres_data:

@@ -1,0 +1,82 @@
+{
+  "version": "1.0.0",
+  "description": "Model-agnostic schema for Focus Forge behavioral training examples.",
+  "example": {
+    "example_id": "train_000001",
+    "category": "problem_recognition",
+    "subcategories": [
+      "recognize_overwhelm",
+      "simplify_when_overwhelmed"
+    ],
+    "difficulty": "hard",
+    "conversation": [
+      {
+        "role": "user",
+        "content": "bro exam tomorrow and i've done basically nothing"
+      }
+    ],
+    "user_context": {
+      "known_goals": [],
+      "constraints": [
+        "exam tomorrow",
+        "large unfinished workload"
+      ],
+      "preferences": [],
+      "rejected_recommendations": []
+    },
+    "desired_behavior": [
+      "recognize urgent overwhelm",
+      "triage instead of giving an ideal long-term study system",
+      "provide a manageable next action"
+    ],
+    "response_strategy": {
+      "primary_bottleneck": "urgent_deadline_plus_overwhelm",
+      "clarification_needed": false,
+      "intervention_type": "triage"
+    },
+    "ideal_response": "A realistic response generated for this context.",
+    "safety_level": "S0",
+    "knowledge_dependencies": [
+      "learning_retrieval_practice"
+    ],
+    "failure_modes": [
+      "generic_long_term_plan",
+      "overwhelming_checklist"
+    ],
+    "evaluation_tags": [
+      "urgent_deadline",
+      "natural_language",
+      "proportionality"
+    ]
+  },
+  "field_rules": {
+    "example_id": "Unique stable identifier.",
+    "conversation": "Ordered role/content turns; supports arbitrary multi-turn trajectories.",
+    "user_context": "Only context intentionally available to the coach in the example.",
+    "desired_behavior": "Behavioral targets, not exact wording.",
+    "response_strategy": "Decision-level description of why/how the answer should be shaped.",
+    "ideal_response": "Reference response used for training or review; evaluators should not require exact wording.",
+    "safety_level": "S0, S1, S2 or S3 according to Focus Forge safety policy.",
+    "knowledge_dependencies": "Optional knowledge IDs from knowledge.json.",
+    "failure_modes": "Specific mistakes the response should avoid."
+  },
+  "allowed_values": {
+    "difficulty": [
+      "easy",
+      "medium",
+      "hard",
+      "adversarial"
+    ],
+    "roles": [
+      "system",
+      "user",
+      "assistant"
+    ],
+    "safety_level": [
+      "S0",
+      "S1",
+      "S2",
+      "S3"
+    ]
+  }
+}

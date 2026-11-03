@@ -1,0 +1,37 @@
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+.aws/
+.claude/settings.local.json
+.vs/
+*.pem
+*.key
+
+# Dependencies and generated output
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+coverage/
+**/coverage/
+.vite/
+**/.vite/
+playwright-report/
+test-results/
+**/test-results/
+*.log
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+
+# Local QA scratch / generated inventory snapshots
+.qa-run/
+qa-tmp/
+project-structure.txt
+project-git-status.txt

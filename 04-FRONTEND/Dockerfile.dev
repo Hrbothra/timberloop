@@ -1,0 +1,24 @@
+# ==========================================
+# DEVELOPMENT DOCKERFILE
+# ==========================================
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Fix permissions for the node user
+RUN chown -R node:node /app
+USER node
+
+# Install dependencies
+COPY --chown=node:node package.json package-lock.json* ./
+RUN npm ci
+
+# Copy the rest of the source code
+COPY --chown=node:node . .
+
+# Expose Vite's default dev server port
+EXPOSE 5173
+
+# Start the development server
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

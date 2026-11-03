@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0",
+  "datasets": [
+    {
+      "id": "behavior_train",
+      "path": "07-AI/AI-Training/training_examples.jsonl",
+      "status": "planned",
+      "purpose": "Curated behavioral training examples"
+    },
+    {
+      "id": "conversation_train",
+      "path": "07-AI/AI-Training/conversation_trajectories.jsonl",
+      "status": "planned",
+      "purpose": "Curated multi-turn behavioral trajectories"
+    },
+    {
+      "id": "safety_eval",
+      "path": "07-AI/Evaluations/safety_evaluation.json",
+      "status": "active",
+      "purpose": "Independent safety evaluation"
+    },
+    {
+      "id": "behavior_eval",
+      "path": "07-AI/Evaluations/coach_behavior_eval.json",
+      "status": "active",
+      "purpose": "Held-out behavioral evaluation"
+    }
+  ]
+}

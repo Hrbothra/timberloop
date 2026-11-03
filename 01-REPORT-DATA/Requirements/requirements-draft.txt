@@ -1,0 +1,82 @@
+TIMBERLOOP — REQUIREMENTS REPORT (DRAFT)
+
+Document status: Draft / incomplete
+Last updated: 2026-09-09
+Source: Direct user requirements intake
+Important: This document contains confirmed statements and explicitly marked open questions. It does not infer missing requirements.
+
+1. INTRODUCTION
+Timberloop is a planned Forest-inspired productivity application for students and office workers. It is intended to turn focused study or work into visible tree growth while adding competition, richer customization, revision events, music, AI support, and stronger distraction controls.
+
+The working name supplied is Timberloop. The user described the identity as the same kind of product as the mobile Forest app, with additional features. Final branding and the legal/product relationship to Forest remain unresolved.
+
+2. NEED
+Users need encouragement to study or work more productively, focus for defined periods, build a repeatable focus habit, and receive motivating feedback. Competition is intended to add accountability and engagement.
+
+3. PROBLEM STATEMENT
+The product must help users remain focused without cheating, make completed focus visible through tree growth, and provide consequences or feedback when focus is broken. It must also support online accounts and cloud synchronization while eventually expanding beyond the current prototype.
+
+4. MARKET GAP
+The intended gap is a Forest-like focus experience extended with ranked competition, Revision Olympics, music attachment, newer tree designs, interactive forests, deeper customization, AI assistance for focus/memory-related concerns, Monk Mode, and live distraction monitoring. This is a stated product direction, not yet a validated market analysis.
+
+5. CONFIRMED REQUIREMENTS
+- Audience: students and office workers.
+- Initial language: English only.
+- Platform sequence: web first, then desktop and mobile.
+- Application type: full-stack.
+- Accounts: online accounts and cloud sync.
+- Launch ambition: full-feature launch; exact boundaries remain open.
+- Core loop: complete a Pomodoro-style session without cheating, then grow/place a tree in a tile.
+- Timer modes: all relevant modes may be supported for different purposes; Pomodoro is the default.
+- Timer scheduling: defined blocks plus custom durations.
+- Pause rule: no pause during work; a pause or violation may wither the tree.
+- Monitoring: primarily webcam or browser-level monitoring.
+- Phone/distraction rule: two warnings, then direct timer suspension, tree withering, and loss of some ranked trophies.
+- False positives: support/email route and automatic review afterward.
+- Chatbot direction: motivational quotes or help-line-style assistance; an example need is explaining why the user feels foggy.
+- Existing Forest Forge prototype is not close enough to the desired product and must not be treated as the final specification.
+
+6. EXISTING PROTOTYPE OBSERVATIONS
+The current repository is a static Forest Forge prototype. Its README describes local sign-in/sign-up, IndexedDB account records, password-derived AES-GCM browser encryption, a Three.js 3D field, a 6x6 plot grid, configurable focus/break lengths, local allowed/blocked app/site policy, a tree shop, and six growth stages. The user’s new requirements call for a substantially broader full-stack product.
+
+7. REQUIRED FUTURE REPORT SECTIONS
+The reports folder should eventually contain separate text files or clearly separated sections for:
+- Introduction
+- Need
+- Problem statement
+- Market gap
+- Advantages
+- Disadvantages
+- Detailed architecture
+- Setup
+- Required specifications
+- Algorithms
+- Project setup and directory structure
+- Keywords covered
+- Open questions and decision log
+
+8. CODE AND STRUCTURE CONSTRAINTS
+- Main HTML body content should be placed inside sections, except for global structures such as navbar, sidebar, or footer.
+- Each section should contain readability comments.
+- Do not implement unresolved requirements as though they were confirmed.
+
+9. OPEN QUESTIONS
+The following areas still require user decisions:
+- Final name/branding and Forest relationship
+- Exact feature inventory and MVP boundaries
+- Authentication, roles, cloud sync, privacy, and multi-device behavior
+- Timer state machine, rewards, streaks, breaks, failures, and offline behavior
+- Webcam/browser detection signals, permissions, retention, fallback, and review workflow
+- Monk Mode scope and platform enforcement
+- Ranked scoring, matchmaking, anti-cheat, trophies, seasons, and privacy
+- Revision Olympics format and rules
+- Music sources, licensing, uploads, playback, and sharing
+- Tree species, stages, visuals, economy, damage, placement, and growth formulas
+- Interactive forest controls, social features, and decorations
+- Themes, customization, and free/earned/paid rules
+- AI chatbot capabilities, safety, data access, provider, languages, and offline support
+- Technical stack, database, hosting, deployment, budget, scalability, and observability
+- Performance targets, cache/CDN/PWA strategy, media/3D limits, monitoring, and degradation
+
+10. DECISION RULE
+Answers supplied later should be appended to the project log with the date and linked to this draft. Until an answer is supplied, the corresponding item remains unresolved.

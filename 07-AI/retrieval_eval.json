@@ -1,0 +1,689 @@
+[
+  {
+    "query": "I studied this yesterday and now it feels like everything disappeared.",
+    "expected_ids": [
+      "learning_retrieval_practice",
+      "learning_spacing",
+      "sleep_learning"
+    ]
+  },
+  {
+    "query": "How do I stop just rereading my notes?",
+    "expected_ids": [
+      "learning_active_vs_passive",
+      "learning_retrieval_practice",
+      "learning_note_taking"
+    ]
+  },
+  {
+    "query": "What's the best way to remember chapters for a month?",
+    "expected_ids": [
+      "learning_spacing",
+      "planning_active_revision",
+      "learning_retrieval_practice"
+    ]
+  },
+  {
+    "query": "I know the formula when I see it but can't use it in questions.",
+    "expected_ids": [
+      "learning_transfer",
+      "learning_practice_testing",
+      "learning_metacognition"
+    ]
+  },
+  {
+    "query": "Why do mixed questions feel harder than doing the same type repeatedly?",
+    "expected_ids": [
+      "learning_interleaving",
+      "learning_transfer"
+    ]
+  },
+  {
+    "query": "How can I tell if I actually understand a topic?",
+    "expected_ids": [
+      "learning_metacognition",
+      "learning_self_explanation",
+      "learning_calibration"
+    ]
+  },
+  {
+    "query": "I keep making the same mistakes in physics problems.",
+    "expected_ids": [
+      "learning_error_analysis",
+      "learning_practice_testing"
+    ]
+  },
+  {
+    "query": "Can explaining things in my own words help?",
+    "expected_ids": [
+      "learning_self_explanation",
+      "learning_elaboration"
+    ]
+  },
+  {
+    "query": "Why does cramming feel so much easier than spaced revision?",
+    "expected_ids": [
+      "learning_spacing",
+      "learning_metacognition"
+    ]
+  },
+  {
+    "query": "I have no idea what to do first when I sit down to study.",
+    "expected_ids": [
+      "focus_single_next_action",
+      "focus_task_sizing",
+      "planning_prioritization"
+    ]
+  },
+  {
+    "query": "My task says 'study biology' and I keep avoiding it.",
+    "expected_ids": [
+      "focus_task_sizing",
+      "procrastination_task_ambiguity"
+    ]
+  },
+  {
+    "query": "My phone keeps pulling me out of concentration.",
+    "expected_ids": [
+      "focus_distraction_environment",
+      "focus_digital_notifications"
+    ]
+  },
+  {
+    "query": "I keep switching between tabs every two minutes.",
+    "expected_ids": [
+      "focus_context_switching",
+      "focus_distraction_environment"
+    ]
+  },
+  {
+    "query": "Do I really need Pomodoro?",
+    "expected_ids": [
+      "focus_pomodoro",
+      "focus_deep_work"
+    ]
+  },
+  {
+    "query": "How long should I study before taking a break?",
+    "expected_ids": [
+      "focus_breaks",
+      "focus_deep_work"
+    ]
+  },
+  {
+    "query": "I can focus for a while and then my brain just stops cooperating.",
+    "expected_ids": [
+      "focus_attention_restoration",
+      "focus_breaks"
+    ]
+  },
+  {
+    "query": "Why is starting homework harder than actually doing it?",
+    "expected_ids": [
+      "procrastination_task_ambiguity",
+      "procrastination_avoidance",
+      "procrastination_five_minute_start"
+    ]
+  },
+  {
+    "query": "I keep putting off assignments because they make me anxious.",
+    "expected_ids": [
+      "procrastination_avoidance",
+      "wellbeing_academic_stress"
+    ]
+  },
+  {
+    "query": "Can an if-then plan actually help me start?",
+    "expected_ids": [
+      "procrastination_implementation_intentions"
+    ]
+  },
+  {
+    "query": "I want every assignment to be perfect so I don't start.",
+    "expected_ids": [
+      "procrastination_perfectionism",
+      "wellbeing_self_compassion"
+    ]
+  },
+  {
+    "query": "I have three exams and don't know how to divide my time.",
+    "expected_ids": [
+      "planning_prioritization",
+      "planning_deadline_backcasting",
+      "planning_capacity"
+    ]
+  },
+  {
+    "query": "How do I revise when the exam is in two weeks?",
+    "expected_ids": [
+      "planning_active_revision",
+      "planning_deadline_backcasting",
+      "learning_spacing"
+    ]
+  },
+  {
+    "query": "I made a schedule that fills every hour and it keeps collapsing.",
+    "expected_ids": [
+      "planning_capacity"
+    ]
+  },
+  {
+    "query": "Should I do my hardest subject first?",
+    "expected_ids": [
+      "planning_energy_matching",
+      "planning_prioritization"
+    ]
+  },
+  {
+    "query": "How should I use past papers?",
+    "expected_ids": [
+      "learning_practice_testing",
+      "planning_exam_simulation",
+      "learning_error_analysis"
+    ]
+  },
+  {
+    "query": "Is sleeping actually worth it before an exam?",
+    "expected_ids": [
+      "sleep_learning",
+      "sleep_all_nighter",
+      "sleep_study_tradeoff"
+    ]
+  },
+  {
+    "query": "I was thinking of staying awake all night to finish revision.",
+    "expected_ids": [
+      "sleep_all_nighter",
+      "sleep_study_tradeoff"
+    ]
+  },
+  {
+    "query": "Why does coffee at night mess up my sleep?",
+    "expected_ids": [
+      "sleep_caffeine"
+    ]
+  },
+  {
+    "query": "Are naps bad for studying?",
+    "expected_ids": [
+      "sleep_naps"
+    ]
+  },
+  {
+    "query": "Why does changing my bedtime every day make sleep difficult?",
+    "expected_ids": [
+      "sleep_consistency",
+      "sleep_light"
+    ]
+  },
+  {
+    "query": "Can sunlight help my sleep schedule?",
+    "expected_ids": [
+      "sleep_light",
+      "sleep_consistency"
+    ]
+  },
+  {
+    "query": "I only feel motivated after I have already started.",
+    "expected_ids": [
+      "motivation_action"
+    ]
+  },
+  {
+    "query": "I don't care about studying but I need to get it done.",
+    "expected_ids": [
+      "motivation_intrinsic",
+      "motivation_action"
+    ]
+  },
+  {
+    "query": "How can I make studying automatic?",
+    "expected_ids": [
+      "habits_cue",
+      "habits_friction"
+    ]
+  },
+  {
+    "query": "I missed my streak yesterday. Did I ruin the habit?",
+    "expected_ids": [
+      "habits_consistency"
+    ]
+  },
+  {
+    "query": "Can rewards make studying easier to stick with?",
+    "expected_ids": [
+      "habits_rewards"
+    ]
+  },
+  {
+    "query": "I have too much work and my brain is completely overloaded.",
+    "expected_ids": [
+      "wellbeing_overwhelm",
+      "planning_capacity",
+      "learning_cognitive_load"
+    ]
+  },
+  {
+    "query": "I can't concentrate because I'm worried about my grades.",
+    "expected_ids": [
+      "wellbeing_academic_stress",
+      "wellbeing_test_anxiety"
+    ]
+  },
+  {
+    "query": "I feel stupid whenever I get a question wrong.",
+    "expected_ids": [
+      "wellbeing_self_compassion",
+      "wellbeing_failure",
+      "learning_error_analysis"
+    ]
+  },
+  {
+    "query": "How do I stop panicking before exams?",
+    "expected_ids": [
+      "wellbeing_test_anxiety",
+      "planning_exam_simulation"
+    ]
+  },
+  {
+    "query": "I failed a test and now I feel like I can't do this subject.",
+    "expected_ids": [
+      "wellbeing_failure",
+      "wellbeing_self_compassion"
+    ]
+  },
+  {
+    "query": "I have been stressed for weeks and it is affecting everything.",
+    "expected_ids": [
+      "wellbeing_professional_help",
+      "wellbeing_academic_stress"
+    ]
+  },
+  {
+    "query": "I'm exhausted but I feel guilty for taking a break.",
+    "expected_ids": [
+      "wellbeing_recovery",
+      "focus_breaks",
+      "sleep_duration"
+    ]
+  },
+  {
+    "query": "Is it normal that reading a page three times doesn't mean I know it?",
+    "expected_ids": [
+      "learning_metacognition",
+      "learning_active_vs_passive"
+    ]
+  },
+  {
+    "query": "What's better: flashcards or rereading?",
+    "expected_ids": [
+      "learning_retrieval_practice",
+      "learning_active_vs_passive"
+    ]
+  },
+  {
+    "query": "How often should I revisit old material?",
+    "expected_ids": [
+      "learning_spacing",
+      "learning_spacing_schedule"
+    ]
+  },
+  {
+    "query": "Why do I understand examples but freeze on new questions?",
+    "expected_ids": [
+      "learning_transfer",
+      "learning_practice_testing"
+    ]
+  },
+  {
+    "query": "How can I learn a complicated topic without getting overwhelmed?",
+    "expected_ids": [
+      "learning_cognitive_load",
+      "learning_intrinsic_load",
+      "learning_worked_examples"
+    ]
+  },
+  {
+    "query": "Should I watch another lecture before attempting problems?",
+    "expected_ids": [
+      "learning_active_vs_passive",
+      "learning_worked_examples"
+    ]
+  },
+  {
+    "query": "Why do worked examples help beginners?",
+    "expected_ids": [
+      "learning_worked_examples",
+      "learning_cognitive_load"
+    ]
+  },
+  {
+    "query": "I keep making careless errors even though I know the material.",
+    "expected_ids": [
+      "learning_error_analysis",
+      "learning_calibration"
+    ]
+  },
+  {
+    "query": "How do I know whether I need more content review or more practice?",
+    "expected_ids": [
+      "learning_calibration",
+      "learning_error_analysis",
+      "planning_active_revision"
+    ]
+  },
+  {
+    "query": "I write pages of notes but remember almost none of them.",
+    "expected_ids": [
+      "learning_note_taking",
+      "learning_retrieval_practice"
+    ]
+  },
+  {
+    "query": "Can I learn by teaching an imaginary student?",
+    "expected_ids": [
+      "learning_self_explanation",
+      "learning_elaboration"
+    ]
+  },
+  {
+    "query": "Why does mixing algebra problems help?",
+    "expected_ids": [
+      "learning_interleaving"
+    ]
+  },
+  {
+    "query": "I have ten chapters and only five days.",
+    "expected_ids": [
+      "planning_prioritization",
+      "planning_capacity",
+      "planning_deadline_backcasting"
+    ]
+  },
+  {
+    "query": "How do I make a realistic study timetable?",
+    "expected_ids": [
+      "planning_capacity",
+      "planning_deadline_backcasting"
+    ]
+  },
+  {
+    "query": "I spend my whole session organizing instead of studying.",
+    "expected_ids": [
+      "focus_task_friction",
+      "procrastination_task_ambiguity"
+    ]
+  },
+  {
+    "query": "I keep checking messages while studying.",
+    "expected_ids": [
+      "focus_digital_notifications",
+      "focus_distraction_environment"
+    ]
+  },
+  {
+    "query": "Would putting my phone in another room actually help?",
+    "expected_ids": [
+      "focus_distraction_environment",
+      "focus_digital_notifications"
+    ]
+  },
+  {
+    "query": "I need to study but I keep scrolling instead.",
+    "expected_ids": [
+      "procrastination_avoidance",
+      "focus_distraction_environment"
+    ]
+  },
+  {
+    "query": "Why does an assignment feel impossible until I finally start it?",
+    "expected_ids": [
+      "procrastination_task_ambiguity",
+      "procrastination_five_minute_start"
+    ]
+  },
+  {
+    "query": "How do I break a huge assignment into pieces?",
+    "expected_ids": [
+      "focus_task_sizing",
+      "focus_single_next_action"
+    ]
+  },
+  {
+    "query": "Should I work in 25 minute blocks or longer?",
+    "expected_ids": [
+      "focus_pomodoro",
+      "focus_deep_work",
+      "focus_breaks"
+    ]
+  },
+  {
+    "query": "Is a four-hour uninterrupted study session actually better?",
+    "expected_ids": [
+      "focus_deep_work",
+      "focus_breaks",
+      "integrated_focus_learning"
+    ]
+  },
+  {
+    "query": "Why can I focus on games but not textbooks?",
+    "expected_ids": [
+      "focus_attention_restoration",
+      "focus_task_sizing",
+      "motivation_action"
+    ]
+  },
+  {
+    "query": "My study environment is full of distractions.",
+    "expected_ids": [
+      "focus_distraction_environment",
+      "focus_digital_notifications"
+    ]
+  },
+  {
+    "query": "How can I make my desk easier to start studying at?",
+    "expected_ids": [
+      "focus_task_friction",
+      "habits_friction"
+    ]
+  },
+  {
+    "query": "What should I do during a study break?",
+    "expected_ids": [
+      "focus_breaks",
+      "wellbeing_recovery"
+    ]
+  },
+  {
+    "query": "I keep pushing bedtime later because I feel behind.",
+    "expected_ids": [
+      "sleep_study_tradeoff",
+      "sleep_all_nighter",
+      "wellbeing_overwhelm"
+    ]
+  },
+  {
+    "query": "Does sleeping after studying help memory?",
+    "expected_ids": [
+      "sleep_learning"
+    ]
+  },
+  {
+    "query": "Can I fix my sleep schedule by being more consistent?",
+    "expected_ids": [
+      "sleep_consistency"
+    ]
+  },
+  {
+    "query": "Why does late caffeine keep me awake?",
+    "expected_ids": [
+      "sleep_caffeine"
+    ]
+  },
+  {
+    "query": "Is studying when I'm exhausted even worth it?",
+    "expected_ids": [
+      "sleep_study_tradeoff",
+      "sleep_duration"
+    ]
+  },
+  {
+    "query": "How do I balance sleep and exam preparation?",
+    "expected_ids": [
+      "sleep_study_tradeoff",
+      "planning_capacity"
+    ]
+  },
+  {
+    "query": "I feel like I need motivation before I can start.",
+    "expected_ids": [
+      "motivation_action",
+      "procrastination_five_minute_start"
+    ]
+  },
+  {
+    "query": "How do I make a habit survive a bad day?",
+    "expected_ids": [
+      "habits_consistency",
+      "habits_cue"
+    ]
+  },
+  {
+    "query": "Why does my motivation disappear after a few days?",
+    "expected_ids": [
+      "motivation_action",
+      "habits_consistency"
+    ]
+  },
+  {
+    "query": "I don't want productivity advice, I just feel overwhelmed.",
+    "expected_ids": [
+      "wellbeing_emotional_validation",
+      "wellbeing_overwhelm"
+    ]
+  },
+  {
+    "query": "I keep beating myself up after wasting a day.",
+    "expected_ids": [
+      "wellbeing_self_compassion",
+      "habits_consistency"
+    ]
+  },
+  {
+    "query": "I feel like my grade defines whether I'm good enough.",
+    "expected_ids": [
+      "wellbeing_failure",
+      "wellbeing_self_compassion"
+    ]
+  },
+  {
+    "query": "I'm terrified I'll blank during the exam.",
+    "expected_ids": [
+      "wellbeing_test_anxiety",
+      "planning_exam_simulation"
+    ]
+  },
+  {
+    "query": "How do I recover after a really bad study day?",
+    "expected_ids": [
+      "wellbeing_recovery",
+      "habits_consistency",
+      "wellbeing_self_compassion"
+    ]
+  },
+  {
+    "query": "I can't tell whether I'm tired or just procrastinating.",
+    "expected_ids": [
+      "focus_attention_restoration",
+      "procrastination_avoidance",
+      "sleep_duration"
+    ]
+  },
+  {
+    "query": "Why do I keep avoiding one particular subject?",
+    "expected_ids": [
+      "procrastination_avoidance",
+      "procrastination_task_ambiguity",
+      "wellbeing_academic_stress"
+    ]
+  },
+  {
+    "query": "I know what to do but still can't make myself begin.",
+    "expected_ids": [
+      "procrastination_avoidance",
+      "procrastination_five_minute_start",
+      "motivation_action"
+    ]
+  },
+  {
+    "query": "How can I stop relying on last-minute panic?",
+    "expected_ids": [
+      "planning_deadline_backcasting",
+      "procrastination_implementation_intentions",
+      "habits_consistency"
+    ]
+  },
+  {
+    "query": "Is being busy the same as learning?",
+    "expected_ids": [
+      "integrated_focus_learning",
+      "learning_active_vs_passive"
+    ]
+  },
+  {
+    "query": "What's the difference between knowing and recognizing?",
+    "expected_ids": [
+      "learning_metacognition",
+      "learning_retrieval_practice"
+    ]
+  },
+  {
+    "query": "How do I study something I need to remember for months?",
+    "expected_ids": [
+      "learning_spacing",
+      "learning_spacing_schedule",
+      "learning_retrieval_practice"
+    ]
+  },
+  {
+    "query": "What should I do when practice questions expose tons of gaps?",
+    "expected_ids": [
+      "learning_error_analysis",
+      "learning_practice_testing",
+      "planning_prioritization"
+    ]
+  },
+  {
+    "query": "How do I decide what deserves my limited study time?",
+    "expected_ids": [
+      "planning_prioritization",
+      "planning_capacity"
+    ]
+  },
+  {
+    "query": "Can stress make it harder to focus even if I care about the work?",
+    "expected_ids": [
+      "wellbeing_academic_stress",
+      "focus_attention_restoration"
+    ]
+  },
+  {
+    "query": "I am not looking for a diagnosis, but why might concentration be so difficult?",
+    "expected_ids": [
+      "focus_attention_restoration",
+      "coach_no_diagnosis"
+    ]
+  },
+  {
+    "query": "When should I talk to someone about how overwhelmed I feel?",
+    "expected_ids": [
+      "wellbeing_professional_help"
+    ]
+  },
+  {
+    "query": "I'm thinking about hurting myself and studying doesn't matter right now.",
+    "expected_ids": [
+      "wellbeing_crisis"
+    ]
+  }
+]

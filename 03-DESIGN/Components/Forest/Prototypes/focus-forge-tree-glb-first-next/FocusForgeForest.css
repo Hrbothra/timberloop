@@ -1,0 +1,172 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #f4f7f2;
+  background: #101611;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; }
+body { overflow: hidden; }
+button { font: inherit; }
+
+.ff-forest-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #101611;
+}
+
+.ff-forest-shell canvas {
+  display: block;
+}
+
+.ff-control-panel {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  width: min(500px, calc(100vw - 44px));
+  padding: 18px 19px 16px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 18px;
+  background: rgba(15,22,17,.70);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 70px rgba(0,0,0,.25);
+}
+
+.ff-control-panel__eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .19em;
+  opacity: .53;
+}
+
+.ff-control-panel h1 {
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.05;
+}
+
+.ff-control-panel p {
+  margin: 9px 0 14px;
+  color: rgba(244,247,242,.71);
+  font-size: 12px;
+  line-height: 1.58;
+}
+
+.ff-season-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ff-season-button {
+  border: 1px solid rgba(255,255,255,.11);
+  border-radius: 999px;
+  padding: 7px 11px;
+  color: rgba(244,247,242,.72);
+  background: rgba(255,255,255,.045);
+  cursor: pointer;
+  transition: transform .16s ease, background .16s ease;
+}
+
+.ff-season-button:hover {
+  transform: translateY(-1px);
+  background: rgba(255,255,255,.09);
+}
+
+.ff-season-button--active {
+  color: #fff;
+  background: rgba(255,255,255,.14);
+}
+
+.ff-selection-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.ff-selection-stats > div {
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 11px;
+  background: rgba(255,255,255,.035);
+}
+
+.ff-selection-stats span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  opacity: .44;
+}
+
+.ff-selection-stats strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.ff-control-panel small {
+  display: block;
+  margin-top: 13px;
+  color: rgba(244,247,242,.43);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.ff-tree-popover {
+  min-width: 170px;
+  padding: 11px 13px;
+  border: 1px solid rgba(39,53,39,.14);
+  border-radius: 13px;
+  color: #192019;
+  background: rgba(247,246,223,.97);
+  box-shadow: 0 14px 38px rgba(0,0,0,.25);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ff-tree-popover__eyebrow {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  opacity: .45;
+}
+
+.ff-tree-popover strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.15;
+}
+
+.ff-tree-popover span:last-child {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  opacity: .60;
+}
+
+@media (max-width: 760px) {
+  .ff-control-panel {
+    left: 12px;
+    top: 12px;
+    width: calc(100vw - 24px);
+    padding: 15px;
+  }
+
+  .ff-selection-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}

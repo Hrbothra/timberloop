@@ -1,0 +1,1 @@
+export const PROVIDERS = { local: {label:'Local (Dev)',free:true}, openrouter: {label:'OpenRouter',free:true}, claude: {label:'Claude',free:false} }; export const CURRENT = PROVIDERS.local;

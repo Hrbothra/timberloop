@@ -1,0 +1,102 @@
+services:
+  # Production Frontend Web Server & Reverse Proxy (Unprivileged Nginx)
+  frontend:
+    build:
+      context: ./04-FRONTEND
+      dockerfile: Dockerfile
+    container_name: focus-forge-prod-frontend
+    ports:
+      # Only service exposed to the host / external ingress
+      - "${FRONTEND_PORT:-8080}:8080"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - frontend-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:8080/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Production Backend Application Server (Node.js)
+  backend:
+    build:
+      context: .
+      dockerfile: 12-DEVOPS/Docker/Dockerfile.backend
+    container_name: focus-forge-prod-backend
+    # NO ports exposed to host — accessible ONLY via internal reverse proxy network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      - DB_POOL_MAX=${DB_POOL_MAX:-10}
+      - DB_STATEMENT_TIMEOUT_MS=${DB_STATEMENT_TIMEOUT_MS:-15000}
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 512M
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - frontend-net
+      - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  # Production Database (PostgreSQL 16)
+  postgres:
+    image: postgres:16-alpine
+    container_name: focus-forge-prod-postgres
+    # NO ports exposed to host — isolated strictly within backend internal network
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./06-DATABASE/Migrations:/docker-entrypoint-initdb.d:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "1.00"
+          memory: 1024M
+    networks:
+      - backend-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+networks:
+  # Isolated frontend network: Nginx <-> Node.js API
+  frontend-net:
+    driver: bridge
+  # Isolated database network: Node.js API <-> PostgreSQL (Frontend CANNOT reach database)
+  backend-net:
+    driver: bridge
+    internal: true
+
+volumes:
+  postgres_data:

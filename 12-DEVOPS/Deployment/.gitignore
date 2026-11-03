@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Production builds
+dist/
+build/
+**/dist/
+
+# Environment files and secrets
+.env
+.env.*
+*.env
+!.env.example
+!.env.integration.example
+*.pem
+*.key
+*.cert
+*.pfx
+*.p12
+
+# Database backups & local data
+backups/
+*.sql.gz
+postgres_data/
+
+# Archive artifacts
+*.zip
+*.tar.gz
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Testing and coverage
+coverage/
+.nyc_output/
+test-results/
+
+# OS and Editor metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.docker/

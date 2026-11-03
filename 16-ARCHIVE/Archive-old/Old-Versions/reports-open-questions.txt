@@ -1,0 +1,82 @@
+TIMBERLOOP — OPEN QUESTIONS REGISTER
+
+Last updated: 2026-09-09
+Instruction: Answer these later when ready. No answer below is inferred.
+
+1. PRODUCT IDENTITY
+- Is Timberloop the final public name?
+- Should the product be described as Forest-inspired, a remake, a successor, or an independent product?
+- Are there branding, trademark, or visual-identity constraints?
+
+2. SCOPE AND RELEASES
+- Which features are mandatory for the first launch?
+- What does “full-feature launch” include?
+- What can wait for desktop/mobile or later releases?
+
+3. USERS AND ACCOUNTS
+- What account fields, roles, and permissions are required?
+- Which authentication providers are required?
+- How should cloud sync resolve conflicts across devices?
+- Is there an offline mode, and what data remains available offline?
+
+4. TIMER
+- What exact focus, short-break, long-break, and custom-block rules apply?
+- What counts as cheating?
+- What happens on early exit, browser close, network loss, camera loss, or system sleep?
+- How are streaks, XP, rewards, and tree growth calculated?
+
+5. MONITORING
+- Which signals are captured by webcam and which by browser-level detection?
+- What behaviors besides phone use trigger warnings?
+- How long are video, derived features, warnings, and review records retained?
+- What is the user-facing consent and permission flow?
+- What happens when camera access is denied or unavailable?
+
+6. MONK MODE
+- Which websites, apps, notifications, tabs, games, and services are blocked?
+- Is enforcement browser-only or operating-system-level?
+- Are schedules, allowlists, emergency exits, and administrator/parent controls required?
+
+7. RANKED AND COMPETITION
+- What metrics determine rank?
+- Are competitions individual, team-based, or both?
+- How do trophies work, and what exactly is lost after a violation?
+- What anti-cheat, appeal, privacy, and season rules apply?
+
+8. REVISION OLYMPICS
+- What subjects and event formats are included?
+- How are questions sourced, scored, timed, and verified?
+- Is participation solo, team-based, live, asynchronous, or proctored?
+
+9. MUSIC
+- Is music built in, uploaded by users, streamed from another service, or all of these?
+- Who owns or licenses the audio?
+- Should music be private, shared, synchronized, or downloadable?
+
+10. TREES AND FORESTS
+- What tree species, stages, rarity tiers, animations, and visual themes are required?
+- How do health, withering, resources, upgrades, and placement work?
+- Should forests be 2D or 3D, and what interactions/social features are required?
+
+11. CUSTOMIZATION
+- Which interface, forest, timer, sound, notification, avatar, layout, and seasonal options are required?
+- Which options are free, earned, subscription-based, or one-time purchases?
+
+12. AI CHATBOT
+- Should it answer study/focus questions, provide motivation, plan revision, support memory, detect distress, or perform all of these?
+- What study data may it access?
+- What safety, crisis, privacy, provider, cost, language, and offline constraints apply?
+
+13. ARCHITECTURE
+- Which frontend, backend, database, storage, real-time, authentication, and deployment technologies are preferred?
+- What hosting budget, scalability target, backup policy, and observability requirements apply?
+
+14. PERFORMANCE AND CACHE
+- What target devices and network conditions must be supported?
+- What are the acceptable load-time, interaction, 3D, video, and storage budgets?
+- What caching, CDN, PWA/offline, compression, telemetry, and error-monitoring strategy is required?
+
+15. REPORTS AND ACCEPTANCE
+- What exact filenames and report order are required?
+- What diagrams, algorithms, setup steps, specifications, and keywords must each report contain?
+- What measurable acceptance criteria define a successful prototype and launch?

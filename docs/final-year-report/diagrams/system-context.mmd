@@ -1,0 +1,44 @@
+flowchart TB
+  subgraph Users["End Users"]
+    Student["Student / Knowledge Worker"]
+  end
+
+  subgraph ClientBoundary["Client Environment (Browser)"]
+    direction TB
+    UI["React 18 SPA (Vite + Tailwind CSS)"]
+    ZustandState["Zustand Client Stores (RAM)"]
+    LocalStorage["Browser localStorage (Preferences / Offline Cache)"]
+    UI <--> ZustandState
+    ZustandState <--> LocalStorage
+  end
+
+  subgraph ServerBoundary["Backend Host Environment (Node.js)"]
+    direction TB
+    ExpressServer["Express 4 REST API Server (Monolith)"]
+    AuthSecurity["Security Middleware (CSRF, RateLimit, Cookie Auth)"]
+    DomainServices["Domain Services (Goal, Roadmap, Forest, Session, Economy)"]
+    PostgresDB[("PostgreSQL Database (node:pg Pool)")]
+    
+    ExpressServer --> AuthSecurity
+    AuthSecurity --> DomainServices
+    DomainServices --> PostgresDB
+  end
+
+  subgraph ExternalServices["External / Planned Dependencies"]
+    direction TB
+    AIModel["External LLM Provider (Optional via completeChat)"]
+    Retriever["Python Semantic Retriever (Local Fallback)"]
+  end
+
+  Student -->|"HTTPS (SPA Bundle, Interactions)"| UI
+  ZustandState -->|"JSON REST API (HttpOnly Cookie Auth)"| ExpressServer
+  DomainServices -.->|"Optional Fallback"| AIModel
+  DomainServices -.->|"Optional Knowledge Retrieval"| Retriever
+
+  classDef active fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+  classDef planned fill:#fff3e0,stroke:#e65100,stroke-width:2px,stroke-dasharray: 5 5;
+  classDef client fill:#e1f5fe,stroke:#0277bd,stroke-width:2px;
+
+  class ExpressServer,AuthSecurity,DomainServices,PostgresDB active;
+  class AIModel,Retriever planned;
+  class UI,ZustandState,LocalStorage client;
