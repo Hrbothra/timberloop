@@ -134,12 +134,12 @@ function FocusDurationSettings() {
   return (
     <SettingSection title="Default focus duration" description="The default shown when you open the timer. You can adjust it there too.">
       <div className="panel panel--padded">
-        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Default focus duration">
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className="sr-only">Default focus duration</legend>
           {DURATION_OPTIONS.map((min) => (
             <button
               key={min}
               type="button"
-              role="radio"
               aria-pressed={durationMinutes === min}
               onClick={() => setDuration(min)}
               className={durationMinutes === min ? 'btn btn--primary btn--sm' : 'btn btn--secondary btn--sm'}
@@ -147,7 +147,7 @@ function FocusDurationSettings() {
               {min}m
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
     </SettingSection>
   )

@@ -61,8 +61,8 @@ export default {
         },
 
         // Functional
-        success: '#2FA84F',
-        danger:  '#D64545',
+        success: 'rgb(var(--c-success-rgb) / <alpha-value>)',
+        danger:  'rgb(var(--c-danger-rgb) / <alpha-value>)',
         warn:    '#E0A63E',
         info:    '#4A8FC2',
       },

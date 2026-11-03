@@ -97,6 +97,7 @@ export default function ActivityHeatmap({ sessions, className = '' }) {
       <svg
         width={WIDTH}
         height={HEIGHT}
+        className="block h-auto max-w-full"
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
         aria-label={`Activity heatmap: ${total} focus sessions across ${WEEKS} weeks`}

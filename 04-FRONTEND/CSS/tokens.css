@@ -47,9 +47,11 @@
 
   /* ── Color · semantic ───────────────────────────────────────────────────── *
    * // ui-ux-pro-max skill: semantic tokens carry a status meaning, §Tokens  */
-  --c-success: #2FA84F;   /* on white 3.07:1 (large/UI) */
+  --c-success: #216E37;   /* semantic text color; contrast checked with axe */
   --c-warning: #E0A63E;   /* pair with ink, not white */
-  --c-danger:  #D64545;   /* on white 4.38:1 (large/UI) */
+  --c-danger:  #C62828;   /* semantic text color; contrast checked with axe */
+  --c-success-rgb: 33 110 55;
+  --c-danger-rgb: 198 40 40;
   --c-focus:   #3E844E;   /* brand-500 — non-text 3.97:1 */
   --c-reward:  #D08A3C;   /* same as accent-500 */
   --c-xp:      #2F6C41;   /* XP figures use primary-600 */
@@ -155,6 +157,10 @@
   --c-faint:    #839D85;
   --c-line:     #2A3D2C;
   --c-line2:    #243526;
+  --c-success: #7FC891;
+  --c-danger:  #FF7373;
+  --c-success-rgb: 127 200 145;
+  --c-danger-rgb: 255 115 115;
 
   /* Tailwind channel triplets — same values as the hexes above */
   --c-canvas-rgb:   16 26 18;

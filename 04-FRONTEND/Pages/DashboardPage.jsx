@@ -128,16 +128,16 @@ export default function DashboardPage() {
                   Leaving the tab ends the session.
                 </p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col gap-4 lg:flex-row">
                 <Link
                   to="/session"
-                  className="btn btn--primary btn--lg flex-1 sm:flex-none sm:w-56"
+                  className="btn btn--primary btn--lg flex-1"
                 >
                   Begin Session — {durationMinutes} min
                 </Link>
                 <Link
                   to="/forest"
-                  className="btn btn--secondary flex-1 sm:flex-none sm:w-56"
+                  className="btn btn--secondary flex-1"
                 >
                   View your forest
                 </Link>
@@ -301,7 +301,11 @@ export default function DashboardPage() {
                       ach.description
                     }
                   >
-                    <div className="h-5 w-5 rounded-md flex items-center justify-center mx-auto">{ach.icon}</div>
+                    <div className="flex h-5 w-5 items-center justify-center mx-auto">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d={ach.icon} />
+                      </svg>
+                    </div>
                     <p className="text-xs text-center text-faint capitalize">{ach.title}</p>
                   </div>
                 ))}
