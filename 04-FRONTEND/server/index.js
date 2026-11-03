@@ -3,7 +3,7 @@ import { config } from 'dotenv';
 config();
 
 // Import the PostgreSQL database service
-import { query, queryOne, queryMany, execute, withTransaction, clampInt, DB_PATH } from './databaseService.js'
+import { query, queryOne, queryMany, execute, withTransaction, clampInt, DB_PATH, IS_POSTGRES } from './databaseService.js'
 
 import express from 'express'
 import cors from 'cors'
@@ -368,6 +368,9 @@ app.post('/api/auth/register', wrap(async (req, res) => {
   const accountId = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '')
   const passwordHash = await bcrypt.hash(password, 12)
   const now = new Date().toISOString()
+  const token = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '')
+  const tokenHash = hashFor(token)
+  const expiresAt = new Date(Date.now() + tokenTTLMs).toISOString()
 
   try {
     await withTransaction(async (client) => {
@@ -376,7 +379,7 @@ app.post('/api/auth/register', wrap(async (req, res) => {
       await client.query(`INSERT INTO accounts (id, user_id, email, username, xp, cosmetic_currency, wither, created_at, updated_at) VALUES ($1, $2, $3, $4, 0, 0, 0, $5, $6)`,
         [accountId, userId, email, username, now, now])
       await client.query(`INSERT INTO sessions (id, user_id, token_hash, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)`,
-        [randomUUID(), userId, hashFor(passwordHash.replace(/-/g, '')), now, now]) // Fix: use proper token
+        [randomUUID(), userId, tokenHash, now, expiresAt])
     })
   } catch (err) {
     console.error('[auth/register] failed:', err)
@@ -385,26 +388,12 @@ app.post('/api/auth/register', wrap(async (req, res) => {
 
   const user = publicUser(await queryOne(`SELECT * FROM users WHERE id = $1`, [userId]))
   const account = publicAccount(await getAccount(userId))
-  // Generate proper token for response
-  const token = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '')
-  const tokenHash = hashFor(token)
-  const expiresAt = new Date(Date.now() + tokenTTLMs).toISOString()
-
-  try {
-    await withTransaction(async (client) => {
-      await client.query(`INSERT INTO sessions (id, user_id, token_hash, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)`,
-        [randomUUID(), userId, tokenHash, now, expiresAt])
-    })
-    setSessionCookie(res, token, expiresAt, req.cookies && req.cookies[CSRF_COOKIE])
-    log('info', 'auth.register', { userId })
-    writeAudit(userId, 'register', req)
-    // Token is still returned for dev/testing; the production SPA relies on the
-    // HttpOnly cookie. Set FF_EXPOSE_BEARER=off to hide it.
-    res.status(201).json(process.env.FF_EXPOSE_BEARER !== 'off' ? { token, user, account } : { user, account })
-  } catch (err) {
-    console.error('[auth/register] session creation failed:', err)
-    return res.status(500).json({ error: 'server_error', message: 'Could not create session.' })
-  }
+  setSessionCookie(res, token, expiresAt, req.cookies && req.cookies[CSRF_COOKIE])
+  log('info', 'auth.register', { userId })
+  writeAudit(userId, 'register', req)
+  // Token is still returned for dev/testing; the production SPA relies on the
+  // HttpOnly cookie. Set FF_EXPOSE_BEARER=off to hide it.
+  res.status(201).json(process.env.FF_EXPOSE_BEARER !== 'off' ? { token, user, account } : { user, account })
 }))
 
 app.post('/api/auth/login', rateLimit('auth'), wrap(async (req, res) => {
@@ -446,6 +435,14 @@ app.post('/api/auth/login', rateLimit('auth'), wrap(async (req, res) => {
   res.json(process.env.FF_EXPOSE_BEARER !== 'off'
     ? { token, user: publicUser(user), account: publicAccount(await getAccount(user.id)), expiresAt }
     : { user: publicUser(user), account: publicAccount(await getAccount(user.id)), expiresAt })
+}))
+
+app.post('/api/auth/logout', requireAuth, rateLimit('auth'), wrap(async (req, res) => {
+  await execute(`UPDATE sessions SET revoked_at = $1 WHERE token_hash = $2 AND revoked_at IS NULL`,
+    [new Date().toISOString(), hashFor(req.token)])
+  res.clearCookie(cookieName, { httpOnly: true, sameSite: 'lax', path: '/', secure: IS_PROD })
+  res.clearCookie(CSRF_COOKIE, { sameSite: 'lax', path: '/', secure: IS_PROD })
+  res.json({ success: true })
 }))
 
 // ── Auth helper: lockout bookkeeping ────────────────────────────────────
@@ -516,12 +513,12 @@ app.get('/api/session/:id', requireAuth, async (req, res) => {
 })
 
 app.post('/api/session/start', requireAuth, async (req, res) => {
-  const requestedSeconds = clampInt(req.body.durationMinutes, 1, 120 * 60) * 60
+  const requestedSeconds = clampInt(req.body.durationMinutes, 1, 120) * 60
   const now = new Date().toISOString()
   const sessionId = randomUUID()
   await execute(`
-    INSERT INTO focus_sessions (id, user_id, started_at, requested_focus_seconds, status)
-    VALUES ($1, $2, $3, $4, 'running')
+    INSERT INTO focus_sessions (id, user_id, started_at, last_active_at, requested_focus_seconds, status)
+    VALUES ($1, $2, $3, $3, $4, 'running')
   `, [sessionId, req.user.id, now, requestedSeconds])
   const session = await queryOne(`SELECT * FROM focus_sessions WHERE id = $1`, [sessionId])
   res.status(201).json({ session: serializeSession(session) })
@@ -534,6 +531,87 @@ app.post('/api/session/complete', requireAuth, rateLimit('general'), validateSes
   if (!sessionId || sessionId.length > 64) {
     return res.status(400).json({ error: 'invalid_session_id', message: 'A valid session id is required.' })
   }
+  if (IS_POSTGRES) {
+    const result = await withTransaction(async (client) => {
+      const locked = await client.query('SELECT * FROM focus_sessions WHERE id = $1 AND user_id = $2 FOR UPDATE', [sessionId, req.user.id])
+      const session = locked.rows[0]
+      if (!session) return { kind: 'not_found' }
+      if (session.status === 'completed') {
+        return { kind: 'completed', session, rewards: { xp: session.xp_awarded, cosmeticCurrency: session.cosmetic_awarded } }
+      }
+      if (!['running', 'paused'].includes(session.status)) return { kind: 'invalid_state' }
+
+      const clientActive = clampInt(req.body.activeFocusSeconds ?? 0, 0, Infinity)
+      const elapsedMs = Date.now() - new Date(session.started_at).getTime()
+      const wallClockCap = Math.max(0, Math.floor(elapsedMs / 1000))
+      const activeSeconds = Math.min(clientActive, wallClockCap + 5)
+      const now = new Date().toISOString()
+      const requested = session.requested_focus_seconds
+      const ratio = activeSeconds / Math.max(1, requested)
+      let xp = 0
+      let cosmetics = 0
+      let outcome = 'partial'
+      if (ratio >= FULL_RATIO_TOLERANCE) {
+        xp = FULL_XP
+        cosmetics = FULL_COSMETICS
+        outcome = 'completed'
+      } else if (activeSeconds >= MIN_PARTIAL_SECONDS) {
+        xp = PARTIAL_XP
+      } else {
+        outcome = 'completed'
+      }
+
+      if (clientActive > wallClockCap + 5) {
+        await client.query(
+          'INSERT INTO integrity_events (id, user_id, session_id, event_type, detail, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
+          [randomUUID(), req.user.id, session.id, 'implausible_active_seconds', JSON.stringify({ claimed: clientActive, wallClockCap: wallClockCap + 5 }), now],
+        )
+      }
+
+      const accountResult = await client.query('SELECT daily_xp FROM accounts WHERE user_id = $1 FOR UPDATE', [req.user.id])
+      if (!accountResult.rows[0]) throw new Error('Account not found for session completion')
+      const dailyXp = Number(accountResult.rows[0].daily_xp) || 0
+      if (xp > 0 && dailyXp + xp > DAILY_XP_CAP) {
+        const requestedXp = xp
+        xp = Math.max(0, DAILY_XP_CAP - dailyXp)
+        await client.query(
+          'INSERT INTO integrity_events (id, user_id, session_id, event_type, detail, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
+          [randomUUID(), req.user.id, session.id, 'daily_xp_cap_hit', JSON.stringify({ earned: dailyXp, requested: requestedXp, allowed: xp }), now],
+        )
+      }
+
+      const updatedSession = await client.query(`
+        UPDATE focus_sessions
+        SET status='completed', outcome=$1, active_focus_seconds=$2, xp_awarded=$3, cosmetic_awarded=$4,
+            reward_eligible=$5, ended_at=$6, updated_at=$6
+        WHERE id=$7 AND user_id=$8 AND status IN ('running', 'paused')
+        RETURNING *
+      `, [outcome, activeSeconds, xp, cosmetics, xp > 0, now, session.id, req.user.id])
+      if (updatedSession.rowCount !== 1) throw new Error('Session state changed during completion')
+
+      if (xp > 0 || cosmetics > 0) {
+        await client.query(
+          'UPDATE accounts SET xp=xp+$1, cosmetic_currency=cosmetic_currency+$2, daily_xp=daily_xp+$1, updated_at=$3 WHERE user_id=$4',
+          [xp, cosmetics, now, req.user.id],
+        )
+        await client.query(
+          'INSERT INTO audit_events (id, user_id, event_type, ip, meta, created_at) VALUES ($1, $2, $3, $4, $5, $6)',
+          [randomUUID(), req.user.id, 'session.complete', req.ip || req.socket?.remoteAddress || null, JSON.stringify({ sessionId: session.id, xp, cosmetics }), now],
+        )
+      }
+
+      return {
+        kind: 'completed',
+        session: updatedSession.rows[0],
+        rewards: { xp, cosmeticCurrency: cosmetics },
+      }
+    })
+
+    if (result.kind === 'not_found') return res.status(404).json({ error: 'not_found', message: 'Session not found.' })
+    if (result.kind === 'invalid_state') return res.status(409).json({ error: 'invalid_session_state', message: 'Only a running or paused session can be completed.' })
+    return res.json({ session: serializeSession(result.session), rewards: result.rewards })
+  }
+
   const s = await queryOne(`SELECT * FROM focus_sessions WHERE id = $1 AND user_id = $2`, [sessionId, req.user.id])
   if (!s) return res.status(404).json({ error: 'not_found', message: 'Session not found.' })
   if (s.status === 'completed') return res.json({ session: serializeSession(s), rewards: { xp: s.xp_awarded, cosmeticCurrency: s.cosmetic_awarded } })
@@ -571,10 +649,10 @@ app.post('/api/session/complete', requireAuth, rateLimit('general'), validateSes
   const now = new Date().toISOString()
   await execute(`
     UPDATE focus_sessions
-    SET status = $1, outcome = $2, active_focus_seconds = $3, xp_awarded = $4, cosmetic_awarded = $5,
-        reward_eligible = $6, ended_at = $7, updated_at = $8
-    WHERE id = $9
-  `, [outcome, activeSeconds, xp, cosmetics, xp > 0 ? true : false, now, now, s.id])
+    SET status = 'completed', outcome = $1, active_focus_seconds = $2, xp_awarded = $3, cosmetic_awarded = $4,
+        reward_eligible = $5, ended_at = $6, updated_at = $7
+    WHERE id = $8
+  `, [outcome, activeSeconds, xp, cosmetics, xp > 0, now, now, s.id])
 
   // ── Award to the account balance, capped by a daily XP ceiling ──────
   const dailyXp = await dailyXpEarned(req.user.id)
@@ -585,7 +663,7 @@ app.post('/api/session/complete', requireAuth, rateLimit('general'), validateSes
   }
   if (xp > 0 || cosmetics > 0) {
     await execute(`UPDATE accounts SET xp = xp + $1, cosmetic_currency = cosmetic_currency + $2, daily_xp = daily_xp + $3, updated_at = $4 WHERE user_id = $5`,
-      [xp, cosmetics, now, req.user.id])
+      [xp, cosmetics, xp, now, req.user.id])
     await writeAudit(req.user.id, 'session.complete', req, { sessionId: s.id, xp, cosmetics })
   }
 

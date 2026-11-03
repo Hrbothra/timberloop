@@ -1,4 +1,4 @@
-import { db } from '../databaseService.js'
+import { execute, queryMany, queryOne } from '../databaseService.js'
 import { randomUUID } from 'node:crypto'
 
 const GOAL_STATUSES = new Set(['active', 'paused', 'completed', 'abandoned'])
@@ -27,7 +27,7 @@ export function validateGoalInput({ title, description, category, target_date, p
   return errors
 }
 
-export function createGoal(userId, { title, description, category, target_date, priority }) {
+export async function createGoal(userId, { title, description, category, target_date, priority }) {
   const t = (title ?? '').trim()
   const id = randomUUID()
   const ts = now()
@@ -39,10 +39,10 @@ export function createGoal(userId, { title, description, category, target_date, 
     }
   }
 
-  db.prepare(`
+  await execute(`
     INSERT INTO goals (id, user_id, title, description, category, target_date, priority, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  `, [
     id,
     userId,
     t,
@@ -51,13 +51,13 @@ export function createGoal(userId, { title, description, category, target_date, 
     target_date ?? null,
     priority ?? 1,
     ts,
-    ts
-  )
+    ts,
+  ])
 
-  return db.prepare('SELECT * FROM goals WHERE id = ?').get(id)
+  return queryOne('SELECT * FROM goals WHERE id = $1', [id])
 }
 
-export function listGoals(userId, { status, limit = 50, offset = 0 } = {}) {
+export async function listGoals(userId, { status, limit = 50, offset = 0 } = {}) {
   const lim = Math.min(Math.max(Number(limit) || 50, 1), 200)
   const off = Math.max(Number(offset) || 0, 0)
 
@@ -65,31 +65,33 @@ export function listGoals(userId, { status, limit = 50, offset = 0 } = {}) {
     throw Object.assign(new Error('invalid status'), { code: 'validation' })
   }
 
-  let sql = 'SELECT * FROM goals WHERE user_id = ?'
+  let sql = 'SELECT * FROM goals WHERE user_id = $1'
   const params = [userId]
+  let parameterIndex = 2
   if (status) {
-    sql += ' AND status = ?'
+    sql += ` AND status = $${parameterIndex}`
     params.push(status)
+    parameterIndex += 1
   }
-  sql += ' ORDER BY created_at DESC LIMIT ? OFFSET ?'
+  sql += ` ORDER BY created_at DESC LIMIT $${parameterIndex} OFFSET $${parameterIndex + 1}`
   params.push(lim, off)
 
-  const goals = db.prepare(sql).all(...params)
+  const goals = await queryMany(sql, params)
   const countSql = status
-    ? 'SELECT COUNT(*) AS n FROM goals WHERE user_id = ? AND status = ?'
-    : 'SELECT COUNT(*) AS n FROM goals WHERE user_id = ?'
+    ? 'SELECT COUNT(*) AS n FROM goals WHERE user_id = $1 AND status = $2'
+    : 'SELECT COUNT(*) AS n FROM goals WHERE user_id = $1'
   const countParams = status ? [userId, status] : [userId]
-  const total = db.prepare(countSql).get(...countParams).n
+  const total = Number((await queryOne(countSql, countParams))?.n || 0)
 
   return { goals, total }
 }
 
-export function getGoal(userId, goalId) {
-  return db.prepare('SELECT * FROM goals WHERE id = ? AND user_id = ?').get(goalId, userId) ?? null
+export async function getGoal(userId, goalId) {
+  return await queryOne('SELECT * FROM goals WHERE id = $1 AND user_id = $2', [goalId, userId]) ?? null
 }
 
-export function updateGoal(userId, goalId, patch) {
-  const goal = getGoal(userId, goalId)
+export async function updateGoal(userId, goalId, patch) {
+  const goal = await getGoal(userId, goalId)
   if (!goal) return null
 
   // Status transition validation
@@ -99,11 +101,12 @@ export function updateGoal(userId, goalId, patch) {
     }
     // 'completed' is only allowed if no roadmap nodes are incomplete
     if (patch.status === 'completed') {
-      const roadmap = db.prepare('SELECT id FROM roadmaps WHERE goal_id = ?').get(goalId)
+      const roadmap = await queryOne('SELECT id FROM roadmaps WHERE goal_id = $1', [goalId])
       if (roadmap) {
-        const incompleteCount = db.prepare(
-          `SELECT COUNT(*) AS n FROM roadmap_nodes WHERE roadmap_id = ? AND status != 'completed'`
-        ).get(roadmap.id).n
+        const incompleteCount = Number((await queryOne(
+          `SELECT COUNT(*) AS n FROM roadmap_nodes WHERE roadmap_id = $1 AND status != 'completed'`,
+          [roadmap.id],
+        ))?.n || 0)
         if (incompleteCount > 0) {
           throw Object.assign(
             new Error(`Cannot complete goal: ${incompleteCount} roadmap node(s) are not completed`),
@@ -119,23 +122,26 @@ export function updateGoal(userId, goalId, patch) {
   const values = []
   for (const k of allowed) {
     if (patch[k] !== undefined) {
-      sets.push(`${k} = ?`)
       values.push(patch[k] === null ? null : patch[k])
+      sets.push(`${k} = $${values.length}`)
     }
   }
   if (sets.length === 0) return goal
 
-  sets.push('updated_at = ?')
   values.push(now())
-  values.push(goalId, userId)
+  sets.push(`updated_at = $${values.length}`)
+  values.push(goalId)
+  const goalIdPlaceholder = values.length
+  values.push(userId)
+  const userIdPlaceholder = values.length
 
-  db.prepare(`UPDATE goals SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`).run(...values)
-  return db.prepare('SELECT * FROM goals WHERE id = ?').get(goalId)
+  await execute(`UPDATE goals SET ${sets.join(', ')} WHERE id = $${goalIdPlaceholder} AND user_id = $${userIdPlaceholder}`, values)
+  return getGoal(userId, goalId)
 }
 
-export function deleteGoal(userId, goalId) {
-  const goal = getGoal(userId, goalId)
+export async function deleteGoal(userId, goalId) {
+  const goal = await getGoal(userId, goalId)
   if (!goal) return false
-  db.prepare('DELETE FROM goals WHERE id = ? AND user_id = ?').run(goalId, userId)
+  await execute('DELETE FROM goals WHERE id = $1 AND user_id = $2', [goalId, userId])
   return true
 }

@@ -23,7 +23,7 @@ export function goalRoutes(requireAuth, rateLimit) {
       if (errors.length > 0) {
         return res.status(400).json({ error: 'validation', message: errors.join('; ') })
       }
-      const goal = createGoal(req.user.id, { title, description, category, target_date, priority })
+      const goal = await createGoal(req.user.id, { title, description, category, target_date, priority })
       return res.status(201).json({ goal })
     } catch (err) {
       if (err.code === 'validation') return res.status(400).json({ error: 'validation', message: err.message })
@@ -36,7 +36,7 @@ export function goalRoutes(requireAuth, rateLimit) {
   router.get('/', requireAuth, async (req, res) => {
     try {
       const { status, limit, offset } = req.query
-      const { goals, total } = listGoals(req.user.id, { status, limit, offset })
+      const { goals, total } = await listGoals(req.user.id, { status, limit, offset })
       return res.json({ goals, total })
     } catch (err) {
       if (err.code === 'validation') return res.status(400).json({ error: 'validation', message: err.message })
@@ -48,7 +48,7 @@ export function goalRoutes(requireAuth, rateLimit) {
   // GET /api/goals/:id — get one goal
   router.get('/:id', requireAuth, async (req, res) => {
     try {
-      const goal = getGoal(req.user.id, req.params.id)
+      const goal = await getGoal(req.user.id, req.params.id)
       if (!goal) return res.status(404).json({ error: 'not_found', message: 'Goal not found' })
       return res.json({ goal })
     } catch (err) {
@@ -60,7 +60,7 @@ export function goalRoutes(requireAuth, rateLimit) {
   // PATCH /api/goals/:id — update a goal
   router.patch('/:id', requireAuth, rateLimit('general'), async (req, res) => {
     try {
-      const goal = getGoal(req.user.id, req.params.id)
+      const goal = await getGoal(req.user.id, req.params.id)
       if (!goal) return res.status(404).json({ error: 'not_found', message: 'Goal not found' })
 
       const errors = validateGoalInput(req.body)
@@ -68,7 +68,7 @@ export function goalRoutes(requireAuth, rateLimit) {
         return res.status(400).json({ error: 'validation', message: errors.join('; ') })
       }
 
-      const result = updateGoal(req.user.id, req.params.id, req.body)
+      const result = await updateGoal(req.user.id, req.params.id, req.body)
       if (!result) return res.status(404).json({ error: 'not_found', message: 'Goal not found' })
       return res.json({ goal: result })
     } catch (err) {
@@ -82,7 +82,7 @@ export function goalRoutes(requireAuth, rateLimit) {
   // DELETE /api/goals/:id — delete a goal
   router.delete('/:id', requireAuth, rateLimit('general'), async (req, res) => {
     try {
-      const ok = deleteGoal(req.user.id, req.params.id)
+      const ok = await deleteGoal(req.user.id, req.params.id)
       if (!ok) return res.status(404).json({ error: 'not_found', message: 'Goal not found' })
       return res.json({ success: true })
     } catch (err) {
