@@ -84,6 +84,7 @@ Pages → Components → State stores (Zustand) → State/api.js
 6. **Update the checks with the behavior.** When an API, UI flow or launcher changes, update the matching test (`app/scripts/e2e-full.mjs`, `server/test/*`, `server/scripts/phase-tests.mjs`).
 7. **Verify the smallest thing that proves the change works.** Report what was checked and what was not.
 8. **Commit only the files changed for the task**, with a short message that says why.
+9. **Keep one report.** Every feature, fix, test, economy, dependency, Docker or architecture change updates `PROJECT_REPORT.md` in the same change(s). After code changes, run `node 00-SCRIPTS/update-report-metrics.mjs` to refresh the metrics block. Do not create separate report, audit or summary files.
 
 ## 5. Known Hotspot (handle carefully)
 

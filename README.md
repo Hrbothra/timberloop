@@ -2,6 +2,8 @@
 
 Focus timer with a growing forest, goals, roadmaps and an AI focus coach.
 
+Full project report (metrics, features, architecture, API, rewards, tests, performance, future scope): [PROJECT_REPORT.md](PROJECT_REPORT.md). Keep this one report updated after every change.
+
 ## Run the app (easiest)
 
 ### Option 1: One-click launcher (Windows, no Docker)
