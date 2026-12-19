@@ -30,20 +30,32 @@ export function log(level, msg, fields = {}) {
 
 /** Middleware: assign a request id and time the request for the audit trail. */
 export function requestLogger(req, res, next) {
-  req.id = req.headers['x-request-id'] || `${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  req.id = randomUUID()
   res.setHeader('X-Request-Id', req.id)
   const start = Date.now()
   res.on('finish', () => {
     log('info', 'request', {
       requestId: req.id,
       method: req.method,
-      route: req.originalUrl,
+      route: req.originalUrl?.split('?')[0] || req.path,
       status: res.statusCode,
       durationMs: Date.now() - start,
-      userId: req.user ? req.user.id : null,
     })
   })
   next()
+}
+
+export function authOriginGuard(allowedOrigins) {
+  const allowed = new Set(allowedOrigins)
+  return (req, res, next) => {
+    const origin = req.headers.origin
+    const fetchSite = req.headers['sec-fetch-site']
+    const requestOrigin = req.headers.host ? `${req.protocol || 'http'}://${req.headers.host}` : null
+    if ((origin && !allowed.has(origin) && origin !== requestOrigin) || (!origin && fetchSite === 'cross-site')) {
+      return res.status(403).json({ error: 'forbidden', message: 'Request origin is not allowed.' })
+    }
+    next()
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -135,20 +147,20 @@ const BASE_CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https:",
+  "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https:",
+  "connect-src 'self'",
   "frame-src https://open.spotify.com",
   "media-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'self'",
+  "frame-ancestors 'none'",
 ].join('; ')
 
 export function securityHeaders(req, res, next) {
   res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN')
+  res.setHeader('X-Frame-Options', 'DENY')
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()')
   res.setHeader('Content-Security-Policy', BASE_CSP)
@@ -164,7 +176,7 @@ export function securityHeaders(req, res, next) {
 /* CSRF double-submit                                                         */
 /* -------------------------------------------------------------------------- */
 
-export const CSRF_COOKIE = 'focus-forge-csrf'
+export const CSRF_COOKIE = 'timberloop-csrf'
 
 function csrfToken() {
   return randomBytes(24).toString('hex')
@@ -195,9 +207,11 @@ export function setCsrfCookie(res, existingToken) {
 export function csrfProtect(req, res, next) {
   const method = String(req.method || 'GET').toUpperCase()
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return next()
-  const cookieToken = req.cookies && req.cookies[CSRF_COOKIE]
+  // Accept the pre-rename cookie token too, so tabs opened before the rename
+  // keep working until their next reload issues the new cookie.
   const headerToken = req.headers['x-csrf-token']
-  if (!cookieToken || !headerToken || cookieToken !== headerToken) {
+  const validTokens = [req.cookies?.[CSRF_COOKIE], req.cookies?.['focus-forge-csrf']].filter(Boolean)
+  if (!headerToken || !validTokens.includes(headerToken)) {
     return res.status(403).json({ error: 'forbidden', message: 'CSRF validation failed.' })
   }
   next()

@@ -1,4 +1,4 @@
-# Focus Forge / Timberloop — Consolidated Project Report
+# Timberloop — Consolidated Project Report
 
 > **2026-09-30 ENGINEERING UPDATE — AI retrieval pipeline repaired and verified.**
 > The previously reported "pgvector installed / HNSW created" state was false (embedding column
@@ -13,7 +13,7 @@
 > Evidence: `qa-tmp/` scripts + `server/test/retrieval.test.js`. Backup of pre-change state:
 > `../FF-BACKUP-20260930-123224/`.
 
-> This is the consolidated report for **Focus Forge** (working/brand name; historical/Timberloop).
+> This is the consolidated report for **Timberloop** (working/brand name; historical/Focus Forge).
 > It combines all README and documentation content from across the project into one document.
 > The authoritative factual data source is `01-REPORT-DATA/REPORT-DATA.md`.
 >

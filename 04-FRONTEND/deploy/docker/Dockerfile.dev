@@ -1,0 +1,19 @@
+# ==========================================
+# DEVELOPMENT DOCKERFILE
+# Build context: 04-FRONTEND
+# ==========================================
+
+FROM node:20-alpine
+
+WORKDIR /usr/src/timberloop
+RUN chown -R node:node /usr/src/timberloop
+USER node
+
+COPY --chown=node:node app/config/package.json app/config/package-lock.json* ./app/config/
+RUN cd app/config && npm ci && mv node_modules ../node_modules
+
+COPY --chown=node:node app/ ./app/
+
+EXPOSE 5173
+
+CMD ["sh", "-c", "cd app/config && npm run dev:web -- --host 0.0.0.0"]

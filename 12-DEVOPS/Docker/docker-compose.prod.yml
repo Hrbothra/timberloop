@@ -2,8 +2,8 @@ services:
   # Production Frontend Web Server & Reverse Proxy (Unprivileged Nginx)
   frontend:
     build:
-      context: ./04-FRONTEND
-      dockerfile: Dockerfile
+      context: ../../04-FRONTEND
+      dockerfile: deploy/docker/Dockerfile
     container_name: focus-forge-prod-frontend
     ports:
       # Only service exposed to the host / external ingress
@@ -30,8 +30,8 @@ services:
   # Production Backend Application Server (Node.js)
   backend:
     build:
-      context: .
-      dockerfile: 12-DEVOPS/Docker/Dockerfile.backend
+      context: ../..
+      dockerfile: 13-DEVOPS/Docker/Dockerfile.backend
     container_name: focus-forge-prod-backend
     # NO ports exposed to host — accessible ONLY via internal reverse proxy network
     restart: unless-stopped
@@ -39,8 +39,20 @@ services:
       - no-new-privileges:true
     environment:
       - NODE_ENV=production
-      - PORT=3000
-      - DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      - PORT=3001
+      - USE_POSTGRES=true
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=${POSTGRES_DB}
+      - DB_USER=${POSTGRES_USER}
+      - DB_PASS=${POSTGRES_PASSWORD}
+      - APP_BASE_URL=${APP_BASE_URL:?APP_BASE_URL must be configured}
+      - FF_CORS=${FF_CORS:-}
+      - FF_SMTP_HOST=${FF_SMTP_HOST:?FF_SMTP_HOST must be configured}
+      - FF_SMTP_PORT=${FF_SMTP_PORT:-587}
+      - FF_SMTP_USER=${FF_SMTP_USER:?FF_SMTP_USER must be configured}
+      - FF_SMTP_PASS=${FF_SMTP_PASS:?FF_SMTP_PASS must be configured}
+      - FF_MAIL_FROM=${FF_MAIL_FROM:?FF_MAIL_FROM must be configured}
       - DB_POOL_MAX=${DB_POOL_MAX:-10}
       - DB_STATEMENT_TIMEOUT_MS=${DB_STATEMENT_TIMEOUT_MS:-15000}
     deploy:
@@ -55,7 +67,7 @@ services:
       - frontend-net
       - backend-net
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1"]
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://127.0.0.1:3001/api/health || exit 1"]
       interval: 15s
       timeout: 5s
       start_period: 10s
@@ -63,7 +75,7 @@ services:
 
   # Production Database (PostgreSQL 16)
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: focus-forge-prod-postgres
     # NO ports exposed to host — isolated strictly within backend internal network
     restart: unless-stopped
@@ -75,7 +87,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./06-DATABASE/Migrations:/docker-entrypoint-initdb.d:ro
     deploy:
       resources:
         limits:

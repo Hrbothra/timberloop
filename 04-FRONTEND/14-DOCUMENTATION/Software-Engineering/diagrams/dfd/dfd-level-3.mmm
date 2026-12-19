@@ -1,0 +1,70 @@
+%% DFD Level 3 — Focus Session Management Decomposition
+%% Detailed decomposition of session complete → XP award → tree planting
+
+mermaid
+flowchart TD
+
+    subgraph L3[Focus Session Management - Level 3]
+        direction TB
+
+        %% User Actions
+        UA[User Actions: Start/Pause/Complete]
+
+        %% State Receptor
+        RS[Session State Receptor]
+            RS -->|timer ticks| TP[Timer Processing]
+            RS -->|pause/resume cmd| PH[Pause/Resume Handler]
+            RS -->|complete cmd| CH[Complete Session Handler]
+
+        %% Timer Processing Sub-processes
+        TP -->|update display| TD[Timer Display Update]
+        TP -->|check timeout| TC[Timeout Check: active_focus ≤ requested_focus]
+        TP -->|log activity| AL[Activity Logging]
+
+        %% Pause/Resume Sub-processes
+        PH -->|toggle status| SU[Status Update]
+        PH -->|preserve progress| PP[Progress Preserve in localStorage]
+
+        %% Complete Session Sub-processes
+        CH -->|validate eligibility| EC[Eligibility: status=completed ∧ reward_eligible]
+        CH -->|award XP| XPaw[XP Award]
+        CH -->|plant tree| TPl[Tree Planting]
+        CH -->|update stats| SUstats[Statistics Update]
+        CH -->|clear timer| TClear[Timer Clear/Reset]
+
+        %% Failure Sub-processes
+        DF[Failure Detection]
+        DF -->|tab switch| FR[Failure Reason: 'tab_switch']
+        DF -->|app switch| FR[Failure Reason: 'app_switch']
+        DF -->|no XP| NX[No XP Awarded]
+
+        %% XP Awarding Sub-processes
+        XPaw -->|full session| FXP[30 XP + 10 cosmetics]
+        XPaw -->|partial session| PXP[15 XP only]
+        XPaw -->|update currency| CU[Currency: insert currency_transactions]
+
+        %% Tree Planting Sub-processes
+        TPl -->|stage progression| SP[Stage: seed→sprout→young→developing→growing→mature→fully]
+        TPl -->|user link| UL[Link: user_id → trees.user_id]
+        TPl -->|default species| DS[Default Species: 'oak']
+
+        %% Statistics Update Sub-processes
+        SUstats -->|increment| TM[Total Minutes: +requested_focus_seconds]
+        SUstats -->|increment| SC[Sessions Count: +1]
+        SUstats -->|increment| TC[Trees Count: +1 (if completed)]
+        SUstats -->|update| XT[XP Total: +awarded_xp]
+
+        %% Flow connections
+        UA --> RS
+        TC -->|if exceeded| DF
+        EC -->|if eligible| XPaw
+        EC -->|if not| NX[No XP]
+        SU --> RS
+        PP -->|localStorage| LStorage[localStorage]
+        CU --> DB[SQLite: currency_transactions]
+        SP --> DB[SQLite: trees table]
+        SUstats --> DB[SQLite: focus_sessions updated]
+
+        classDef process fill:#bbdefb,blue,stroke-width:2px;
+        classDef decision fill:#fff9c4,amber,stroke-width:2px;
+    end

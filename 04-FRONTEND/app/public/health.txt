@@ -1,0 +1,22 @@
+# Timberloop Health Check
+
+## Endpoint: GET /api/health
+
+### Response (200 OK)
+```json
+{
+  "status": "ok",
+  "database": "sqlite",
+  "database_path": "04-FRONTEND/server/data/timberloop.db",
+  "version": "1.0.0",
+  "timestamp": "%TIMESTAMP%"
+}
+```
+
+### Dependencies
+- `04-FRONTEND/server/index.js` — `/api/health` route
+- SQLite `DatabaseSync` connection status
+
+## Monitoring
+- Liveness probe: `curl http://localhost:5173/api/health`
+- Readiness probe: Verifies database connectivity and session store

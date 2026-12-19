@@ -1,0 +1,89 @@
+{
+  "capturedAt": "2026-11-03T19:42:33.418Z",
+  "profile": "Lighthouse mobile",
+  "runsPerRoute": 3,
+  "forestDataContext": "authenticated disposable account with 200 trees (forest stress state); report as stress-case measurement",
+  "routes": {
+    "dashboard": {
+      "scoreMedian": 1,
+      "lcpMsMedian": 1408.7966,
+      "clsMedian": 0.00002203965083466702,
+      "tbtMsMedian": 72,
+      "inp": "NOT MEASURED (navigation-only Lighthouse run)",
+      "runs": [
+        {
+          "score": 1,
+          "lcpMs": 1408.7966,
+          "cls": 0.00002203965083466702,
+          "tbtMs": 72
+        },
+        {
+          "score": 1,
+          "lcpMs": 755.3520000000001,
+          "cls": 0.00002203965083466702,
+          "tbtMs": 56.5
+        },
+        {
+          "score": 0.92,
+          "lcpMs": 1540.1293999999998,
+          "cls": 0.00002203965083466702,
+          "tbtMs": 341.53234999999995
+        }
+      ]
+    },
+    "session": {
+      "scoreMedian": 0.97,
+      "lcpMsMedian": 759.0540000000001,
+      "clsMedian": 0.00005681583057677711,
+      "tbtMsMedian": 209,
+      "inp": "NOT MEASURED (navigation-only Lighthouse run)",
+      "runs": [
+        {
+          "score": 0.97,
+          "lcpMs": 759.0540000000001,
+          "cls": 0.00005681583057677711,
+          "tbtMs": 209
+        },
+        {
+          "score": 0.99,
+          "lcpMs": 758.5853,
+          "cls": 0.00051196566207439,
+          "tbtMs": 126.70735000000025
+        },
+        {
+          "score": 0.95,
+          "lcpMs": 760.5763999999999,
+          "cls": 0.00005681583057677711,
+          "tbtMs": 260.71180000000004
+        }
+      ]
+    },
+    "forest": {
+      "scoreMedian": 0.7,
+      "lcpMsMedian": 761.5374999999999,
+      "clsMedian": 0.0005344787781638633,
+      "tbtMsMedian": 5139.352799999999,
+      "inp": "NOT MEASURED (navigation-only Lighthouse run)",
+      "runs": [
+        {
+          "score": 0.7,
+          "lcpMs": 765.2944,
+          "cls": 0.0005344787781638633,
+          "tbtMs": 5139.352799999999
+        },
+        {
+          "score": 0.7,
+          "lcpMs": 759.6732,
+          "cls": 0.000717161561696502,
+          "tbtMs": 5520.1633999999995
+        },
+        {
+          "score": 0.7,
+          "lcpMs": 761.5374999999999,
+          "cls": 0.0001826827835326387,
+          "tbtMs": 3556.23125
+        }
+      ]
+    }
+  }
+}

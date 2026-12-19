@@ -1,26 +1,18 @@
-# Git and VCS
-.git
-.gitignore
-
-# Dependencies
-node_modules
-**/node_modules
-
-# Build artifacts
-dist
-build
-
-# Environment files
-.env
-.env.*
-*.env
-
-# Logs
-*.log
-npm-debug.log*
-
-# IDE / OS metadata
-.idea
-.vscode
-.DS_Store
-Thumbs.db
+app/node_modules
+app/config/node_modules
+app/dist
+app/coverage
+app/.vite
+app/env/.env
+app/env/.env.*
+!app/env/.env.example
+app/audit
+app/src/test
+screenshots
+audit-shots
+audit
+test-results
+playwright-report
+**/.env
+**/.env.*
+!**/.env.example

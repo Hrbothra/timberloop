@@ -1,0 +1,2 @@
+# The pre-commit hook is a shell script; CRLF would break its shebang.
+.githooks/* text eol=lf

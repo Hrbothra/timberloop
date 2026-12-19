@@ -1,0 +1,33 @@
+{
+  "capturedAt": "2026-11-03T18:33:55.388Z",
+  "checks": [
+    {
+      "name": "API health check",
+      "status": "PASS",
+      "detail": "HTTP 200; db=up"
+    },
+    {
+      "name": "pool exhaustion queues a client",
+      "status": "PASS",
+      "detail": "waitingCountBeforeRelease=1; max=1"
+    },
+    {
+      "name": "pool recovers after release",
+      "status": "PASS",
+      "detail": "SELECT 1 value=1"
+    },
+    {
+      "name": "pgvector extension availability",
+      "status": "BLOCKED",
+      "detail": "extension \"vector\" is not available"
+    }
+  ],
+  "pgvector": {
+    "availableExtensionRows": [],
+    "createAttempt": {
+      "status": "BLOCKED",
+      "code": "0A000",
+      "message": "extension \"vector\" is not available"
+    }
+  }
+}

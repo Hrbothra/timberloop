@@ -1,19 +1,19 @@
-# Focus Forge
+# Timberloop
 
 ## Final Year Project Report
 
-**Project:** Focus Forge - Gamified Focus and Productivity Web Application  
-**Prepared by:** [Student name]  
-**Register number:** [Register number]  
-**Programme and institution:** [Programme and institution]  
-**Supervisor:** [Supervisor name]  
+**Project:** Timberloop - Gamified Focus and Productivity Web Application  
+**Prepared by:** Hruday Bothra  
+**Register number:** 7559443588  
+**Programme and institution:** DCP  
+**Supervisor:** Mr Ganesh Suvarna  
 **Submission date:** 3 November 2026
 
 ---
 
 ## Declaration
 
-I declare that this report describes the work carried out for the Focus Forge final-year project. Sources, tools, and third-party packages used in the project are acknowledged in the references and appendices. Placeholders on the title page must be replaced with institutional details before submission.
+I declare that this report describes the work carried out for the Timberloop final-year project. Sources, tools, and third-party packages used in the project are acknowledged in the references and appendices.
 
 ## Acknowledgement
 
@@ -21,7 +21,7 @@ I thank my supervisor, department, peers, and test participants for their guidan
 
 ## Abstract
 
-Focus Forge is a web application that turns a timed focus practice into a persistent, visual progress loop. A user signs in, starts a five- to 120-minute focus session, earns rewards according to the completed active time, and grows a personal forest of virtual trees. The system combines a React and Vite single-page application with a Node.js/Express API and SQLite persistence. Supporting facilities include authenticated accounts, a species shop, statistics, ranked data, a retrieval-backed focus coach, webcam-presence plumbing, offline-session replay, Monk Mode configuration, goal and roadmap records, and an audit trail.
+Timberloop is a web application that turns a timed focus practice into a persistent, visual progress loop. A user signs in, starts a five- to 120-minute focus session, earns rewards according to the completed active time, and grows a personal forest of virtual trees. The system combines a React and Vite single-page application with a Node.js/Express API and SQLite persistence. Supporting facilities include authenticated accounts, a species shop, statistics, ranked data, a retrieval-backed focus coach, webcam-presence plumbing, offline-session replay, Monk Mode configuration, goal and roadmap records, and an audit trail.
 
 The implementation uses client-side state for responsive interaction and server-side SQLite storage for authenticated API operations. A production build, lint gates, frontend unit tests, and store-integration smoke checks were executed for this report. The frontend test suite passed 23/23 tests; the smoke suite passed all 26 asserted checks; both lint gates passed; and Vite completed a production build. The server Vitest run did not pass because a database lock occurred while a test module initialized SQLite. This report treats that failure as a current reliability issue rather than omitting it. The project demonstrates a coherent and usable focus-productivity prototype, while also identifying deployment, integration, and database-concurrency work needed before production release.
 
@@ -40,11 +40,43 @@ Appendices A-F
 
 ---
 
+## List of Figures
+
+| Figure | Title | Location |
+|---|---|---|
+| Figure 3.1 | System Context Diagram | Chapter 3.1 (Diagram Source 1) |
+| Figure 3.2 | Logical Component Architecture | Chapter 3.2 (Diagram Source 2) |
+| Figure 3.3 | Focus Session Sequence | Chapter 3.3 (Diagram Source 4) |
+| Figure 3.4 | Core Entity Relationship Diagram | Chapter 3.5 (Diagram Source 3) |
+
+---
+
+## List of Tables
+
+| Table | Title | Location |
+|---|---|---|
+| Table 1.1 | Project Objectives and Verification Evidence | Chapter 1.4 |
+| Table 2.1 | Functional Requirements and Status | Chapter 2.2 |
+| Table 2.2 | Non-functional Requirements and Evidence | Chapter 2.3 |
+| Table 4.1 | Technology Stack | Chapter 4.1 |
+| Table 4.2 | API Inventory | Chapter 4.3 |
+| Table 4.3 | Database Table Groups | Chapter 4.4 |
+| Table 5.1 | Executed Test Evidence Matrix | Chapter 5.2 |
+| Table 5.2 | Defects, Risks, and Actions | Chapter 5.4 |
+| Table 6.1 | Measured Build Metrics | Chapter 6.1 |
+| Table 6.2 | Storage Metrics and Estimates | Chapter 6.2 |
+| Table A.1 | Evidence Inventory | Appendix A |
+| Table B.1 | Requirements Traceability Matrix | Appendix B |
+| Table C.1 | API Request/Response Guidance | Appendix C |
+| Table D.1 | Database Table Inventory | Appendix D |
+
+---
+
 # Chapter 1 - Introduction
 
 ## 1.1 Background
 
-Students and knowledge workers commonly use timer-based concentration techniques, but a timer alone gives little lasting evidence of effort. Focus Forge addresses this limitation by translating completed focus time into a visible, growing forest. The intended effect is to make progress tangible without making the reward economy pay-to-win.
+Students and knowledge workers commonly use timer-based concentration techniques, but a timer alone gives little lasting evidence of effort. Timberloop addresses this limitation by translating completed focus time into a visible, growing forest. The intended effect is to make progress tangible without making the reward economy pay-to-win.
 
 ## 1.2 Problem Statement
 
@@ -112,9 +144,11 @@ The client policy limits sessions to 5-120 minutes, with 25 minutes as the defau
 
 ## 3.1 Architecture
 
-Focus Forge follows a client-server architecture. The React single-page application renders pages and owns interaction-oriented Zustand stores. The Express API applies authentication, validation, rate limiting, transaction logic, and server-side data operations. SQLite provides local persistence. The coach path optionally calls a retrieval and model-provider layer.
+Timberloop follows a client-server architecture. The React single-page application renders pages and owns interaction-oriented Zustand stores. The Express API applies authentication, validation, rate limiting, transaction logic, and server-side data operations. SQLite provides local persistence. The coach path optionally calls a retrieval and model-provider layer.
 
 ### Diagram Source 1 - System Context (Mermaid)
+
+**Figure 3.1: System Context Diagram** — End user interacts with the React/Vite SPA, which communicates with the Express API over HTTPS or dev proxy. The API handles authentication, validation, and data operations against the SQLite database. The coach path optionally calls retrieval and model-provider layers.
 
 ```mermaid
 flowchart LR
@@ -132,25 +166,29 @@ The frontend contains route pages including home, dashboard, session, forest, sh
 
 ### Diagram Source 2 - Logical Components (Mermaid)
 
+**Figure 3.2: Logical Component Architecture** — The App and routes render page components, which use Zustand stores and visuals. Stores and API client communicate with the Express server, which routes to domain services and the SQLite database.
+
 ```mermaid
 flowchart TB
   App[App and routes] --> Pages[Page components]
   Pages --> Stores[Zustand stores]
   Pages --> Visuals[Tree and forest visuals]
   Stores --> API[API client]
-  API --> Server[Express server]
+  API --> Server[Express server]  
   Server --> Services[Domain, validation, services]
   Services --> DB[(SQLite)]
 ```
 
 ## 3.3 Focus Session Sequence
 
+**Figure 3.3: Focus Session Sequence Diagram** — User starts a focus session via the session page/store. The API inserts a running focus session into the database and returns the session ID. On completion or failure, the API updates status and rewards, then returns outcome and balances to update the forest/statistics presentation.
+
 ```mermaid
 sequenceDiagram
   participant U as User
   participant UI as Session page/store
   participant API as Express API
-  participant DB as PostgreSQL
+  participant DB as SQLite
   U->>UI: Start focus session
   UI->>API: POST /api/session/start
   API->>DB: Insert running focus session
@@ -169,9 +207,11 @@ Passwords are stored as bcrypt hashes. Authenticated endpoints use a session mec
 
 ## 3.5 Data Design
 
-PostgreSQL is the runtime database. The schema is migration-managed and currently defines 22 persistent tables when `schema_migrations` is included. It models accounts, focus work, virtual forest assets, shop and ranked activity, conversations, defensive/audit records, knowledge embeddings, and planning data.
+SQLite is the runtime database. The schema is migration-managed and currently defines 22 persistent tables when `schema_migrations` is included. It models accounts, focus work, virtual forest assets, shop and ranked activity, conversations, defensive/audit records, knowledge embeddings, and planning data.
 
 ### Diagram Source 3 - Core Entity Relationships (Mermaid)
+
+**Figure 3.4: Core Entity Relationship Diagram** — Defines the 22-table schema: users own accounts, sessions, focus sessions, trees, shop purchases, ranked matches, chat conversations, and goals. Focus sessions plant trees. Chat conversations contain messages. Goals break down into roadmaps, which contain roadmap nodes with dependencies and milestones.
 
 ```mermaid
 erDiagram
@@ -201,14 +241,14 @@ erDiagram
 | Styling | Tailwind CSS and project CSS | Responsive visual system. |
 | 3D | Three.js, React Three Fiber, Drei | Forest visualisation. |
 | Server | Node.js, Express 4 | REST-style API and middleware. |
-| Database | PostgreSQL through `node:pg` connection pool | Transactional persistence with pooling and parameterized queries. |
+| Database | SQLite through `node:sqlite` `DatabaseSync` | Local transactional persistence with WAL mode, foreign keys, and busy timeout. |
 | Auth | bcryptjs and server sessions | Password hashing and authenticated access. |
 | Testing | Vitest, ESLint, custom smoke runner | Automated verification. |
 
 ## 4.2 Key Implementation Decisions
 
 1. **Reward policy as shared domain constants.** The client makes the user experience responsive while exposing clear constants for XP, cosmetic currency, duration limits, pause rules, and growth stages.
-2. **PostgreSQL with connection pooling.** Production-grade persistence through `node:pg` with connection pooling, parameterized queries, and transaction support. Migration-managed schema reduces infrastructure complexity.
+2. **SQLite with WAL mode.** Local file-backed persistence through `node:sqlite` `DatabaseSync` with WAL journal mode, foreign keys enabled, and busy timeout. Migration-managed schema reduces infrastructure complexity. PostgreSQL migration files exist but are not active.
 3. **Migration-managed schema.** Tables and indexes are created incrementally rather than relying on manual setup.
 4. **Feature extensions separated from the core loop.** Goals, roadmaps, offline sync, Monk Mode, ratings, audit records, and embeddings are represented in dedicated data structures.
 
@@ -270,7 +310,7 @@ Important relationships use `ON DELETE CASCADE`; a tree’s `session_id` is set 
 
 | Figure ID | File | Screen | Caption |
 |---|---|---|---|
-| SS-01 | `audit-shots/02-login.png` | Login screen | Focus Forge login form (sanitised). |
+| SS-01 | `audit-shots/02-login.png` | Login screen | Timberloop login form (sanitised). |
 | SS-02 | `audit-shots/04-dashboard.png` | Dashboard | Signed-in dashboard with demo data. |
 | SS-03 | `audit-shots/05-session.png` | Active session | 25-minute session in progress. |
 | SS-04 | `audit-shots/06-forest.png` | Forest | Multiple tree stages and species. |
@@ -299,7 +339,7 @@ Tests were discovered from the package scripts and run from the primary frontend
 | T6 | `npm run lint` in `04-FRONTEND/server` | Server static analysis | PASS | ESLint exited successfully with `--max-warnings 0`. |
 | T7 | `npx vitest run --maxWorkers=1 --minWorkers=1` | Attempted serialisation diagnostic | NOT A VALID RUN | Installed Vitest rejected `--minWorkers` as an unknown option. |
 | T8 | `npx vitest run --pool=forks --poolOptions.forks.singleFork` | Attempted serialisation diagnostic | NOT A VALID RUN | Installed Vitest rejected `--poolOptions` as an unknown option. |
-| T9 | Docker availability check | Full umbrella precondition | BLOCKED | Docker command returned access denied; full runner requires reachable `focus-forge-postgres`, although current primary runtime is PostgreSQL. |
+| T9 | Docker availability check | Full umbrella precondition | BLOCKED | Docker command returned access denied; full runner requires reachable `focus-forge-postgres`, although current primary runtime is SQLite. |
 
 ## 5.3 Coverage Interpretation
 
@@ -354,9 +394,9 @@ Practical optimisation priorities are: lazy-load Three.js/forest content, split 
 
 ## 7.1 Conclusion
 
-Focus Forge demonstrates a coherent final-year implementation of a gamified focus application. Its core value proposition - converting successful focus sessions into an accumulating virtual forest - is supported by a React interface, explicit reward rules, local persistence, an Express API, and a structured SQLite schema. The project has expanded beyond a timer into planning, auditing, offline-sync, ranked, coach, and discipline-oriented foundations.
+Timberloop demonstrates a coherent final-year implementation of a gamified focus application. Its core value proposition - converting successful focus sessions into an accumulating virtual forest - is supported by a React interface, explicit reward rules, local persistence, an Express API, and a structured SQLite schema. The project has expanded beyond a timer into planning, auditing, offline-sync, ranked, coach, and discipline-oriented foundations.
 
-Quality evidence is mixed but transparent. The client-side tests, smoke loop, lint gates, and production build pass. The server unit suite currently fails because SQLite is locked during test initialization, and the large forest bundle requires optimisation. These are actionable engineering findings, not reasons to overstate completion. With test-database isolation, full API/browser verification, and performance work, Focus Forge can progress from a strong local prototype toward a production-ready service.
+Quality evidence is mixed but transparent. The client-side tests, smoke loop, lint gates, and production build pass. The server unit suite currently fails because SQLite is locked during test initialization, and the large forest bundle requires optimisation. These are actionable engineering findings, not reasons to overstate completion. With test-database isolation, full API/browser verification, and performance work, Timberloop can progress from a strong local prototype toward a production-ready service.
 
 ## 7.2 Future Work Roadmap
 
@@ -369,6 +409,26 @@ Quality evidence is mixed but transparent. The client-side tests, smoke loop, li
 7. Add production deployment controls: TLS, headers, backups, monitoring, rate-limit tuning, and incident logs.
 
 ---
+
+# References
+
+No external academic references, research papers, or published works were found in the repository under `01-REPORT-DATA/References/`. The following technology references describe tools and frameworks used in the implementation:
+
+| Ref | Technology | Version | Source |
+|---|---|---|---|
+| R1 | React | 18 | `04-FRONTEND/package.json` |
+| R2 | Vite | 5 | `04-FRONTEND/package.json` |
+| R3 | Tailwind CSS | — | `04-FRONTEND/CSS/` |
+| R4 | Zustand | — | `04-FRONTEND/State/` |
+| R5 | Three.js / React Three Fiber / Drei | — | `04-FRONTEND/Components/Forest3D.jsx` |
+| R6 | React Router | — | `04-FRONTEND/App.jsx` |
+| R7 | Node.js | v26+ | `04-FRONTEND/server/package.json` |
+| R8 | Express | 4 | `04-FRONTEND/server/package.json` |
+| R9 | SQLite | `node:sqlite` built-in | `04-FRONTEND/server/db.js` |
+| R10 | bcryptjs | — | `04-FRONTEND/server/index.js` |
+| R11 | Vitest | — | `04-FRONTEND/package.json` |
+| R12 | ESLint | — | `04-FRONTEND/package.json` |
+| R13 | Python 3 | — | `07-AI/semantic_retriever.py` |
 
 # Appendix A - Evidence Inventory
 

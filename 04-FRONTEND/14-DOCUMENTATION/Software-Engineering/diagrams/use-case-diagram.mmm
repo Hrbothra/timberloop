@@ -1,0 +1,63 @@
+%% Use Case Diagram for Timberloop (Focus Forge)
+%% Based on actual implemented functionality
+
+mermaid
+useCaseDiagram
+    
+    %% Actors
+    actor AU01 as "Registered User" as sys
+    actor AU02 as "Guest User" as guest
+    actor AU03 as "System" as system
+    actor AU04 as "Browser" as browser
+    
+    %% Use Cases
+    usecase UC01 as "User Registration"
+    usecase UC02 as "User Login"
+    usecase UC03 as "Invalid Authentication"
+    usecase UC04 as "Start Focus Session"
+    usecase UC05 as "Pause/Resume Session"
+    usecase UC06 as "Complete Focus Session"
+    usecase UC07 as "Fail Focus Session"
+    usecase UC08 as "View Forest"
+    usecase UC09 as "Browse Shop"
+    usecase UC10 as "Purchase Species/Cosmetic"
+    usecase UC11 as "View Statistics"
+    usecase UC12 as "Use AI Coach"
+    usecase UC13 as "Manage Account Settings"
+    usecase UC14 as "View Roadmaps/Goals"
+    
+    %% Connections
+    AU01 --> UC01
+    AU01 --> UC02
+    AU01 --> UC03
+    AU01 --> UC04
+    AU01 --> UC05
+    AU01 --> UC06
+    AU01 --> UC07
+    AU01 --> UC08
+    AU01 --> UC09
+    AU01 --> UC10
+    AU01 --> UC11
+    AU01 --> UC12
+    AU01 --> UC13
+    AU01 --> UC14
+    
+    guest --> UC04
+    guest --> UC05
+    guest --> UC07
+    
+    system --> UC01
+    system --> UC02
+    system --> UC03
+    
+    browser --> UC04
+    browser --> UC05
+    browser --> UC06
+    browser --> UC07
+    browser --> UC08
+    browser --> UC09
+    browser --> UC10
+    browser --> UC11
+    browser --> UC12
+    browser --> UC13
+    browser --> UC14

@@ -25,14 +25,14 @@ import pg from 'pg'
 import { config } from 'dotenv'
 import { EMBEDDING_DIM, embed, toVectorLiteral } from './embeddings.js'
 
-const __dirname = fileURLToPath(import.meta.url)
-config({ path: path.join(path.dirname(__dirname), '.env') })
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+config({ path: path.join(__dirname, '.env') })
 
-const APP_ROOT = path.resolve(path.join(__dirname, '..', '..', '..', '..'))
+const APP_ROOT = path.resolve(path.join(__dirname, '..', '..'))
 // Paths to the knowledge base and the Python retriever (for fallback) —
 // resolved from the project root so the server is portable across machines.
-const KNOWLEDGE_PATH = path.join(APP_ROOT, '07-AI', 'knowledge.json')
-const RETRIEVER_PATH = path.join(APP_ROOT, '07-AI', 'semantic_retriever.py')
+const KNOWLEDGE_PATH = path.join(APP_ROOT, '07-AI', 'Knowledge', 'knowledge.json')
+const RETRIEVER_PATH = path.join(APP_ROOT, '07-AI', 'Retrieval', 'semantic_retriever.py')
 
 // ── Tunables (env-overridable) ────────────────────────────────────────────
 export const RETRIEVAL_TOP_K = Math.max(1, Math.min(10, Number(process.env.RETRIEVAL_TOP_K || 4)))
@@ -48,14 +48,19 @@ const PG_CONNECT_TIMEOUT_MS = 3000
 // project. Deliberately NOT keyed off USE_POSTGRES: the relational engine
 // and the AI vector store are independently configurable.
 let pgPool = null
+function shouldUseVectorStore(env = process.env) {
+  return Boolean(
+    (typeof env.RETRIEVAL_PG_URL === 'string' && env.RETRIEVAL_PG_URL.trim()) ||
+    (env.USE_POSTGRES === 'true' && env.DB_HOST && env.DB_NAME)
+  )
+}
+
 function getPool() {
   if (pgPool) return pgPool
+  if (!shouldUseVectorStore()) return null
   const connectionString =
     process.env.RETRIEVAL_PG_URL ||
-    (process.env.DB_HOST && process.env.DB_NAME
-      ? `postgresql://${encodeURIComponent(process.env.DB_USER || 'postgres')}:${encodeURIComponent(process.env.DB_PASS || '')}@${process.env.DB_HOST}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME}`
-      : null)
-  if (!connectionString) return null
+    `postgresql://${encodeURIComponent(process.env.DB_USER || 'postgres')}:${encodeURIComponent(process.env.DB_PASS || '')}@${process.env.DB_HOST}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME}`
   pgPool = new pg.Pool({
     connectionString,
     max: 4,
@@ -207,7 +212,23 @@ function loadKnowledgeEntries() {
   if (Array.isArray(raw)) entries = raw
   else if (Array.isArray(raw.knowledge)) entries = raw.knowledge
   else entries = Object.values(raw)
-  return entries.filter((e) => e && typeof e.content === 'string' && e.content.trim())
+  const categoryByDomain = {
+    learning: 'Study Tips and Productivity',
+    focus: 'Study Tips and Productivity',
+    procrastination: 'Study Tips and Productivity',
+    study_planning: 'Time Management',
+    sleep: 'Health',
+    wellbeing: 'Mental Health',
+    motivation: 'Goals',
+    habits: 'Goals',
+    coach_behavior: 'Help',
+  }
+  return entries
+    .filter((e) => e && typeof e.content === 'string' && e.content.trim())
+    .map((entry) => ({
+      ...entry,
+      category: entry.category || categoryByDomain[entry.domain] || 'Help',
+    }))
 }
 
 /**
@@ -233,7 +254,7 @@ export async function embedKnowledgeBase() {
     for (const entry of entries) {
       // Enrich the embedded text with the entry's classification fields so
       // the vector represents the document's topic, not just its prose.
-      const embeddable = [entry.domain, entry.topic, entry.title, entry.content]
+      const embeddable = [entry.category, entry.domain, entry.topic, entry.title, entry.content]
         .filter(Boolean)
         .join(' ')
       const vec = toVectorLiteral(embed(embeddable))
@@ -241,9 +262,11 @@ export async function embedKnowledgeBase() {
         id: entry.id || null,
         title: entry.title || '',
         domain: entry.domain || '',
+        category: entry.category || '',
         topic: entry.topic || '',
         evidence_level: entry.evidence_level || '',
         cautions: entry.cautions || '',
+        sources: entry.sources || [],
       }
       await client.query(
         `INSERT INTO knowledge_embeddings (entry_id, content, content_hash, embedding, metadata)
@@ -284,7 +307,9 @@ export async function embedKnowledgeBase() {
 function ensureInit() {
   if (!initPromise) {
     initPromise = embedKnowledgeBase().then((ok) => {
-      metrics.backend = ok ? 'pgvector' : 'python'
+      metrics.backend = ok
+        ? 'pgvector'
+        : (isPythonRetrieverAvailable() ? 'python' : 'local-lexical')
       return ok
     })
   }
@@ -347,7 +372,13 @@ function getIdfIndex() {
   try {
     for (const entry of loadKnowledgeEntries()) {
       docCount++
-      const seen = new Set(tokenizeForIdf(entry.title + ' ' + entry.content))
+      const seen = new Set(tokenizeForIdf([
+        entry.category,
+        entry.domain,
+        entry.topic,
+        entry.title,
+        entry.content,
+      ].filter(Boolean).join(' ')))
       for (const t of seen) docFreq.set(t, (docFreq.get(t) || 0) + 1)
     }
   } catch {
@@ -365,7 +396,7 @@ function idfOverlap(query, meta, docText) {
   if (docFreq.size === 0) return 0
   const qTerms = [...new Set(tokenizeForIdf(query))]
   if (qTerms.length === 0) return 0
-  const fullText = [meta?.domain, meta?.topic, meta?.title, docText].filter(Boolean).join(' ')
+  const fullText = [meta?.category, meta?.domain, meta?.topic, meta?.title, docText].filter(Boolean).join(' ')
   const docTerms = [...new Set(tokenizeForIdf(fullText))]
   let weightSum = 0
   let matched = 0
@@ -409,9 +440,11 @@ async function retrieveKnowledgeVector(query, { topK = RETRIEVAL_TOP_K, minScore
       title: meta.title || '',
       content: row.content,
       domain: meta.domain || '',
+      category: meta.category || '',
       topic: meta.topic || '',
       evidence_level: meta.evidence_level || '',
       cautions: meta.cautions || '',
+      sources: meta.sources || [],
       denseScore: Math.round(sim * 1000) / 1000,
       sparseScore: Math.round(sparse * 1000) / 1000,
       score: Math.round((0.6 * sim + 0.4 * sparse) * 1000) / 1000,
@@ -494,9 +527,11 @@ for s, e in results:
         "score": float(s),
         "domain": e.get("domain", ""),
         "topic": e.get("topic", ""),
+        "category": e.get("category", ""),
         "content": " ".join(str(e.get("content", "")).split()),
         "evidence_level": e.get("evidence_level", ""),
         "cautions": " ".join(str(e.get("cautions", "")).split()),
+        "sources": e.get("sources", []),
     })
 print(json.dumps(out))
 `
@@ -521,6 +556,39 @@ print(json.dumps(out))
   } catch (err) {
     console.warn('[retriever] python retriever failed:', err.message)
     queryCache.set(hashQuery(query), [])
+    return []
+  }
+}
+
+// Dependency-free sparse retrieval keeps coaching grounded when neither
+// pgvector nor Python is available (common in lightweight local installs).
+function retrieveKnowledgeLocal(query, topK = RETRIEVAL_TOP_K) {
+  try {
+    const entries = loadKnowledgeEntries()
+    metrics.knowledgeEntries = entries.length
+    const ranked = entries.map((entry) => {
+      const sparseScore = idfOverlap(query, entry, entry.content)
+      const titleScore = idfOverlap(query, { ...entry, domain: '', topic: '' }, entry.title || '')
+      return {
+        id: entry.id,
+        title: entry.title || '',
+        content: entry.content,
+        category: entry.category,
+        domain: entry.domain || '',
+        topic: entry.topic || '',
+        evidence_level: entry.evidence_level || '',
+        cautions: entry.cautions || '',
+        sources: entry.sources || [],
+        score: Math.round(Math.min(1, sparseScore * 0.8 + titleScore * 0.2) * 1000) / 1000,
+      }
+    }).filter((entry) => entry.score >= 0.12)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topK)
+    metrics.lastResultCount = ranked.length
+    metrics.lastScores = ranked.map((entry) => entry.score)
+    return ranked
+  } catch (err) {
+    console.warn('[retriever] local knowledge retrieval failed:', err.message)
     return []
   }
 }
@@ -553,7 +621,12 @@ export async function retrieveKnowledge(query, topK) {
     metrics.backend = 'python'
   }
 
-  if (results === null) results = retrieveKnowledgePython(normalizedQuery)
+  if (results === null) {
+    results = isPythonRetrieverAvailable()
+      ? retrieveKnowledgePython(normalizedQuery)
+      : retrieveKnowledgeLocal(normalizedQuery, k)
+    if (metrics.backend !== 'pgvector') metrics.backend = 'local-lexical'
+  }
 
   queryCache.set(hashQuery(normalizedQuery), results)
   return results
@@ -562,11 +635,18 @@ export async function retrieveKnowledge(query, topK) {
 // One-shot availability probe (used by server startup sanity log).
 export function retrieverAvailable() {
   if (metrics.backend === 'pgvector') return true
-  return isPythonRetrieverAvailable()
+  return fs.existsSync(KNOWLEDGE_PATH)
 }
 
 export function clearRetrieverCache() {
   queryCache.clear()
+}
+
+export async function closeRetriever() {
+  if (!pgPool) return
+  const pool = pgPool
+  pgPool = null
+  await pool.end()
 }
 
 export function getRetrieverCacheStats() {
@@ -575,10 +655,15 @@ export function getRetrieverCacheStats() {
 
 /** Force a re-index (e.g. after knowledge.json changes) and clear caches. */
 export async function reindexKnowledgeBase() {
+  // Let any in-flight eager init finish before restarting it, so two
+  // embedKnowledgeBase() runs never race on schema/index creation.
+  if (initPromise) {
+    try { await initPromise } catch { /* ignore — a fresh init starts below */ }
+  }
   initPromise = null
   clearRetrieverCache()
   return ensureInit()
 }
 
 // Test-only internals
-export const _internal = { ensureVectorSchema, migrateLegacyColumnIfNeeded, contentHash, loadKnowledgeEntries }
+export const _internal = { ensureVectorSchema, migrateLegacyColumnIfNeeded, contentHash, loadKnowledgeEntries, retrieveKnowledgeLocal, shouldUseVectorStore }

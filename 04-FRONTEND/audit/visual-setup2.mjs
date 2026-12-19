@@ -1,0 +1,18 @@
+import { chromium } from 'playwright'
+const browser = await chromium.launch()
+const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: 'audit/auth-state.json' })
+await context.addCookies([{ name: 'focus-forge-csrf', value: 'audit-csrf-token', domain: '127.0.0.1', path: '/', sameSite: 'Lax' }])
+await context.addInitScript(() => {
+  localStorage.setItem('ff-user-v2', JSON.stringify({ state: { isAuthenticated: true, email: 'audit.user@timberloop.test', displayName: 'Audit User', avatarInitial: 'A', joinedAt: '2026-01-01T00:00:00.000Z' }, version: 0 }))
+  localStorage.setItem('ff-theme', JSON.stringify({ state: { themeMode: 'dark' }, version: 0 }))
+})
+const page = await context.newPage()
+page.on('pageerror', (e) => console.log('pageerror:', e.message.slice(0, 160)))
+await page.goto('http://127.0.0.1:5173/session', { waitUntil: 'networkidle' })
+await page.waitForTimeout(1200)
+await page.screenshot({ path: 'audit/after/focus-setup2.png', clip: { x: 200, y: 220, width: 620, height: 500 } })
+const box = await page.locator('[aria-label*="terrarium"]').first().boundingBox()
+console.log('terrarium box:', box)
+const tree = await page.locator('[aria-label*="terrarium"] svg[role="img"]').first().boundingBox()
+console.log('tree box:', tree)
+await browser.close()

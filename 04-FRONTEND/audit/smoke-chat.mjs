@@ -1,0 +1,20 @@
+import { chromium } from 'playwright'
+const browser = await chromium.launch()
+const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: 'audit/auth-state.json' })
+await context.addCookies([{ name: 'focus-forge-csrf', value: 'audit-csrf-token', domain: '127.0.0.1', path: '/', sameSite: 'Lax' }])
+await context.addInitScript(() => {
+  localStorage.setItem('ff-user-v2', JSON.stringify({ state: { isAuthenticated: true, email: 'audit.user@timberloop.test', displayName: 'Audit User', avatarInitial: 'A', joinedAt: '2026-01-01T00:00:00.000Z' }, version: 0 }))
+})
+const page = await context.newPage()
+page.on('response', async (r) => {
+  if (r.url().includes('/api/chat/message')) console.log('chat status:', r.status(), (await r.text()).slice(0, 120))
+})
+await page.goto('http://127.0.0.1:5173/chat', { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+await page.getByRole('textbox').first().fill('In one sentence, what helps me start focusing?')
+await page.getByRole('textbox').first().press('Enter')
+await page.waitForTimeout(30000)
+const lines = (await page.locator('main').innerText()).split('\n').filter(Boolean)
+console.log('chat tail:', lines.slice(-5).join(' | '))
+await page.screenshot({ path: 'audit/after/chat-reply.png' })
+await browser.close()

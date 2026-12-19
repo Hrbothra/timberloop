@@ -1,0 +1,37 @@
+%% DFD Level 1 — Major System Processes for Timberloop
+%% Decomposes Level 0 processes into detailed components
+
+mermaid
+flowchart TD
+
+    subgraph SYSTEM[Timberloop System]
+        direction TB
+        AUTH[Authentication Process]:::process
+        SESSION[Session Management]:::process
+        FOREST[Forest & Tree Rendering]:::process
+        SHOP[Shop & Purchases]:::process
+        STATS[Statistics & Goals]:::process
+        AI[AI Coach Interaction]:::process
+    end
+
+    %% External Entities
+    USER[User]:::user
+    BROWSER[Browser]:::browser
+    DATABASE[Database]:::db
+
+    %% Level 1 Data Flows
+    USER -->|login credentials| AUTH
+    AUTH -->|session token| BROWSER
+    BROWSER -->|session events| SESSION
+    SESSION -->|XP, status| DATABASE
+    BROWSER -->|coach query| AI
+    AI -->|KB/retrieval| DATABASE
+    BROWSER -->|shop data| SHOP
+    SHOP -->|inventory/XP| DATABASE
+    BROWSER -->|statistics request| STATS
+    STATS -->|session data| DATABASE
+
+    classDef user fill:#e3f2fd,stroke:#1976d2,stroke-width:2px;
+    classDef browser fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
+    classDef process fill:#bbdefb,blue,stroke-width:2px;
+    classDef db fill:#ffe0b2,stroke:#ff6f00,stroke-width:2px;

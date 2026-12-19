@@ -1,0 +1,42 @@
+flowchart TB
+    subgraph P2["P2: Focus-Session Management"]
+        P2A[("P2.1: Start Session")]
+        P2B[("P2.2: Pause Session")]
+        P2C[("P2.3: Resume Session")]
+        P2D[("P2.4: Complete Session")]
+        P2E[("P2.5: Fail Session")]
+    end
+
+    subgraph DS3[("DS3: Focus Sessions Table")]
+    end
+
+    subgraph DS1[("DS1: Users & Accounts")]
+    end
+
+    subgraph DS4[("DS4: Trees Table")]
+    end
+
+    P2A -->|1. Validate duration & species| P2A
+    P2A -->|2. INSERT focus_session| DS3
+    P2A -->|3. RETURN session_id| P2A
+
+    P2B -->|4. Validate session active| P2B
+    P2B -->|5. UPDATE status=paused| DS3
+
+    P2C -->|6. Validate session paused| P2C
+    P2C -->|7. UPDATE status=running| DS3
+
+    P2D -->|8. Calculate active seconds| P2D
+    P2D -->|9. Trigger reward processing| P2D
+    P2D -->|10. UPDATE status=completed| DS3
+
+    P2E -->|11. Set failure reason| P2E
+    P2E -->|12. UPDATE status=failed| DS3
+
+    P2D -->|13. Award XP/cosmetics| DS1
+    P2D -->|14. Plant tree on completion| DS4
+
+    classDef process fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    classDef datastore fill:#fff3e0,stroke:#e65100,stroke-width:2px;
+    class P2A,P2B,P2C,P2D,P2E process;
+    class DS3,DS1,DS4 datastore;

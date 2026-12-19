@@ -1,0 +1,14 @@
+app/node_modules
+app/config/node_modules
+app/dist
+app/coverage
+app/.vite
+app/env/.env
+app/env/.env.*
+!app/env/.env.example
+server/data
+screenshots
+audit-shots
+test-results
+playwright-report
+app/src/test

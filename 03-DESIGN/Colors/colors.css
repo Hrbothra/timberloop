@@ -1,0 +1,45 @@
+/*
+ * Timberloop / Focus Forge Color Palette
+ * Part of the design system — reflects project branding
+ */
+
+/* Primary branding colors */
+:root {
+  /* Dark mode base */
+  --color-bg: #0d0d17;
+  --color-bg-subtle: #1a1a2e;
+  --color-bg-elevated: #161622;
+
+  /* Text and content */
+  --color-text: #f0f0f5;
+  --color-text-muted: #71717a;
+  --color-text-inverse: #0d0d17;
+
+  /* Accent / action colors */
+  --color-primary: #c9c5ff;
+  --color-primary-hover: #b8b4f0;
+  --color-primary-active: #a7a3e6;
+
+  --color-success: #3fc7c9;
+  --color-warning: #ffb645;
+  --color-error: #ff5f57;
+
+  /* Interactive states */
+  --color-border: #3e3e4e;
+  --color-surface: #1e1e2a;
+  --color-surface-hover: #2a2a3a;
+
+  /* Forest/Three.js related */
+  --color-forest-dark: #2c3e50;
+  --color-forest-light: #ecf0f1;
+}
+
+/* Color utility classes */
+.bg-primary { background-color: var(--color-primary); }
+.bg-bg { background-color: var(--color-bg); }
+.bg-surface { background-color: var(--color-surface); }
+.text-primary { color: var(--color-primary); }
+-text-muted { color: var(--color-text-muted); }
+-text-inverse { color: var(--color-text-inverse); }
+
+.border-color { border-color: var(--color-border); }

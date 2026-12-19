@@ -286,27 +286,58 @@ const MIGRATIONS = [
   );
   CREATE INDEX IF NOT EXISTS idx_milestones_roadmap ON milestones (roadmap_id, sort_order);
   `,
+
+  // ── v10: verified accounts and single-use auth tokens ───────────────────
+  `
+  ALTER TABLE users ADD COLUMN email_verified_at TEXT;
+  UPDATE users SET email_verified_at = created_at WHERE email_verified_at IS NULL;
+
+  CREATE TABLE IF NOT EXISTS auth_tokens (
+    id          TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    purpose     TEXT NOT NULL CHECK (purpose IN ('email_verification', 'password_reset')),
+    token_hash  TEXT NOT NULL UNIQUE CHECK (length(token_hash) = 64),
+    expires_at  TEXT NOT NULL,
+    consumed_at TEXT,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_tokens_user_purpose ON auth_tokens (user_id, purpose, created_at);
+  CREATE INDEX IF NOT EXISTS idx_auth_tokens_expiry ON auth_tokens (expires_at) WHERE consumed_at IS NULL;
+  `,
+
+  // ── v11: session activity timestamp used by server-side integrity checks ─
+  `
+  ALTER TABLE focus_sessions ADD COLUMN last_active_at TEXT;
+  UPDATE focus_sessions SET last_active_at = COALESCE(updated_at, started_at) WHERE last_active_at IS NULL;
+  `,
+
+  // ── v12: admin role + per-session focus intent ───────────────────────────
+  `
+  ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user';
+  ALTER TABLE focus_sessions ADD COLUMN intent TEXT;
+  CREATE INDEX IF NOT EXISTS idx_users_role ON users (role);
+  `,
 ]
 
 // Tracks applied versions so the schema can migrate incrementally on startup.
-export function migrate() {
-  db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+export function migrate(database = db, transaction = withTransaction) {
+  database.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
     version INTEGER PRIMARY KEY,
     applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
   );`)
 
-  const row = db.prepare(`SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations`).get()
+  const row = database.prepare(`SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations`).get()
   let current = row.v
 
   const applyTile = () => {
     for (let v = current + 1; v <= MIGRATIONS.length; v++) {
-      db.exec(MIGRATIONS[v - 1])
-      db.prepare(`INSERT INTO schema_migrations (version) VALUES (?)`).run(v)
+      database.exec(MIGRATIONS[v - 1])
+      database.prepare(`INSERT INTO schema_migrations (version) VALUES (?)`).run(v)
       console.log(`[migrate] applied schema v${v}`)
     }
   }
 
-  withTransaction(applyTile)
-  current = db.prepare(`SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations`).get().v
+  transaction(applyTile)
+  current = database.prepare(`SELECT COALESCE(MAX(version), 0) AS v FROM schema_migrations`).get().v
   return current
 }

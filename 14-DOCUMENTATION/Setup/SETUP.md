@@ -2,6 +2,12 @@
 
 *Last updated: 2026-09-10*
 
+## Quick start
+
+- **Windows, no Docker:** double-click `Start-Timberloop.cmd` in the project root. It starts Ollama, the API (port 3001) and the web app (port 5173) with the SQLite database, then opens the browser.
+- **Docker:** double-click `Start-Timberloop-Docker.cmd` (or run `docker compose -f 12-DEVOPS/Docker/docker-compose.yml up -d --build`). The app runs at http://localhost:8090.
+- Full instructions: see the root `README.md`.
+
 ## Prerequisites
 
 | Tool | Minimum version |
@@ -79,15 +85,17 @@ No `.env` file is required for the frontend MVP. When backend is added (Q8 resol
 
 ## Docker Commands
 
-### Development
+### Dedicated local stack (web + API + SQLite)
 ```bash
-docker compose up -d
+docker compose -f 12-DEVOPS/Docker/docker-compose.yml up -d --build
 ```
+Open http://localhost:8090. Stop with `docker compose -f 12-DEVOPS/Docker/docker-compose.yml down`.
 
-### Production
+### Production (Nginx + API + PostgreSQL)
 ```bash
-docker compose -f docker-compose.prod.yml up -d --build
+docker compose --env-file .env -f 12-DEVOPS/Docker/docker-compose.prod.yml up -d --build
 ```
+See `14-DOCUMENTATION/Deployment/production-runbook.md` for the required `.env` settings.
 
 ## Database Management
 

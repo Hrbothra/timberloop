@@ -1,0 +1,36 @@
+{
+  "capturedAt": "2026-11-03T18:38:08.150Z",
+  "base": "http://127.0.0.1:3002",
+  "checks": [
+    {
+      "name": "401 unauthenticated response shape",
+      "status": "PASS",
+      "detail": "HTTP 401; keys=error,message"
+    },
+    {
+      "name": "403 CSRF rejection response shape",
+      "status": "PASS",
+      "detail": "HTTP 403; keys=error,message"
+    },
+    {
+      "name": "404 owned goal response shape",
+      "status": "PASS",
+      "detail": "HTTP 404; keys=error,message"
+    },
+    {
+      "name": "400 input validation response shape",
+      "status": "PASS",
+      "detail": "HTTP 400; keys=error,message"
+    },
+    {
+      "name": "429 account lockout response shape",
+      "status": "PASS",
+      "detail": "HTTP 429; attempts<=12; keys=error,message,retryAfterSec"
+    }
+  ],
+  "notCovered": {
+    "422": "API validation handlers observed in these routes return 400; no endpoint producing 422 was found in this probe.",
+    "5xx": "No controlled server-side fault was induced because this would require disturbing the live disposable database or server.",
+    "networkFailure": "Browser UI network-error rendering was not exercised."
+  }
+}

@@ -1,0 +1,60 @@
+%% DFD Level 2 — Detailed Process Decomposition
+%% Focus session management and AI coach decomposed
+
+mermaid
+flowchart TD
+
+    %% Level 2A: Session Management Decomposition
+    subgraph L2A[Session Management (Level 2)]
+        direction TB
+        START[Start Session]
+        TIMER[Timer Processing]
+        PAUSE[Pause/Resume]
+        COMPLETE[Complete Session]
+        FAIL[Fail Session]
+        XP[Award XP]
+
+        START --> TIMER
+        TIMER --> PAUSE
+        TIMER --> COMPLETE
+        TIMER --> FAIL
+        PAUSE --> TIMER
+        COMPLETE --> XP
+        XP -->|update DB| DATABASE
+    end
+
+    %% Level 2B: AI Coach Decomposition
+    subgraph L2B[AI Coach (Level 2)]
+        direction TB
+        USER_QUERY[User Query]
+        MODEL_CHECK[Model Server Check]
+        KB_RETRIEVAL[KB TF-IDF/Trigram Retrieval]
+        MODEL_CALL[LLM Model Call]
+        RESPONSE_GEN[Response Generation]
+        PERSIST[Conversation Persist]
+
+        USER_QUERY --> MODEL_CHECK
+        MODEL_CHECK -->|available| MODEL_CALL
+        MODEL_CHECK -->|unavailable| KB_RETRIEVAL
+        KB_RETRIEVAL --> RESPONSE_GEN
+        MODEL_CALL --> RESPONSE_GEN
+        RESPONSE_GEN --> PERSIST
+    end
+
+    %% Connections
+    USER[User] -->|query| USER_QUERY
+    DATABASE[Database] -->|session state| TIMER
+    DATABASE[Database] -->|KB entries| KB_RETRIEVAL
+
+    STYLE START fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    STYLE TIMER fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    STYLE PAUSE fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    STYLE COMPLETE fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    STYLE FAIL fill:#ffcdd2,stroke:#c62828,stroke-width:2px
+    STYLE XP fill:#c8e6c9,stroke:#2e7d32,stroke-width:2px
+    STYLE USER_QUERY fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
+    STYLE MODEL_CHECK fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    STYLE KB_RETRIEVAL fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    STYLE MODEL_CALL fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    STYLE RESPONSE_GEN fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    STYLE PERSIST fill:#e8f5e9,stroke:#388e3c,stroke-width:2px

@@ -1,0 +1,64 @@
+{
+  "capturedAt": "2026-11-03T19:36:55.759Z",
+  "base": "http://127.0.0.1:5175",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "checks": [
+    {
+      "name": "sign-up through production UI",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "sign-out revokes the session and returns to login",
+      "status": "PASS",
+      "detail": "GET /api/user/me=401"
+    },
+    {
+      "name": "sign-in through production UI",
+      "status": "PASS",
+      "detail": "route=/account; GET /api/user/me=200"
+    },
+    {
+      "name": "goal creation through UI",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "goal editing through UI",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "goal deletion confirms then removes the goal",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "name": "theme setting persists across reload",
+      "status": "PASS",
+      "detail": "aria-pressed=true"
+    },
+    {
+      "name": "chat failure exposes a retry action",
+      "status": "PASS",
+      "detail": "first 503 response was deliberately mocked in Playwright"
+    },
+    {
+      "name": "chat retry completes with a mocked assistant reply",
+      "status": "PASS",
+      "detail": "AI/model response was mocked in Playwright; live model response not verified"
+    },
+    {
+      "name": "no unexpected console errors or failed requests",
+      "status": "PASS",
+      "detail": "{\"expectedMockFailure\":1,\"unexpectedConsoleErrors\":[],\"failedRequests\":[]}"
+    }
+  ],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ],
+  "failedRequests": []
+}

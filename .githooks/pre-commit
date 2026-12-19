@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Validate every project Markdown link before a commit.
+# Enable this hook once per clone with:
+#   git config core.hooksPath .githooks
+set -euo pipefail
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-commit: Node.js is required to validate Markdown links." >&2
+  exit 1
+fi
+
+checker="14-DOCUMENTATION/scripts/check-links.mjs"
+if [ ! -f "$checker" ]; then
+  echo "pre-commit: missing $checker" >&2
+  exit 1
+fi
+
+if output="$(node "$checker" 2>&1)"; then
+  echo "pre-commit: Markdown links OK"
+else
+  echo "$output" >&2
+  echo "pre-commit: Markdown links failed; fix them or bypass with --no-verify." >&2
+  exit 1
+fi

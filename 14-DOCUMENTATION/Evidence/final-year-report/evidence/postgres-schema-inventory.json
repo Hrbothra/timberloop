@@ -1,0 +1,3079 @@
+{
+  "capturedAt": "2026-11-03T18:25:06.543Z",
+  "database": {
+    "host": "127.0.0.1",
+    "port": 5433,
+    "name": "timberloop_final_test",
+    "postgresVersion": "18.6"
+  },
+  "migrations": {
+    "sourceCount": 11,
+    "sourceFiles": [
+      "001_users_accounts.sql",
+      "002_sessions_focus_sessions.sql",
+      "003_trees.sql",
+      "004_shop_purchases.sql",
+      "005_ranked_ratings.sql",
+      "006_chat.sql",
+      "007_auth_offline_monk.sql",
+      "008_audit_integrity.sql",
+      "009_knowledge_embeddings.sql",
+      "010_goals_roadmaps.sql",
+      "011_schema_migrations.sql"
+    ],
+    "appliedRows": []
+  },
+  "schemaCounts": {
+    "tables": 22,
+    "columns": 169,
+    "constraints": 227,
+    "foreignKeys": 21,
+    "indexes": 60,
+    "vectorExtensionInstalled": false
+  },
+  "tables": [
+    "accounts",
+    "audit_events",
+    "auth_attempts",
+    "chat_conversations",
+    "chat_messages",
+    "focus_sessions",
+    "goals",
+    "integrity_events",
+    "knowledge_embeddings",
+    "milestones",
+    "monk_mode_configs",
+    "offline_sync_logs",
+    "ranked_matches",
+    "ratings",
+    "roadmap_dependencies",
+    "roadmap_nodes",
+    "roadmaps",
+    "schema_migrations",
+    "sessions",
+    "shop_purchases",
+    "trees",
+    "users"
+  ],
+  "columns": [
+    {
+      "table_name": "accounts",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "email",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "username",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "xp",
+      "ordinal_position": 5,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "cosmetic_currency",
+      "ordinal_position": 6,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "wither",
+      "ordinal_position": 7,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "daily_xp",
+      "ordinal_position": 8,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "created_at",
+      "ordinal_position": 9,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "accounts",
+      "column_name": "updated_at",
+      "ordinal_position": 10,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "audit_events",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "audit_events",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "audit_events",
+      "column_name": "event_type",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "audit_events",
+      "column_name": "ip",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "audit_events",
+      "column_name": "meta",
+      "ordinal_position": 5,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'{}'::text"
+    },
+    {
+      "table_name": "audit_events",
+      "column_name": "created_at",
+      "ordinal_position": 6,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "auth_attempts",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "auth_attempts",
+      "column_name": "email",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "auth_attempts",
+      "column_name": "ip",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "auth_attempts",
+      "column_name": "success",
+      "ordinal_position": 4,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "auth_attempts",
+      "column_name": "created_at",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "chat_conversations",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "chat_conversations",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "chat_conversations",
+      "column_name": "title",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'New conversation'::text"
+    },
+    {
+      "table_name": "chat_conversations",
+      "column_name": "created_at",
+      "ordinal_position": 4,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "chat_conversations",
+      "column_name": "updated_at",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "chat_messages",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "chat_messages",
+      "column_name": "conversation_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "chat_messages",
+      "column_name": "user_id",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "chat_messages",
+      "column_name": "role",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "chat_messages",
+      "column_name": "content",
+      "ordinal_position": 5,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "chat_messages",
+      "column_name": "model",
+      "ordinal_position": 6,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "chat_messages",
+      "column_name": "created_at",
+      "ordinal_position": 7,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "mode",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'pomodoro'::text"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "phase",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'focus'::text"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "status",
+      "ordinal_position": 5,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'running'::text"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "outcome",
+      "ordinal_position": 6,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "failure_reason",
+      "ordinal_position": 7,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "started_at",
+      "ordinal_position": 8,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "ended_at",
+      "ordinal_position": 9,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "last_active_at",
+      "ordinal_position": 10,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "paused_at",
+      "ordinal_position": 11,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "active_focus_seconds",
+      "ordinal_position": 12,
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "paused_seconds",
+      "ordinal_position": 13,
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "pause_count",
+      "ordinal_position": 14,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "requested_focus_seconds",
+      "ordinal_position": 15,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "timer",
+      "ordinal_position": 16,
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": "'{}'::jsonb"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "policy",
+      "ordinal_position": 17,
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "column_default": "'{}'::jsonb"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "reward_eligible",
+      "ordinal_position": 18,
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "false"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "server_authoritative",
+      "ordinal_position": 19,
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "true"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "schema_version",
+      "ordinal_position": 20,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "1"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "xp_awarded",
+      "ordinal_position": 21,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "cosmetic_awarded",
+      "ordinal_position": 22,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "created_at",
+      "ordinal_position": 23,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "focus_sessions",
+      "column_name": "updated_at",
+      "ordinal_position": 24,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "goals",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "goals",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "goals",
+      "column_name": "title",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "goals",
+      "column_name": "description",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "goals",
+      "column_name": "category",
+      "ordinal_position": 5,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "goals",
+      "column_name": "target_date",
+      "ordinal_position": 6,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "goals",
+      "column_name": "priority",
+      "ordinal_position": 7,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "1"
+    },
+    {
+      "table_name": "goals",
+      "column_name": "status",
+      "ordinal_position": 8,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'active'::text"
+    },
+    {
+      "table_name": "goals",
+      "column_name": "created_at",
+      "ordinal_position": 9,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "goals",
+      "column_name": "updated_at",
+      "ordinal_position": 10,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "integrity_events",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "integrity_events",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "integrity_events",
+      "column_name": "session_id",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "integrity_events",
+      "column_name": "event_type",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "integrity_events",
+      "column_name": "detail",
+      "ordinal_position": 5,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'{}'::text"
+    },
+    {
+      "table_name": "integrity_events",
+      "column_name": "created_at",
+      "ordinal_position": 6,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "knowledge_embeddings",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "knowledge_embeddings",
+      "column_name": "content",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "knowledge_embeddings",
+      "column_name": "embedding",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "knowledge_embeddings",
+      "column_name": "metadata",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'{}'::text"
+    },
+    {
+      "table_name": "knowledge_embeddings",
+      "column_name": "created_at",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "milestones",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "milestones",
+      "column_name": "roadmap_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "milestones",
+      "column_name": "title",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "milestones",
+      "column_name": "node_id",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "milestones",
+      "column_name": "sort_order",
+      "ordinal_position": 5,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "milestones",
+      "column_name": "completed_at",
+      "ordinal_position": 6,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "milestones",
+      "column_name": "created_at",
+      "ordinal_position": 7,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "monk_mode_configs",
+      "column_name": "user_id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "monk_mode_configs",
+      "column_name": "enabled",
+      "ordinal_position": 2,
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "false"
+    },
+    {
+      "table_name": "monk_mode_configs",
+      "column_name": "blocked_domains",
+      "ordinal_position": 3,
+      "data_type": "ARRAY",
+      "is_nullable": "NO",
+      "column_default": "ARRAY[]::text[]"
+    },
+    {
+      "table_name": "monk_mode_configs",
+      "column_name": "focus_session_id",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "monk_mode_configs",
+      "column_name": "created_at",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "monk_mode_configs",
+      "column_name": "updated_at",
+      "ordinal_position": 6,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "column_name": "idempotency_key",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "column_name": "client_session_id",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "column_name": "status",
+      "ordinal_position": 5,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'pending'::text"
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "column_name": "payload",
+      "ordinal_position": 6,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'{}'::text"
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "column_name": "response_payload",
+      "ordinal_position": 7,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "column_name": "created_at",
+      "ordinal_position": 8,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "ranked_matches",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ranked_matches",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ranked_matches",
+      "column_name": "opponent_id",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "ranked_matches",
+      "column_name": "outcome",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ranked_matches",
+      "column_name": "xp_delta",
+      "ordinal_position": 5,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "ranked_matches",
+      "column_name": "created_at",
+      "ordinal_position": 6,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "ratings",
+      "column_name": "user_id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "ratings",
+      "column_name": "rating",
+      "ordinal_position": 2,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "1000"
+    },
+    {
+      "table_name": "ratings",
+      "column_name": "wins",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "ratings",
+      "column_name": "losses",
+      "ordinal_position": 4,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "ratings",
+      "column_name": "draws",
+      "ordinal_position": 5,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "ratings",
+      "column_name": "updated_at",
+      "ordinal_position": 6,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "roadmap_dependencies",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_dependencies",
+      "column_name": "node_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_dependencies",
+      "column_name": "depends_on_node_id",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_dependencies",
+      "column_name": "created_at",
+      "ordinal_position": 4,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "roadmap_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "parent_id",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "title",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "description",
+      "ordinal_position": 5,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "sort_order",
+      "ordinal_position": 6,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "status",
+      "ordinal_position": 7,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'not_started'::text"
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "estimated_effort_minutes",
+      "ordinal_position": 8,
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "completed_at",
+      "ordinal_position": 9,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "created_at",
+      "ordinal_position": 10,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "column_name": "updated_at",
+      "ordinal_position": 11,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "roadmaps",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmaps",
+      "column_name": "goal_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "roadmaps",
+      "column_name": "version",
+      "ordinal_position": 3,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "1"
+    },
+    {
+      "table_name": "roadmaps",
+      "column_name": "created_at",
+      "ordinal_position": 4,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "roadmaps",
+      "column_name": "updated_at",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "schema_migrations",
+      "column_name": "version",
+      "ordinal_position": 1,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "schema_migrations",
+      "column_name": "applied_at",
+      "ordinal_position": 2,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "sessions",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "sessions",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "sessions",
+      "column_name": "token_hash",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "sessions",
+      "column_name": "created_at",
+      "ordinal_position": 4,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "sessions",
+      "column_name": "expires_at",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "sessions",
+      "column_name": "revoked_at",
+      "ordinal_position": 6,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "shop_purchases",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "shop_purchases",
+      "column_name": "user_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "shop_purchases",
+      "column_name": "item_id",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "shop_purchases",
+      "column_name": "item_name",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "shop_purchases",
+      "column_name": "cost",
+      "ordinal_position": 5,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "shop_purchases",
+      "column_name": "currency",
+      "ordinal_position": 6,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'xp'::text"
+    },
+    {
+      "table_name": "shop_purchases",
+      "column_name": "idempotency_key",
+      "ordinal_position": 7,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "shop_purchases",
+      "column_name": "created_at",
+      "ordinal_position": 8,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "trees",
+      "column_name": "session_id",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "table_name": "trees",
+      "column_name": "user_id",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "trees",
+      "column_name": "species_id",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'oak'::text"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "stage",
+      "ordinal_position": 5,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": "'sapling'::text"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "position_x",
+      "ordinal_position": 6,
+      "data_type": "double precision",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "position_y",
+      "ordinal_position": 7,
+      "data_type": "double precision",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "position_z",
+      "ordinal_position": 8,
+      "data_type": "double precision",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "rotation_y",
+      "ordinal_position": 9,
+      "data_type": "double precision",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "scale",
+      "ordinal_position": 10,
+      "data_type": "double precision",
+      "is_nullable": "NO",
+      "column_default": "1"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "seed",
+      "ordinal_position": 11,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "1"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "alive",
+      "ordinal_position": 12,
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "column_default": "true"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "focus_minutes",
+      "ordinal_position": 13,
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "column_default": "0"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "planted_at",
+      "ordinal_position": 14,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "created_at",
+      "ordinal_position": 15,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "trees",
+      "column_name": "updated_at",
+      "ordinal_position": 16,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "users",
+      "column_name": "id",
+      "ordinal_position": 1,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "users",
+      "column_name": "email",
+      "ordinal_position": 2,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "users",
+      "column_name": "password_hash",
+      "ordinal_position": 3,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "users",
+      "column_name": "username",
+      "ordinal_position": 4,
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "table_name": "users",
+      "column_name": "created_at",
+      "ordinal_position": 5,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    },
+    {
+      "table_name": "users",
+      "column_name": "updated_at",
+      "ordinal_position": 6,
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "column_default": "now()"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "accounts_cosmetic_currency_check",
+      "table_name": "accounts",
+      "type": "c",
+      "definition": "CHECK (cosmetic_currency >= 0)"
+    },
+    {
+      "name": "accounts_cosmetic_currency_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL cosmetic_currency"
+    },
+    {
+      "name": "accounts_created_at_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "accounts_daily_xp_check",
+      "table_name": "accounts",
+      "type": "c",
+      "definition": "CHECK (daily_xp >= 0)"
+    },
+    {
+      "name": "accounts_daily_xp_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL daily_xp"
+    },
+    {
+      "name": "accounts_email_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL email"
+    },
+    {
+      "name": "accounts_id_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "accounts_pkey",
+      "table_name": "accounts",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "accounts_updated_at_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "accounts_user_id_fkey",
+      "table_name": "accounts",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "accounts_user_id_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "accounts_user_id_unique",
+      "table_name": "accounts",
+      "type": "u",
+      "definition": "UNIQUE (user_id)"
+    },
+    {
+      "name": "accounts_username_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL username"
+    },
+    {
+      "name": "accounts_wither_check",
+      "table_name": "accounts",
+      "type": "c",
+      "definition": "CHECK (wither >= 0 AND wither <= 100)"
+    },
+    {
+      "name": "accounts_wither_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL wither"
+    },
+    {
+      "name": "accounts_xp_check",
+      "table_name": "accounts",
+      "type": "c",
+      "definition": "CHECK (xp >= 0)"
+    },
+    {
+      "name": "accounts_xp_not_null",
+      "table_name": "accounts",
+      "type": "n",
+      "definition": "NOT NULL xp"
+    },
+    {
+      "name": "audit_events_created_at_not_null",
+      "table_name": "audit_events",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "audit_events_event_type_not_null",
+      "table_name": "audit_events",
+      "type": "n",
+      "definition": "NOT NULL event_type"
+    },
+    {
+      "name": "audit_events_id_not_null",
+      "table_name": "audit_events",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "audit_events_meta_not_null",
+      "table_name": "audit_events",
+      "type": "n",
+      "definition": "NOT NULL meta"
+    },
+    {
+      "name": "audit_events_pkey",
+      "table_name": "audit_events",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "auth_attempts_created_at_not_null",
+      "table_name": "auth_attempts",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "auth_attempts_email_not_null",
+      "table_name": "auth_attempts",
+      "type": "n",
+      "definition": "NOT NULL email"
+    },
+    {
+      "name": "auth_attempts_id_not_null",
+      "table_name": "auth_attempts",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "auth_attempts_ip_not_null",
+      "table_name": "auth_attempts",
+      "type": "n",
+      "definition": "NOT NULL ip"
+    },
+    {
+      "name": "auth_attempts_pkey",
+      "table_name": "auth_attempts",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "auth_attempts_success_check",
+      "table_name": "auth_attempts",
+      "type": "c",
+      "definition": "CHECK (success = ANY (ARRAY[0, 1]))"
+    },
+    {
+      "name": "auth_attempts_success_not_null",
+      "table_name": "auth_attempts",
+      "type": "n",
+      "definition": "NOT NULL success"
+    },
+    {
+      "name": "chat_conversations_created_at_not_null",
+      "table_name": "chat_conversations",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "chat_conversations_id_not_null",
+      "table_name": "chat_conversations",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "chat_conversations_pkey",
+      "table_name": "chat_conversations",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "chat_conversations_title_ck",
+      "table_name": "chat_conversations",
+      "type": "c",
+      "definition": "CHECK (title <> ''::text)"
+    },
+    {
+      "name": "chat_conversations_title_not_null",
+      "table_name": "chat_conversations",
+      "type": "n",
+      "definition": "NOT NULL title"
+    },
+    {
+      "name": "chat_conversations_updated_at_not_null",
+      "table_name": "chat_conversations",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "chat_conversations_user_id_fkey",
+      "table_name": "chat_conversations",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "chat_conversations_user_id_not_null",
+      "table_name": "chat_conversations",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "chat_messages_content_ck",
+      "table_name": "chat_messages",
+      "type": "c",
+      "definition": "CHECK (content <> ''::text)"
+    },
+    {
+      "name": "chat_messages_content_not_null",
+      "table_name": "chat_messages",
+      "type": "n",
+      "definition": "NOT NULL content"
+    },
+    {
+      "name": "chat_messages_conversation_id_fkey",
+      "table_name": "chat_messages",
+      "type": "f",
+      "definition": "FOREIGN KEY (conversation_id) REFERENCES chat_conversations(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "chat_messages_conversation_id_not_null",
+      "table_name": "chat_messages",
+      "type": "n",
+      "definition": "NOT NULL conversation_id"
+    },
+    {
+      "name": "chat_messages_created_at_not_null",
+      "table_name": "chat_messages",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "chat_messages_id_not_null",
+      "table_name": "chat_messages",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "chat_messages_pkey",
+      "table_name": "chat_messages",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "chat_messages_role_ck",
+      "table_name": "chat_messages",
+      "type": "c",
+      "definition": "CHECK (role = ANY (ARRAY['user'::text, 'assistant'::text, 'system'::text]))"
+    },
+    {
+      "name": "chat_messages_role_not_null",
+      "table_name": "chat_messages",
+      "type": "n",
+      "definition": "NOT NULL role"
+    },
+    {
+      "name": "chat_messages_user_id_fkey",
+      "table_name": "chat_messages",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "chat_messages_user_id_not_null",
+      "table_name": "chat_messages",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "focus_sessions_active_focus_seconds_ck",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (active_focus_seconds >= 0)"
+    },
+    {
+      "name": "focus_sessions_active_focus_seconds_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL active_focus_seconds"
+    },
+    {
+      "name": "focus_sessions_cosmetic_awarded_check",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (cosmetic_awarded >= 0)"
+    },
+    {
+      "name": "focus_sessions_cosmetic_awarded_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL cosmetic_awarded"
+    },
+    {
+      "name": "focus_sessions_created_at_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "focus_sessions_id_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "focus_sessions_last_active_at_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL last_active_at"
+    },
+    {
+      "name": "focus_sessions_mode_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL mode"
+    },
+    {
+      "name": "focus_sessions_pause_count_ck",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (pause_count >= 0)"
+    },
+    {
+      "name": "focus_sessions_pause_count_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL pause_count"
+    },
+    {
+      "name": "focus_sessions_paused_seconds_ck",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (paused_seconds >= 0)"
+    },
+    {
+      "name": "focus_sessions_paused_seconds_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL paused_seconds"
+    },
+    {
+      "name": "focus_sessions_phase_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL phase"
+    },
+    {
+      "name": "focus_sessions_pkey",
+      "table_name": "focus_sessions",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "focus_sessions_policy_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL policy"
+    },
+    {
+      "name": "focus_sessions_policy_object_ck",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (jsonb_typeof(policy) = 'object'::text)"
+    },
+    {
+      "name": "focus_sessions_requested_focus_seconds_ck",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (requested_focus_seconds > 0)"
+    },
+    {
+      "name": "focus_sessions_requested_focus_seconds_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL requested_focus_seconds"
+    },
+    {
+      "name": "focus_sessions_reward_eligible_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL reward_eligible"
+    },
+    {
+      "name": "focus_sessions_schema_version_ck",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (schema_version > 0)"
+    },
+    {
+      "name": "focus_sessions_schema_version_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL schema_version"
+    },
+    {
+      "name": "focus_sessions_server_authoritative_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL server_authoritative"
+    },
+    {
+      "name": "focus_sessions_started_at_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL started_at"
+    },
+    {
+      "name": "focus_sessions_status_ck",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (status = ANY (ARRAY['running'::text, 'paused'::text, 'completed'::text, 'failed'::text]))"
+    },
+    {
+      "name": "focus_sessions_status_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL status"
+    },
+    {
+      "name": "focus_sessions_timer_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL timer"
+    },
+    {
+      "name": "focus_sessions_timer_object_ck",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (jsonb_typeof(timer) = 'object'::text)"
+    },
+    {
+      "name": "focus_sessions_updated_at_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "focus_sessions_user_id_fkey",
+      "table_name": "focus_sessions",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "focus_sessions_user_id_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "focus_sessions_xp_awarded_check",
+      "table_name": "focus_sessions",
+      "type": "c",
+      "definition": "CHECK (xp_awarded >= 0)"
+    },
+    {
+      "name": "focus_sessions_xp_awarded_not_null",
+      "table_name": "focus_sessions",
+      "type": "n",
+      "definition": "NOT NULL xp_awarded"
+    },
+    {
+      "name": "goals_created_at_not_null",
+      "table_name": "goals",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "goals_id_not_null",
+      "table_name": "goals",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "goals_pkey",
+      "table_name": "goals",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "goals_priority_check",
+      "table_name": "goals",
+      "type": "c",
+      "definition": "CHECK (priority = ANY (ARRAY[1, 2, 3]))"
+    },
+    {
+      "name": "goals_priority_not_null",
+      "table_name": "goals",
+      "type": "n",
+      "definition": "NOT NULL priority"
+    },
+    {
+      "name": "goals_status_check",
+      "table_name": "goals",
+      "type": "c",
+      "definition": "CHECK (status = ANY (ARRAY['active'::text, 'paused'::text, 'completed'::text, 'abandoned'::text]))"
+    },
+    {
+      "name": "goals_status_not_null",
+      "table_name": "goals",
+      "type": "n",
+      "definition": "NOT NULL status"
+    },
+    {
+      "name": "goals_title_not_null",
+      "table_name": "goals",
+      "type": "n",
+      "definition": "NOT NULL title"
+    },
+    {
+      "name": "goals_updated_at_not_null",
+      "table_name": "goals",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "goals_user_id_fkey",
+      "table_name": "goals",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "goals_user_id_not_null",
+      "table_name": "goals",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "integrity_events_created_at_not_null",
+      "table_name": "integrity_events",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "integrity_events_detail_not_null",
+      "table_name": "integrity_events",
+      "type": "n",
+      "definition": "NOT NULL detail"
+    },
+    {
+      "name": "integrity_events_event_type_not_null",
+      "table_name": "integrity_events",
+      "type": "n",
+      "definition": "NOT NULL event_type"
+    },
+    {
+      "name": "integrity_events_id_not_null",
+      "table_name": "integrity_events",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "integrity_events_pkey",
+      "table_name": "integrity_events",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "knowledge_embeddings_content_not_null",
+      "table_name": "knowledge_embeddings",
+      "type": "n",
+      "definition": "NOT NULL content"
+    },
+    {
+      "name": "knowledge_embeddings_created_at_not_null",
+      "table_name": "knowledge_embeddings",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "knowledge_embeddings_id_not_null",
+      "table_name": "knowledge_embeddings",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "knowledge_embeddings_metadata_not_null",
+      "table_name": "knowledge_embeddings",
+      "type": "n",
+      "definition": "NOT NULL metadata"
+    },
+    {
+      "name": "knowledge_embeddings_pkey",
+      "table_name": "knowledge_embeddings",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "milestones_created_at_not_null",
+      "table_name": "milestones",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "milestones_id_not_null",
+      "table_name": "milestones",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "milestones_node_id_fkey",
+      "table_name": "milestones",
+      "type": "f",
+      "definition": "FOREIGN KEY (node_id) REFERENCES roadmap_nodes(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "milestones_pkey",
+      "table_name": "milestones",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "milestones_roadmap_id_fkey",
+      "table_name": "milestones",
+      "type": "f",
+      "definition": "FOREIGN KEY (roadmap_id) REFERENCES roadmaps(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "milestones_roadmap_id_not_null",
+      "table_name": "milestones",
+      "type": "n",
+      "definition": "NOT NULL roadmap_id"
+    },
+    {
+      "name": "milestones_sort_order_not_null",
+      "table_name": "milestones",
+      "type": "n",
+      "definition": "NOT NULL sort_order"
+    },
+    {
+      "name": "milestones_title_not_null",
+      "table_name": "milestones",
+      "type": "n",
+      "definition": "NOT NULL title"
+    },
+    {
+      "name": "monk_mode_configs_blocked_domains_not_null",
+      "table_name": "monk_mode_configs",
+      "type": "n",
+      "definition": "NOT NULL blocked_domains"
+    },
+    {
+      "name": "monk_mode_configs_created_at_not_null",
+      "table_name": "monk_mode_configs",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "monk_mode_configs_enabled_not_null",
+      "table_name": "monk_mode_configs",
+      "type": "n",
+      "definition": "NOT NULL enabled"
+    },
+    {
+      "name": "monk_mode_configs_pkey",
+      "table_name": "monk_mode_configs",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "monk_mode_configs_updated_at_not_null",
+      "table_name": "monk_mode_configs",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "monk_mode_configs_user_id_fkey",
+      "table_name": "monk_mode_configs",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "monk_mode_configs_user_id_not_null",
+      "table_name": "monk_mode_configs",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "monk_mode_domains_count_ck",
+      "table_name": "monk_mode_configs",
+      "type": "c",
+      "definition": "CHECK (cardinality(blocked_domains) <= 100)"
+    },
+    {
+      "name": "offline_sync_logs_created_at_not_null",
+      "table_name": "offline_sync_logs",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "offline_sync_logs_id_not_null",
+      "table_name": "offline_sync_logs",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "offline_sync_logs_idempotency_key_key",
+      "table_name": "offline_sync_logs",
+      "type": "u",
+      "definition": "UNIQUE (idempotency_key)"
+    },
+    {
+      "name": "offline_sync_logs_idempotency_key_not_null",
+      "table_name": "offline_sync_logs",
+      "type": "n",
+      "definition": "NOT NULL idempotency_key"
+    },
+    {
+      "name": "offline_sync_logs_payload_not_null",
+      "table_name": "offline_sync_logs",
+      "type": "n",
+      "definition": "NOT NULL payload"
+    },
+    {
+      "name": "offline_sync_logs_pkey",
+      "table_name": "offline_sync_logs",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "offline_sync_logs_status_not_null",
+      "table_name": "offline_sync_logs",
+      "type": "n",
+      "definition": "NOT NULL status"
+    },
+    {
+      "name": "offline_sync_logs_user_id_fkey",
+      "table_name": "offline_sync_logs",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "offline_sync_logs_user_id_not_null",
+      "table_name": "offline_sync_logs",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "offline_sync_status_ck",
+      "table_name": "offline_sync_logs",
+      "type": "c",
+      "definition": "CHECK (status = ANY (ARRAY['pending'::text, 'processed'::text, 'conflict'::text, 'rejected'::text]))"
+    },
+    {
+      "name": "ranked_matches_created_at_not_null",
+      "table_name": "ranked_matches",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "ranked_matches_id_not_null",
+      "table_name": "ranked_matches",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "ranked_matches_outcome_ck",
+      "table_name": "ranked_matches",
+      "type": "c",
+      "definition": "CHECK (outcome = ANY (ARRAY['win'::text, 'loss'::text, 'draw'::text]))"
+    },
+    {
+      "name": "ranked_matches_outcome_not_null",
+      "table_name": "ranked_matches",
+      "type": "n",
+      "definition": "NOT NULL outcome"
+    },
+    {
+      "name": "ranked_matches_pkey",
+      "table_name": "ranked_matches",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "ranked_matches_user_id_fkey",
+      "table_name": "ranked_matches",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ranked_matches_user_id_not_null",
+      "table_name": "ranked_matches",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "ranked_matches_xp_delta_not_null",
+      "table_name": "ranked_matches",
+      "type": "n",
+      "definition": "NOT NULL xp_delta"
+    },
+    {
+      "name": "ratings_draws_not_null",
+      "table_name": "ratings",
+      "type": "n",
+      "definition": "NOT NULL draws"
+    },
+    {
+      "name": "ratings_losses_not_null",
+      "table_name": "ratings",
+      "type": "n",
+      "definition": "NOT NULL losses"
+    },
+    {
+      "name": "ratings_pkey",
+      "table_name": "ratings",
+      "type": "p",
+      "definition": "PRIMARY KEY (user_id)"
+    },
+    {
+      "name": "ratings_rating_nonneg",
+      "table_name": "ratings",
+      "type": "c",
+      "definition": "CHECK (rating >= 0)"
+    },
+    {
+      "name": "ratings_rating_not_null",
+      "table_name": "ratings",
+      "type": "n",
+      "definition": "NOT NULL rating"
+    },
+    {
+      "name": "ratings_updated_at_not_null",
+      "table_name": "ratings",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "ratings_user_id_fkey",
+      "table_name": "ratings",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "ratings_user_id_not_null",
+      "table_name": "ratings",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "ratings_wins_not_null",
+      "table_name": "ratings",
+      "type": "n",
+      "definition": "NOT NULL wins"
+    },
+    {
+      "name": "roadmap_dependencies_check",
+      "table_name": "roadmap_dependencies",
+      "type": "c",
+      "definition": "CHECK (node_id <> depends_on_node_id)"
+    },
+    {
+      "name": "roadmap_dependencies_created_at_not_null",
+      "table_name": "roadmap_dependencies",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "roadmap_dependencies_depends_on_node_id_fkey",
+      "table_name": "roadmap_dependencies",
+      "type": "f",
+      "definition": "FOREIGN KEY (depends_on_node_id) REFERENCES roadmap_nodes(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "roadmap_dependencies_depends_on_node_id_not_null",
+      "table_name": "roadmap_dependencies",
+      "type": "n",
+      "definition": "NOT NULL depends_on_node_id"
+    },
+    {
+      "name": "roadmap_dependencies_id_not_null",
+      "table_name": "roadmap_dependencies",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "roadmap_dependencies_node_id_depends_on_node_id_key",
+      "table_name": "roadmap_dependencies",
+      "type": "u",
+      "definition": "UNIQUE (node_id, depends_on_node_id)"
+    },
+    {
+      "name": "roadmap_dependencies_node_id_fkey",
+      "table_name": "roadmap_dependencies",
+      "type": "f",
+      "definition": "FOREIGN KEY (node_id) REFERENCES roadmap_nodes(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "roadmap_dependencies_node_id_not_null",
+      "table_name": "roadmap_dependencies",
+      "type": "n",
+      "definition": "NOT NULL node_id"
+    },
+    {
+      "name": "roadmap_dependencies_pkey",
+      "table_name": "roadmap_dependencies",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "roadmap_nodes_created_at_not_null",
+      "table_name": "roadmap_nodes",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "roadmap_nodes_estimated_effort_minutes_check",
+      "table_name": "roadmap_nodes",
+      "type": "c",
+      "definition": "CHECK (estimated_effort_minutes IS NULL OR estimated_effort_minutes >= 0 AND estimated_effort_minutes <= 10080)"
+    },
+    {
+      "name": "roadmap_nodes_id_not_null",
+      "table_name": "roadmap_nodes",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "roadmap_nodes_parent_id_fkey",
+      "table_name": "roadmap_nodes",
+      "type": "f",
+      "definition": "FOREIGN KEY (parent_id) REFERENCES roadmap_nodes(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "roadmap_nodes_pkey",
+      "table_name": "roadmap_nodes",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "roadmap_nodes_roadmap_id_fkey",
+      "table_name": "roadmap_nodes",
+      "type": "f",
+      "definition": "FOREIGN KEY (roadmap_id) REFERENCES roadmaps(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "roadmap_nodes_roadmap_id_not_null",
+      "table_name": "roadmap_nodes",
+      "type": "n",
+      "definition": "NOT NULL roadmap_id"
+    },
+    {
+      "name": "roadmap_nodes_sort_order_not_null",
+      "table_name": "roadmap_nodes",
+      "type": "n",
+      "definition": "NOT NULL sort_order"
+    },
+    {
+      "name": "roadmap_nodes_status_check",
+      "table_name": "roadmap_nodes",
+      "type": "c",
+      "definition": "CHECK (status = ANY (ARRAY['not_started'::text, 'in_progress'::text, 'completed'::text, 'blocked'::text]))"
+    },
+    {
+      "name": "roadmap_nodes_status_not_null",
+      "table_name": "roadmap_nodes",
+      "type": "n",
+      "definition": "NOT NULL status"
+    },
+    {
+      "name": "roadmap_nodes_title_not_null",
+      "table_name": "roadmap_nodes",
+      "type": "n",
+      "definition": "NOT NULL title"
+    },
+    {
+      "name": "roadmap_nodes_updated_at_not_null",
+      "table_name": "roadmap_nodes",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "roadmaps_created_at_not_null",
+      "table_name": "roadmaps",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "roadmaps_goal_id_fkey",
+      "table_name": "roadmaps",
+      "type": "f",
+      "definition": "FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "roadmaps_goal_id_not_null",
+      "table_name": "roadmaps",
+      "type": "n",
+      "definition": "NOT NULL goal_id"
+    },
+    {
+      "name": "roadmaps_goal_id_version_key",
+      "table_name": "roadmaps",
+      "type": "u",
+      "definition": "UNIQUE (goal_id, version)"
+    },
+    {
+      "name": "roadmaps_id_not_null",
+      "table_name": "roadmaps",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "roadmaps_pkey",
+      "table_name": "roadmaps",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "roadmaps_updated_at_not_null",
+      "table_name": "roadmaps",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "roadmaps_version_check",
+      "table_name": "roadmaps",
+      "type": "c",
+      "definition": "CHECK (version >= 1)"
+    },
+    {
+      "name": "roadmaps_version_not_null",
+      "table_name": "roadmaps",
+      "type": "n",
+      "definition": "NOT NULL version"
+    },
+    {
+      "name": "schema_migrations_applied_at_not_null",
+      "table_name": "schema_migrations",
+      "type": "n",
+      "definition": "NOT NULL applied_at"
+    },
+    {
+      "name": "schema_migrations_pkey",
+      "table_name": "schema_migrations",
+      "type": "p",
+      "definition": "PRIMARY KEY (version)"
+    },
+    {
+      "name": "schema_migrations_version_not_null",
+      "table_name": "schema_migrations",
+      "type": "n",
+      "definition": "NOT NULL version"
+    },
+    {
+      "name": "sessions_created_at_not_null",
+      "table_name": "sessions",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "sessions_expiration_ck",
+      "table_name": "sessions",
+      "type": "c",
+      "definition": "CHECK (expires_at > created_at)"
+    },
+    {
+      "name": "sessions_expires_at_not_null",
+      "table_name": "sessions",
+      "type": "n",
+      "definition": "NOT NULL expires_at"
+    },
+    {
+      "name": "sessions_id_not_null",
+      "table_name": "sessions",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "sessions_pkey",
+      "table_name": "sessions",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "sessions_token_hash_ck",
+      "table_name": "sessions",
+      "type": "c",
+      "definition": "CHECK (token_hash ~ '^[0-9a-f]{64}$'::text)"
+    },
+    {
+      "name": "sessions_token_hash_not_null",
+      "table_name": "sessions",
+      "type": "n",
+      "definition": "NOT NULL token_hash"
+    },
+    {
+      "name": "sessions_user_id_fkey",
+      "table_name": "sessions",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "sessions_user_id_not_null",
+      "table_name": "sessions",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "purchases_currency_ck",
+      "table_name": "shop_purchases",
+      "type": "c",
+      "definition": "CHECK (currency = ANY (ARRAY['xp'::text, 'cosmetics'::text]))"
+    },
+    {
+      "name": "shop_purchases_cost_check",
+      "table_name": "shop_purchases",
+      "type": "c",
+      "definition": "CHECK (cost >= 0)"
+    },
+    {
+      "name": "shop_purchases_cost_not_null",
+      "table_name": "shop_purchases",
+      "type": "n",
+      "definition": "NOT NULL cost"
+    },
+    {
+      "name": "shop_purchases_created_at_not_null",
+      "table_name": "shop_purchases",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "shop_purchases_currency_not_null",
+      "table_name": "shop_purchases",
+      "type": "n",
+      "definition": "NOT NULL currency"
+    },
+    {
+      "name": "shop_purchases_id_not_null",
+      "table_name": "shop_purchases",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "shop_purchases_idempotency_key_key",
+      "table_name": "shop_purchases",
+      "type": "u",
+      "definition": "UNIQUE (idempotency_key)"
+    },
+    {
+      "name": "shop_purchases_item_id_not_null",
+      "table_name": "shop_purchases",
+      "type": "n",
+      "definition": "NOT NULL item_id"
+    },
+    {
+      "name": "shop_purchases_item_name_not_null",
+      "table_name": "shop_purchases",
+      "type": "n",
+      "definition": "NOT NULL item_name"
+    },
+    {
+      "name": "shop_purchases_pkey",
+      "table_name": "shop_purchases",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "shop_purchases_user_id_fkey",
+      "table_name": "shop_purchases",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "shop_purchases_user_id_not_null",
+      "table_name": "shop_purchases",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "trees_alive_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL alive"
+    },
+    {
+      "name": "trees_created_at_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "trees_focus_minutes_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL focus_minutes"
+    },
+    {
+      "name": "trees_id_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "trees_pkey",
+      "table_name": "trees",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "trees_planted_at_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL planted_at"
+    },
+    {
+      "name": "trees_position_x_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL position_x"
+    },
+    {
+      "name": "trees_position_y_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL position_y"
+    },
+    {
+      "name": "trees_position_z_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL position_z"
+    },
+    {
+      "name": "trees_rotation_y_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL rotation_y"
+    },
+    {
+      "name": "trees_scale_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL scale"
+    },
+    {
+      "name": "trees_seed_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL seed"
+    },
+    {
+      "name": "trees_session_id_fkey",
+      "table_name": "trees",
+      "type": "f",
+      "definition": "FOREIGN KEY (session_id) REFERENCES focus_sessions(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "trees_species_id_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL species_id"
+    },
+    {
+      "name": "trees_stage_ck",
+      "table_name": "trees",
+      "type": "c",
+      "definition": "CHECK (stage = ANY (ARRAY['sapling'::text, 'bush'::text, 'shrub'::text, 'small'::text, 'mature'::text]))"
+    },
+    {
+      "name": "trees_stage_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL stage"
+    },
+    {
+      "name": "trees_updated_at_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "trees_user_id_fkey",
+      "table_name": "trees",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "trees_user_id_not_null",
+      "table_name": "trees",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "name": "users_created_at_not_null",
+      "table_name": "users",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "name": "users_email_normalized_ck",
+      "table_name": "users",
+      "type": "c",
+      "definition": "CHECK (email = lower(email) AND email <> ''::text AND char_length(email) <= 254)"
+    },
+    {
+      "name": "users_email_not_null",
+      "table_name": "users",
+      "type": "n",
+      "definition": "NOT NULL email"
+    },
+    {
+      "name": "users_id_not_null",
+      "table_name": "users",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "name": "users_password_hash_not_empty_ck",
+      "table_name": "users",
+      "type": "c",
+      "definition": "CHECK (password_hash <> ''::text)"
+    },
+    {
+      "name": "users_password_hash_not_null",
+      "table_name": "users",
+      "type": "n",
+      "definition": "NOT NULL password_hash"
+    },
+    {
+      "name": "users_pkey",
+      "table_name": "users",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "users_updated_at_not_null",
+      "table_name": "users",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "name": "users_username_not_empty_ck",
+      "table_name": "users",
+      "type": "c",
+      "definition": "CHECK (username = btrim(username) AND username <> ''::text)"
+    },
+    {
+      "name": "users_username_not_null",
+      "table_name": "users",
+      "type": "n",
+      "definition": "NOT NULL username"
+    }
+  ],
+  "indexes": [
+    {
+      "table_name": "accounts",
+      "name": "accounts_pkey",
+      "definition": "CREATE UNIQUE INDEX accounts_pkey ON public.accounts USING btree (id)"
+    },
+    {
+      "table_name": "accounts",
+      "name": "accounts_user_id_unique",
+      "definition": "CREATE UNIQUE INDEX accounts_user_id_unique ON public.accounts USING btree (user_id)"
+    },
+    {
+      "table_name": "accounts",
+      "name": "idx_accounts_email",
+      "definition": "CREATE UNIQUE INDEX idx_accounts_email ON public.accounts USING btree (email)"
+    },
+    {
+      "table_name": "accounts",
+      "name": "idx_accounts_xp",
+      "definition": "CREATE INDEX idx_accounts_xp ON public.accounts USING btree (xp DESC)"
+    },
+    {
+      "table_name": "audit_events",
+      "name": "audit_events_pkey",
+      "definition": "CREATE UNIQUE INDEX audit_events_pkey ON public.audit_events USING btree (id)"
+    },
+    {
+      "table_name": "audit_events",
+      "name": "idx_audit_events_user",
+      "definition": "CREATE INDEX idx_audit_events_user ON public.audit_events USING btree (user_id, created_at)"
+    },
+    {
+      "table_name": "auth_attempts",
+      "name": "auth_attempts_pkey",
+      "definition": "CREATE UNIQUE INDEX auth_attempts_pkey ON public.auth_attempts USING btree (id)"
+    },
+    {
+      "table_name": "auth_attempts",
+      "name": "idx_auth_attempts_email",
+      "definition": "CREATE INDEX idx_auth_attempts_email ON public.auth_attempts USING btree (email, created_at)"
+    },
+    {
+      "table_name": "auth_attempts",
+      "name": "idx_auth_attempts_ip",
+      "definition": "CREATE INDEX idx_auth_attempts_ip ON public.auth_attempts USING btree (ip, created_at)"
+    },
+    {
+      "table_name": "chat_conversations",
+      "name": "chat_conversations_pkey",
+      "definition": "CREATE UNIQUE INDEX chat_conversations_pkey ON public.chat_conversations USING btree (id)"
+    },
+    {
+      "table_name": "chat_conversations",
+      "name": "idx_chat_conversations_user",
+      "definition": "CREATE INDEX idx_chat_conversations_user ON public.chat_conversations USING btree (user_id, updated_at DESC)"
+    },
+    {
+      "table_name": "chat_messages",
+      "name": "chat_messages_pkey",
+      "definition": "CREATE UNIQUE INDEX chat_messages_pkey ON public.chat_messages USING btree (id)"
+    },
+    {
+      "table_name": "chat_messages",
+      "name": "idx_chat_messages_conversation",
+      "definition": "CREATE INDEX idx_chat_messages_conversation ON public.chat_messages USING btree (conversation_id, created_at)"
+    },
+    {
+      "table_name": "focus_sessions",
+      "name": "focus_sessions_pkey",
+      "definition": "CREATE UNIQUE INDEX focus_sessions_pkey ON public.focus_sessions USING btree (id)"
+    },
+    {
+      "table_name": "focus_sessions",
+      "name": "idx_focus_sessions_active",
+      "definition": "CREATE INDEX idx_focus_sessions_active ON public.focus_sessions USING btree (user_id, started_at) WHERE (status = ANY (ARRAY['running'::text, 'paused'::text]))"
+    },
+    {
+      "table_name": "focus_sessions",
+      "name": "idx_focus_sessions_user_started",
+      "definition": "CREATE INDEX idx_focus_sessions_user_started ON public.focus_sessions USING btree (user_id, started_at DESC)"
+    },
+    {
+      "table_name": "focus_sessions",
+      "name": "idx_focus_sessions_user_status",
+      "definition": "CREATE INDEX idx_focus_sessions_user_status ON public.focus_sessions USING btree (user_id, status)"
+    },
+    {
+      "table_name": "goals",
+      "name": "goals_pkey",
+      "definition": "CREATE UNIQUE INDEX goals_pkey ON public.goals USING btree (id)"
+    },
+    {
+      "table_name": "goals",
+      "name": "idx_goals_user_created",
+      "definition": "CREATE INDEX idx_goals_user_created ON public.goals USING btree (user_id, created_at DESC)"
+    },
+    {
+      "table_name": "goals",
+      "name": "idx_goals_user_status",
+      "definition": "CREATE INDEX idx_goals_user_status ON public.goals USING btree (user_id, status)"
+    },
+    {
+      "table_name": "integrity_events",
+      "name": "idx_integrity_events_user",
+      "definition": "CREATE INDEX idx_integrity_events_user ON public.integrity_events USING btree (user_id, created_at)"
+    },
+    {
+      "table_name": "integrity_events",
+      "name": "integrity_events_pkey",
+      "definition": "CREATE UNIQUE INDEX integrity_events_pkey ON public.integrity_events USING btree (id)"
+    },
+    {
+      "table_name": "knowledge_embeddings",
+      "name": "knowledge_embeddings_pkey",
+      "definition": "CREATE UNIQUE INDEX knowledge_embeddings_pkey ON public.knowledge_embeddings USING btree (id)"
+    },
+    {
+      "table_name": "milestones",
+      "name": "idx_milestones_roadmap",
+      "definition": "CREATE INDEX idx_milestones_roadmap ON public.milestones USING btree (roadmap_id, sort_order)"
+    },
+    {
+      "table_name": "milestones",
+      "name": "milestones_pkey",
+      "definition": "CREATE UNIQUE INDEX milestones_pkey ON public.milestones USING btree (id)"
+    },
+    {
+      "table_name": "monk_mode_configs",
+      "name": "monk_mode_configs_pkey",
+      "definition": "CREATE UNIQUE INDEX monk_mode_configs_pkey ON public.monk_mode_configs USING btree (user_id)"
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "name": "idx_offline_sync_logs_user",
+      "definition": "CREATE INDEX idx_offline_sync_logs_user ON public.offline_sync_logs USING btree (user_id, created_at)"
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "name": "offline_sync_logs_idempotency_key_key",
+      "definition": "CREATE UNIQUE INDEX offline_sync_logs_idempotency_key_key ON public.offline_sync_logs USING btree (idempotency_key)"
+    },
+    {
+      "table_name": "offline_sync_logs",
+      "name": "offline_sync_logs_pkey",
+      "definition": "CREATE UNIQUE INDEX offline_sync_logs_pkey ON public.offline_sync_logs USING btree (id)"
+    },
+    {
+      "table_name": "ranked_matches",
+      "name": "idx_ranked_matches_user",
+      "definition": "CREATE INDEX idx_ranked_matches_user ON public.ranked_matches USING btree (user_id, created_at DESC)"
+    },
+    {
+      "table_name": "ranked_matches",
+      "name": "ranked_matches_pkey",
+      "definition": "CREATE UNIQUE INDEX ranked_matches_pkey ON public.ranked_matches USING btree (id)"
+    },
+    {
+      "table_name": "ratings",
+      "name": "ratings_pkey",
+      "definition": "CREATE UNIQUE INDEX ratings_pkey ON public.ratings USING btree (user_id)"
+    },
+    {
+      "table_name": "roadmap_dependencies",
+      "name": "idx_roadmap_deps_depends_on",
+      "definition": "CREATE INDEX idx_roadmap_deps_depends_on ON public.roadmap_dependencies USING btree (depends_on_node_id)"
+    },
+    {
+      "table_name": "roadmap_dependencies",
+      "name": "idx_roadmap_deps_node",
+      "definition": "CREATE INDEX idx_roadmap_deps_node ON public.roadmap_dependencies USING btree (node_id)"
+    },
+    {
+      "table_name": "roadmap_dependencies",
+      "name": "roadmap_dependencies_node_id_depends_on_node_id_key",
+      "definition": "CREATE UNIQUE INDEX roadmap_dependencies_node_id_depends_on_node_id_key ON public.roadmap_dependencies USING btree (node_id, depends_on_node_id)"
+    },
+    {
+      "table_name": "roadmap_dependencies",
+      "name": "roadmap_dependencies_pkey",
+      "definition": "CREATE UNIQUE INDEX roadmap_dependencies_pkey ON public.roadmap_dependencies USING btree (id)"
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "name": "idx_roadmap_nodes_parent",
+      "definition": "CREATE INDEX idx_roadmap_nodes_parent ON public.roadmap_nodes USING btree (parent_id)"
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "name": "idx_roadmap_nodes_roadmap",
+      "definition": "CREATE INDEX idx_roadmap_nodes_roadmap ON public.roadmap_nodes USING btree (roadmap_id, sort_order)"
+    },
+    {
+      "table_name": "roadmap_nodes",
+      "name": "roadmap_nodes_pkey",
+      "definition": "CREATE UNIQUE INDEX roadmap_nodes_pkey ON public.roadmap_nodes USING btree (id)"
+    },
+    {
+      "table_name": "roadmaps",
+      "name": "idx_roadmaps_goal_id",
+      "definition": "CREATE INDEX idx_roadmaps_goal_id ON public.roadmaps USING btree (goal_id)"
+    },
+    {
+      "table_name": "roadmaps",
+      "name": "idx_roadmaps_status",
+      "definition": "CREATE INDEX idx_roadmaps_status ON public.roadmaps USING btree (version)"
+    },
+    {
+      "table_name": "roadmaps",
+      "name": "roadmaps_goal_id_version_key",
+      "definition": "CREATE UNIQUE INDEX roadmaps_goal_id_version_key ON public.roadmaps USING btree (goal_id, version)"
+    },
+    {
+      "table_name": "roadmaps",
+      "name": "roadmaps_pkey",
+      "definition": "CREATE UNIQUE INDEX roadmaps_pkey ON public.roadmaps USING btree (id)"
+    },
+    {
+      "table_name": "schema_migrations",
+      "name": "schema_migrations_pkey",
+      "definition": "CREATE UNIQUE INDEX schema_migrations_pkey ON public.schema_migrations USING btree (version)"
+    },
+    {
+      "table_name": "sessions",
+      "name": "idx_sessions_active_user",
+      "definition": "CREATE INDEX idx_sessions_active_user ON public.sessions USING btree (user_id) WHERE (revoked_at IS NULL)"
+    },
+    {
+      "table_name": "sessions",
+      "name": "idx_sessions_expires_at",
+      "definition": "CREATE INDEX idx_sessions_expires_at ON public.sessions USING btree (expires_at)"
+    },
+    {
+      "table_name": "sessions",
+      "name": "idx_sessions_token_hash",
+      "definition": "CREATE UNIQUE INDEX idx_sessions_token_hash ON public.sessions USING btree (token_hash)"
+    },
+    {
+      "table_name": "sessions",
+      "name": "idx_sessions_user_id",
+      "definition": "CREATE INDEX idx_sessions_user_id ON public.sessions USING btree (user_id)"
+    },
+    {
+      "table_name": "sessions",
+      "name": "sessions_pkey",
+      "definition": "CREATE UNIQUE INDEX sessions_pkey ON public.sessions USING btree (id)"
+    },
+    {
+      "table_name": "shop_purchases",
+      "name": "idx_shop_purchases_user",
+      "definition": "CREATE INDEX idx_shop_purchases_user ON public.shop_purchases USING btree (user_id, created_at DESC)"
+    },
+    {
+      "table_name": "shop_purchases",
+      "name": "shop_purchases_idempotency_key_key",
+      "definition": "CREATE UNIQUE INDEX shop_purchases_idempotency_key_key ON public.shop_purchases USING btree (idempotency_key)"
+    },
+    {
+      "table_name": "shop_purchases",
+      "name": "shop_purchases_pkey",
+      "definition": "CREATE UNIQUE INDEX shop_purchases_pkey ON public.shop_purchases USING btree (id)"
+    },
+    {
+      "table_name": "trees",
+      "name": "idx_trees_species",
+      "definition": "CREATE INDEX idx_trees_species ON public.trees USING btree (species_id)"
+    },
+    {
+      "table_name": "trees",
+      "name": "idx_trees_stage",
+      "definition": "CREATE INDEX idx_trees_stage ON public.trees USING btree (stage)"
+    },
+    {
+      "table_name": "trees",
+      "name": "idx_trees_user_planted",
+      "definition": "CREATE INDEX idx_trees_user_planted ON public.trees USING btree (user_id, planted_at DESC)"
+    },
+    {
+      "table_name": "trees",
+      "name": "idx_trees_user_session",
+      "definition": "CREATE INDEX idx_trees_user_session ON public.trees USING btree (user_id, session_id)"
+    },
+    {
+      "table_name": "trees",
+      "name": "trees_pkey",
+      "definition": "CREATE UNIQUE INDEX trees_pkey ON public.trees USING btree (id)"
+    },
+    {
+      "table_name": "users",
+      "name": "idx_users_created_at",
+      "definition": "CREATE INDEX idx_users_created_at ON public.users USING btree (created_at DESC)"
+    },
+    {
+      "table_name": "users",
+      "name": "idx_users_email",
+      "definition": "CREATE UNIQUE INDEX idx_users_email ON public.users USING btree (email)"
+    },
+    {
+      "table_name": "users",
+      "name": "users_pkey",
+      "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+    }
+  ],
+  "extensions": []
+}

@@ -1,0 +1,36 @@
+{
+  "timestamp": "2026-11-03T18:23:41.075Z",
+  "outcomes": [
+    {
+      "count": 1,
+      "http": 200,
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "canvases": 1,
+      "loadedText": false,
+      "status": "PASS"
+    },
+    {
+      "count": 10,
+      "http": 200,
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "canvases": 1,
+      "loadedText": false,
+      "status": "PASS"
+    },
+    {
+      "count": 200,
+      "http": 200,
+      "viewport": 1440,
+      "documentWidth": 1440,
+      "bodyWidth": 1440,
+      "canvases": 1,
+      "loadedText": false,
+      "status": "PASS"
+    }
+  ],
+  "frameTime": "NOT MEASURED"
+}

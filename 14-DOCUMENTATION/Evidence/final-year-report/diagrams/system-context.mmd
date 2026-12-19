@@ -1,0 +1,36 @@
+flowchart TB
+  User["Student or knowledge worker"]
+
+  subgraph Browser["Browser client - React and Vite"]
+    UI["Timberloop routes and components"]
+    State["Zustand stores and local preferences"]
+    APIClient["Fetch API client with credentialed requests"]
+    UI <--> State
+    State <--> APIClient
+  end
+
+  subgraph Server["Node.js and Express server"]
+    Auth["Authentication, cookie and request guards"]
+    Routes["Focus, forest, shop, statistics, chat and goals routes"]
+    Roadmap["Roadmap service using the SQLite handle"]
+    APIClient --> Auth --> Routes
+    Routes --> Roadmap
+  end
+
+  Pg[("PostgreSQL pool\n22 tables from 11 migrations\nRuntime verified on PostgreSQL 18.6")]
+  Sqlite[("SQLite compatibility handle\nRoadmap records are not visible to PostgreSQL-backed goals")]
+  Vector["pgvector extension unavailable\nSemantic retrieval NOT VERIFIED"]
+  Model["External coach model\nLive provider response NOT VERIFIED"]
+
+  User --> UI
+  Routes -->|Core verified paths| Pg
+  Roadmap -->|Legacy synchronous queries| Sqlite
+  Routes -.-> Vector
+  Routes -.-> Model
+
+  classDef active fill:#eaf4e8,stroke:#2f6c41,stroke-width:2px;
+  classDef partial fill:#fff4e5,stroke:#a46518,stroke-width:2px;
+  classDef blocked fill:#fff0ed,stroke:#b54436,stroke-width:2px,stroke-dasharray:5 4;
+  class UI,State,APIClient,Auth,Routes,Pg active;
+  class Roadmap,Sqlite partial;
+  class Vector,Model blocked;

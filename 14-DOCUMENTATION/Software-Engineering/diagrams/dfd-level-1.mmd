@@ -1,0 +1,69 @@
+flowchart TB
+    subgraph P1["P1: Authentication"]
+        P1A[("P1.1: Register")]
+        P1B[("P1.2: Login")]
+        P1C[("P1.3: Logout")]
+        P1D[("P1.4: Session Validation")]
+    end
+
+    subgraph P2["P2: Focus-Session Management"]
+        P2A[("P2.1: Start Session")]
+        P2B[("P2.2: Pause Session")]
+        P2C[("P2.3: Resume Session")]
+        P2D[("P2.4: Complete Session")]
+        P2E[("P2.5: Fail Session")]
+    end
+
+    subgraph P3["P3: Reward Processing"]
+        P3A[("P3.1: Calculate Ratio")]
+        P3B[("P3.2: Apply Reward Tiers")]
+        P3C[("P3.3: Enforce Daily Cap")]
+    end
+
+    subgraph P4["P4: Forest Persistence"]
+        P4A[("P4.1: Plant Tree")]
+        P4B[("P4.2: Update Tree Stage")]
+        P4C[("P4.3: Query Forest")]
+    end
+
+    subgraph P5["P5: Shop Purchases"]
+        P5A[("P5.1: Browse Catalog")]
+        P5B[("P5.2: Validate Purchase")]
+        P5C[("P5.3: Record Purchase")]
+        P5D[("P5.4: Update Balance")]
+    end
+
+    subgraph P6["P6: AI Coach Interactions"]
+        P6A[("P6.1: Store User Message")]
+        P6B[("P6.2: Retrieve Knowledge")]
+        P6C[("P6.3: Generate Response")]
+        P6D[("P6.4: Store Assistant Reply")]
+    end
+
+    subgraph P7["P7: Statistics & Goals"]
+        P7A[("P7.1: Aggregate Sessions")]
+        P7B[("P7.2: Compute Streaks")]
+        P7C[("P7.2: CRUD Goals")]
+        P7D[("P7.3: CRUD Roadmaps")]
+    end
+
+    subgraph P8["P8: Security & Audit"]
+        P8A[("P8.1: Rate Limiting")]
+        P8B[("P8.2: CSRF Validation")]
+        P8C[("P8.3: Audit Logging")]
+        P8D[("P8.4: Integrity Events")]
+    end
+
+    P1 --> P1A & P1B & P1C & P1D
+    P2 --> P2A & P2B & P2C & P2D & P2E
+    P3 --> P3A & P3B & P3C
+    P4 --> P4A & P4B & P4C
+    P5 --> P5A & P5B & P5C & P5D
+    P6 --> P6A & P6B & P6C & P6D
+    P7 --> P7A & P7B & P7C & P7D
+    P8 --> P8A & P8B & P8C & P8D
+
+    classDef parent fill:#e1f5fe,stroke:#0277bd,stroke-width:2px;
+    classDef child fill:#e8f5e9,stroke:#2e7d32,stroke-width:1px;
+    class P1,P2,P3,P4,P5,P6,P7,P8 parent;
+    class P1A,P1B,P1C,P1D,P2A,P2B,P2C,P2D,P2E,P3A,P3B,P3C,P4A,P4B,P4C,P5A,P5B,P5C,P5D,P6A,P6B,P6C,P6D,P7A,P7B,P7C,P7D,P8A,P8B,P8C,P8D child;

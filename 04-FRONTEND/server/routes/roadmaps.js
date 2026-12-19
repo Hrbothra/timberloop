@@ -16,7 +16,7 @@ export function roadmapRoutes(requireAuth, rateLimit) {
   // GET /api/roadmaps/:id — get roadmap bundle
   router.get('/:id', requireAuth, async (req, res) => {
     try {
-      const bundle = getRoadmapById(req.user.id, req.params.id)
+      const bundle = await getRoadmapById(req.user.id, req.params.id)
       if (!bundle) return res.status(404).json({ error: 'not_found', message: 'Roadmap not found' })
       return res.json(bundle)
     } catch (err) {
@@ -28,7 +28,7 @@ export function roadmapRoutes(requireAuth, rateLimit) {
   // DELETE /api/roadmaps/:id — delete roadmap
   router.delete('/:id', requireAuth, rateLimit('general'), async (req, res) => {
     try {
-      const ok = deleteRoadmap(req.user.id, req.params.id)
+      const ok = await deleteRoadmap(req.user.id, req.params.id)
       if (!ok) return res.status(404).json({ error: 'not_found', message: 'Roadmap not found' })
       return res.json({ success: true })
     } catch (err) {
@@ -41,7 +41,7 @@ export function roadmapRoutes(requireAuth, rateLimit) {
   router.post('/:id/nodes', requireAuth, rateLimit('general'), async (req, res) => {
     try {
       const { title, description, parent_id, sort_order, estimated_effort_minutes } = req.body
-      const node = createNode(req.user.id, req.params.id, {
+      const node = await createNode(req.user.id, req.params.id, {
         title,
         description,
         parent_id,
@@ -62,7 +62,7 @@ export function roadmapRoutes(requireAuth, rateLimit) {
   // PATCH /api/roadmaps/nodes/:id — update node
   router.patch('/nodes/:id', requireAuth, rateLimit('general'), async (req, res) => {
     try {
-      const node = updateNode(req.user.id, req.params.id, req.body)
+      const node = await updateNode(req.user.id, req.params.id, req.body)
       if (!node) return res.status(404).json({ error: 'not_found', message: 'Node not found' })
       return res.json({ node })
     } catch (err) {
@@ -82,7 +82,7 @@ export function roadmapRoutes(requireAuth, rateLimit) {
   // DELETE /api/roadmaps/nodes/:id — delete node
   router.delete('/nodes/:id', requireAuth, rateLimit('general'), async (req, res) => {
     try {
-      const ok = deleteNode(req.user.id, req.params.id)
+      const ok = await deleteNode(req.user.id, req.params.id)
       if (!ok) return res.status(404).json({ error: 'not_found', message: 'Node not found' })
       return res.json({ success: true })
     } catch (err) {
@@ -98,7 +98,7 @@ export function roadmapRoutes(requireAuth, rateLimit) {
       if (!Array.isArray(sibling_ids)) {
         return res.status(400).json({ error: 'validation', message: 'sibling_ids must be an array' })
       }
-      const nodes = reorderNodes(req.user.id, req.params.id, sibling_ids)
+      const nodes = await reorderNodes(req.user.id, req.params.id, sibling_ids)
       if (!nodes) return res.status(404).json({ error: 'not_found', message: 'Roadmap not found' })
       return res.json({ nodes })
     } catch (err) {
@@ -116,7 +116,7 @@ export function roadmapRoutes(requireAuth, rateLimit) {
       if (!depends_on_node_id || typeof depends_on_node_id !== 'string') {
         return res.status(400).json({ error: 'validation', message: 'depends_on_node_id is required' })
       }
-      const dep = addDependency(req.user.id, req.params.id, depends_on_node_id)
+      const dep = await addDependency(req.user.id, req.params.id, depends_on_node_id)
       if (!dep) return res.status(404).json({ error: 'not_found', message: 'Node not found' })
       return res.status(201).json({ dependency: dep })
     } catch (err) {
@@ -140,7 +140,7 @@ export function roadmapRoutes(requireAuth, rateLimit) {
   // DELETE /api/roadmaps/dependencies/:id — remove dependency
   router.delete('/dependencies/:id', requireAuth, rateLimit('general'), async (req, res) => {
     try {
-      const ok = removeDependency(req.user.id, req.params.id)
+      const ok = await removeDependency(req.user.id, req.params.id)
       if (!ok) return res.status(404).json({ error: 'not_found', message: 'Dependency not found' })
       return res.json({ success: true })
     } catch (err) {

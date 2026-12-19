@@ -1,0 +1,36 @@
+flowchart TB
+  subgraph Client["Frontend - React 18 and Vite"]
+    Pages["Pages: dashboard, focus, forest, shop, statistics, coach, goals, roadmaps, account and public"]
+    Stores["Zustand stores: user, session, forest, shop, statistics, chat, goals and theme"]
+    ClientAPI["State/api.js - HTTP boundary"]
+    Pages <--> Stores
+    Stores <--> ClientAPI
+  end
+
+  subgraph API["Backend - Express 4"]
+    Middleware["Cookie authentication, CSRF checks, rate limits and validation"]
+    CoreRoutes["Auth, session, forest, shop, stats and chat handlers"]
+    GoalRoutes["/api/goals routes"]
+    RoadmapRoutes["/api/roadmaps routes"]
+    GoalService["goalService.js - async PostgreSQL adapter"]
+    RoadmapService["roadmapService.js - synchronous SQLite handle"]
+    ClientAPI --> Middleware --> CoreRoutes
+    Middleware --> GoalRoutes --> GoalService
+    Middleware --> RoadmapRoutes --> RoadmapService
+  end
+
+  DbService["databaseService.js\nPostgreSQL pool and SQLite compatibility API"]
+  Pg[("PostgreSQL 18.6\n22 tables, 21 foreign keys")]
+  Sqlite[("node:sqlite database handle")]
+
+  CoreRoutes --> DbService
+  GoalService --> DbService --> Pg
+  RoadmapService --> Sqlite
+  RoadmapService -. "PostgreSQL goal lookup fails" .-> Pg
+
+  classDef verified fill:#eaf4e8,stroke:#2f6c41,stroke-width:2px;
+  classDef partial fill:#fff4e5,stroke:#a46518,stroke-width:2px;
+  classDef issue fill:#fff0ed,stroke:#b54436,stroke-width:2px;
+  class Pages,Stores,ClientAPI,Middleware,CoreRoutes,GoalRoutes,GoalService,Pg verified;
+  class RoadmapRoutes,RoadmapService,Sqlite partial;
+  class RoadmapService issue;

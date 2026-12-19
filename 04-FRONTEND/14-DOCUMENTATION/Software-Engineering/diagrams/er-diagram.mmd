@@ -1,0 +1,93 @@
+%% ER Diagram for Timberloop (Focus Forge)
+%% Based on SQLite default schema with PostgreSQL compatibility layer
+%% Generated for SE Practical Answers
+
+mermaid
+erDiagram
+    USERS ||--o{ FOCUS_SESSIONS : "has"
+    USERS ||--o{ TREES : "owns"
+    USERS ||--o{ ACHIEVEMENTS : "earns"
+    USERS ||--o{ CURRENCY_TRANSACTIONS : "earns"
+    USERS ||--o{ DOMAIN_EVENTS : "triggers"
+    USERS ||--o{ MONK_MODE_CONFIGS : "configures"
+    
+    FOCUS_SESSIONS ||--o{ FOCUS_INTEGRITY_EVENTS : "generates"
+    
+    TREES {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT species
+        TEXT stage
+        INTEGER xp_cost
+        TIMESTAMP purchased_at
+    }
+    
+    ACHIEVEMENTS {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT type
+        INTEGER progress
+        INTEGER target
+        BOOLEAN completed
+    }
+    
+    CURRENCY_TRANSACTIONS {
+        TEXT id PK
+        INTEGER user_id FK
+        TEXT currency
+        INTEGER amount
+        INTEGER balance_after
+        TEXT source
+        TEXT reference_id
+        TEXT idempotency_key
+        TIMESTAMP created_at
+    }
+    
+    DOMAIN_EVENTS {
+        TEXT id PK
+        TEXT type NOT NULL
+        TEXT aggregate_type NOT NULL
+        TEXT aggregate_id NOT NULL
+        INTEGER user_id FK
+        TIMESTAMP occurred_at NOT NULL
+        TEXT idempotency_key NOT NULL
+        JSONB payload
+        INTEGER schema_version DEFAULT 1
+    }
+    
+    MONK_MODE_CONFIGS {
+        INTEGER user_id FK
+        BOOLEAN enabled DEFAULT false
+        TEXT[] blocked_domains DEFAULT []
+        INTEGER focus_session_id
+    }
+    
+    FOCUS_INTEGRITY_EVENTS {
+        TEXT id PK
+        session_id TEXT FK
+        INTEGER user_id FK
+        event_type TEXT
+        confidence NUMERIC
+        duration_seconds NUMERIC
+        occurred_at TIMESTAMP
+        metadata JSONB
+    }
+    
+    USERS {
+        INTEGER id PK AUTOINCREMENT
+        TEXT email UNIQUE NOT NULL
+        TEXT password_hash NOT NULL
+        TEXT theme_mode DEFAULT 'system'
+        TEXT accent_hex DEFAULT '#2F6C41'
+        TEXT accent_id DEFAULT 'green'
+        TIMESTAMP created_at
+    }
+    
+    style USERS fill:#f9f9f9,stroke:#333,stroke-width:2px
+    style FOCUS_SESSIONS fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style TREES fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style ACHIEVEMENTS fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style CURRENCY_TRANSACTIONS fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style DOMAIN_EVENTS fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style MONK_MODE_CONFIGS fill:#e8e8e8,stroke:#333,stroke-width:2px
+    style FOCUS_INTEGRITY_EVENTS fill:#e8e8e8,stroke:#333,stroke-width:2px

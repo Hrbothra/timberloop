@@ -11,6 +11,7 @@ import {
   createRoadmap,
   getRoadmapByGoal,
 } from '../services/roadmapService.js'
+import { generateRoadmapForGoal } from '../services/roadmapAi.js'
 
 export function goalRoutes(requireAuth, rateLimit) {
   const router = Router()
@@ -63,7 +64,16 @@ export function goalRoutes(requireAuth, rateLimit) {
       const goal = await getGoal(req.user.id, req.params.id)
       if (!goal) return res.status(404).json({ error: 'not_found', message: 'Goal not found' })
 
-      const errors = validateGoalInput(req.body)
+      // Validate the merged goal so partial updates (e.g. { status }) keep
+      // the existing title and other fields instead of failing validation.
+      const merged = {
+        title: req.body.title !== undefined ? req.body.title : goal.title,
+        description: req.body.description !== undefined ? req.body.description : goal.description,
+        category: req.body.category !== undefined ? req.body.category : goal.category,
+        target_date: req.body.target_date !== undefined ? req.body.target_date : goal.target_date,
+        priority: req.body.priority !== undefined ? req.body.priority : goal.priority,
+      }
+      const errors = validateGoalInput(merged)
       if (errors.length > 0) {
         return res.status(400).json({ error: 'validation', message: errors.join('; ') })
       }
@@ -94,7 +104,7 @@ export function goalRoutes(requireAuth, rateLimit) {
   // POST /api/goals/:id/roadmap — create roadmap for goal
   router.post('/:id/roadmap', requireAuth, rateLimit('general'), async (req, res) => {
     try {
-      const roadmap = createRoadmap(req.user.id, req.params.id)
+      const roadmap = await createRoadmap(req.user.id, req.params.id)
       if (!roadmap) return res.status(404).json({ error: 'not_found', message: 'Goal not found' })
       return res.status(201).json({ roadmap })
     } catch (err) {
@@ -107,12 +117,26 @@ export function goalRoutes(requireAuth, rateLimit) {
   // GET /api/goals/:id/roadmap — get roadmap bundle for goal
   router.get('/:id/roadmap', requireAuth, async (req, res) => {
     try {
-      const bundle = getRoadmapByGoal(req.user.id, req.params.id)
+      const bundle = await getRoadmapByGoal(req.user.id, req.params.id)
       if (!bundle) return res.status(404).json({ error: 'not_found', message: 'Roadmap not found' })
       return res.json(bundle)
     } catch (err) {
       console.error('[goals] GET /api/goals/:id/roadmap error', err)
       return res.status(500).json({ error: 'server_error', message: 'Failed to get roadmap' })
+    }
+  })
+
+  // POST /api/goals/:id/roadmap/generate — AI roadmap (template fallback)
+  router.post('/:id/roadmap/generate', requireAuth, rateLimit('general'), async (req, res) => {
+    try {
+      const replace = req.body?.replace === true || req.query.replace === 'true'
+      const useAi = req.body?.useAi !== false && req.query.ai !== 'off'
+      const bundle = await generateRoadmapForGoal(req.user.id, req.params.id, { replace, useAi })
+      if (!bundle) return res.status(404).json({ error: 'not_found', message: 'Goal not found' })
+      return res.status(bundle.created ? 201 : 200).json(bundle)
+    } catch (err) {
+      console.error('[goals] POST /api/goals/:id/roadmap/generate error', err)
+      return res.status(500).json({ error: 'server_error', message: 'Failed to generate roadmap' })
     }
   })
 

@@ -1,9 +1,8 @@
-// Load environment variables from .env file
-import { config } from 'dotenv';
-config();
+// Load server/.env before database modules inspect process.env.
+import 'dotenv/config'
 
 // Import the PostgreSQL database service
-import { query, queryOne, queryMany, execute, withTransaction, clampInt, DB_PATH, IS_POSTGRES } from './databaseService.js'
+import { query, queryOne, queryMany, execute, withTransaction, clampInt, DB_PATH, IS_POSTGRES, close as closeDatabase } from './databaseService.js'
 
 import express from 'express'
 import cors from 'cors'
@@ -13,10 +12,19 @@ import bcrypt from 'bcryptjs'
 import { randomUUID, createHash, randomInt } from 'node:crypto'
 
 import { migrate } from './migrate.js'
-import { retrieveKnowledge, retrieverAvailable, getRetrieverMetrics } from './retriever.js'
-import { SPECIES } from '../State/species.js'
+import { migratePostgres } from './postgresMigrate.js'
+import { retrieveKnowledge, retrieverAvailable, getRetrieverMetrics, closeRetriever } from './retriever.js'
+import { buildOllamaMessages, generateOllamaReply } from './services/ollamaChat.js'
+import { buildFallbackCoachReply } from './services/coachFallback.js'
+import { buildCoachContext, formatCoachContext } from './services/coachContext.js'
+import { COACH_SYSTEM } from './services/coachPrompt.js'
+import { createEmailService } from './services/emailService.js'
+import { createAuthToken, hashAuthToken, isAuthToken } from './services/authTokens.js'
+import { SPECIES } from '../app/src/State/species.js'
+import { createAuthRouter } from './routes/auth.js'
 import { goalRoutes } from './routes/goals.js'
 import { roadmapRoutes } from './routes/roadmaps.js'
+import { adminRoutes } from './routes/admin.js'
 
 import {
   requestLogger,
@@ -24,22 +32,27 @@ import {
   rateLimit,
   resetRateLimit,
   csrfProtect,
+  authOriginGuard,
   setCsrfCookie,
   CSRF_COOKIE,
   log,
 } from './security.js'
 
+const MAX_PASSWORD_LENGTH = 128
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+const DUMMY_PASSWORD_HASH = await bcrypt.hash('timberloop-timing-equalizer', 12)
+const SMTP_CONFIGURED = ['FF_SMTP_HOST', 'FF_SMTP_USER', 'FF_SMTP_PASS', 'FF_MAIL_FROM'].every((key) => Boolean(process.env[key]))
+const emailService = createEmailService()
+
 // Validate required environment variables
 function validateEnv() {
-  const required = [
-    'PORT',
-    'DB_HOST',
-    'DB_PORT',
-    'DB_NAME',
-    'DB_USER',
-    'DB_PASS',
-    'JWT_SECRET',
-  ]
+  const required = ['PORT']
+  if (process.env.NODE_ENV === 'production' && process.env.USE_POSTGRES !== 'true') {
+    throw new Error('Production requires USE_POSTGRES=true.')
+  }
+  if (process.env.USE_POSTGRES === 'true') {
+    required.push('DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASS')
+  }
 
   const missing = required.filter(key => !process.env[key])
 
@@ -50,12 +63,8 @@ function validateEnv() {
     )
   }
 
-  // Validate JWT secret is strong enough in production
-  if (process.env.NODE_ENV === 'production' &&
-      process.env.JWT_SECRET.length < 32) {
-    throw new Error(
-      'JWT_SECRET must be at least 32 characters in production environment'
-    )
+  if (process.env.NODE_ENV === 'production' && !SMTP_CONFIGURED) {
+    throw new Error('Production requires FF_SMTP_HOST, FF_SMTP_USER, FF_SMTP_PASS, and FF_MAIL_FROM.')
   }
 }
 
@@ -63,10 +72,19 @@ function validateEnv() {
 validateEnv()
 
 const PORT = Number(process.env.PORT || 3001)
+const IS_PROD = process.env.NODE_ENV === 'production'
+const APP_BASE_URL = process.env.APP_BASE_URL || 'http://localhost:5173'
+const appBaseUrl = new URL(APP_BASE_URL)
+if (IS_PROD && (appBaseUrl.protocol !== 'https:' || appBaseUrl.username || appBaseUrl.password)) {
+  throw new Error('Production APP_BASE_URL must be an HTTPS URL without embedded credentials.')
+}
 // Default to the Vite dev origins so same-machine development works without
 // any extra configuration (the previous default, :5199, was never served).
-const CORS_ORIGINS = (process.env.FF_CORS || 'http://localhost:5173,http://127.0.0.1:5173').split(',').map((s) => s.trim())
-const IS_PROD = process.env.NODE_ENV === 'production'
+// Default to the Vite dev origins so same-machine development works without
+// any extra configuration. Vite may pick any available port, so include both
+// 5173 and 5174; production should set FF_CORS explicitly.
+const CORS_ORIGINS = (process.env.FF_CORS || (IS_PROD ? '' : 'http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174'))
+  .split(',').map((s) => s.trim()).filter(Boolean)
 
 // Reward-farming guardrails.
 const DAILY_XP_CAP = 300        // max XP a single account can earn per UTC day
@@ -101,8 +119,9 @@ const SHOP_CATALOG = SPECIES.map((s) => ({
 // ── Token hashing (token is only ever compared; hash at rest) ─────────────
 const hashFor = (token) => createHash('sha256').update(token).digest('hex')
 const tokenTTLMs = 1000 * 60 * 60 * 24 * 7 // 7 days
+const authTokenTtlMs = 1000 * 60 * 60
 
-// ── Real-model integration (OpenAI-compatible /v1 chat completions) ───────
+// ── Model integration (OpenAI-compatible remote, then local Ollama) ───────
 // Provider boundary: NEMOTRON_* vars take precedence; OMNIROUTE_* remains a
 // supported alias so existing deployments keep working. All generation goes
 // through completeChat() below — the single seam for model calls.
@@ -112,14 +131,9 @@ const OMNIROUTE_BASE = (process.env.NEMOTRON_BASE_URL || process.env.OMNIROUTE_B
 const OMNIROUTE_MODEL = process.env.NEMOTRON_MODEL || process.env.OMNIROUTE_MODEL || 'auto'
 const modelConfigured = Boolean(OMNIROUTE_KEY && OMNIROUTE_BASE)
 
-const COACH_SYSTEM = [
-  'You are the Timberloop coaching assistant — a warm, practical productivity mentor.',
-  'Help the user focus, plan, avoid procrastination and stay consistent.',
-  'Answer from the knowledge context provided when it is relevant; otherwise use your own judgement.',
-  'Keep answers concise (aim for 2–6 short sentences unless the user asks for detail).',
-  'Never invent citations, links, or products. If you draw on the context, you may mention the topic name.',
-  'Format with plain text and occasional short bullet lists. No markdown headers or emoji.',
-].join('\n')
+// Ollama local model configuration
+const OLLAMA_BASE = process.env.OLLAMA_BASE_URL || 'http://localhost:11434'
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'lfm3-vl:latest'
 
 /**
  * Call the OpenAI-compatible chat-completions endpoint with a built message
@@ -163,7 +177,7 @@ async function completeChat(messages) {
 // ── Helpers ────────────────────────────────────────────────────────────────
 function publicUser(user) {
   return user
-    ? { id: user.id, email: user.email, username: user.username, createdAt: user.created_at }
+    ? { id: user.id, email: user.email, username: user.username, role: user.role || 'user', createdAt: user.created_at }
     : null
 }
 
@@ -215,27 +229,17 @@ app.use((req, res, next) => {
 app.use(rateLimit('general'))
 
 // Per-route rate limiting for disproportionately expensive operations
-app.post('/api/forest', rateLimit('shop'), validateShopPayload, async (req, res, next) => next())
+app.post('/api/forest', rateLimit('general'), async (req, res, next) => next())
 app.post('/api/ranked', rateLimit('ranked'), async (req, res, next) => next())
-app.post('/api/chat', rateLimit('chat'), async (req, res, next) => next())
-app.post('/api/shop', rateLimit('shop'), validateShopPayload, async (req, res, next) => next())
 
-// Per-route / per-method body size control: the 30mb webcam carrier applies
+// Per-route / per-method body size control: the webcam carrier applies
 // ONLY to its own route; everything else stays small (DoS mitigation).
-const jsonBig = bodyParser.json({ limit: '30mb' })
+const jsonBig = bodyParser.json({ limit: '2mb' })
 const jsonSmall = bodyParser.json({ limit: '100kb' })
 
 // ── Request body content validation ────────────────────────────────────────
 const VALID_OUTCOMES = new Set(['completed', 'failed', 'partial'])
 
-function validateShopPayload(req, res, next) {
-  const { itemId, itemName, cost, currency } = req.body
-  if (!itemId || typeof itemId !== 'string' || itemId.length > 64) return res.status(400).json({ error: 'invalid_payload', message: 'Missing or invalid itemId' })
-  if (!itemName || typeof itemName !== 'string' || itemName.length > 100) return res.status(400).json({ error: 'invalid_payload', message: 'Missing or invalid itemName' })
-  if (cost !== undefined && (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0)) return res.status(400).json({ error: 'invalid_payload', message: 'Invalid cost' })
-  if (currency !== undefined && (typeof currency !== 'string' || currency.length > 16)) return res.status(400).json({ error: 'invalid_payload', message: 'Invalid currency' })
-  next()
-}
 function validateSessionCompletion(req, res, next) {
   const { id, outcome, xp, cosmetics, activeSeconds } = req.body
   if (!id || typeof id !== 'string' || id.length > 64) return res.status(400).json({ error: 'invalid_payload', message: 'Missing or invalid session id' })
@@ -255,7 +259,15 @@ app.use(urlencoded)
 // routes where no CSRF cookie exists yet.
 app.use((req, res, next) => {
   const path = req.path || (req.url || '').split('?')[0]
-  const isAuthBoot = path === '/api/auth/register' || path === '/api/auth/login' || path === '/api/health'
+  const isAuthBoot = [
+    '/api/auth/register',
+    '/api/auth/login',
+    '/api/auth/verify-email',
+    '/api/auth/resend-verification',
+    '/api/auth/forgot-password',
+    '/api/auth/reset-password',
+    '/api/health',
+  ].includes(path)
   if (isAuthBoot) return next()
   if (!CSRF_ENABLED) return next()
   return csrfProtect(req, res, next)
@@ -327,123 +339,32 @@ async function getAccount(userId) {
   return await queryOne(`SELECT * FROM accounts WHERE user_id = $1`, [userId])
 }
 
-await migrate()
+if (IS_POSTGRES) await migratePostgres()
+else migrate()
 console.log(`[server] schema up to date; db=${DB_PATH}`)
-console.log(`[server] python retriever ${retrieverAvailable() ? 'AVAILABLE' : 'UNAVAILABLE (chat will return availability message)'}`)
+console.log(`[server] coaching knowledge retrieval ${retrieverAvailable() ? 'AVAILABLE' : 'UNAVAILABLE'}`)
 
 // ── Health ────────────────────────────────────────────────────────────────
-app.get('/api/health', async (_req, res) => {
+app.get('/api/health', async (req, res) => {
+  // Bootstrap the CSRF cookie here too: a session restored from its HttpOnly
+  // cookie (or one from before a cookie rename) may not have a CSRF cookie yet.
+  setCsrfCookie(res, req.cookies && req.cookies[CSRF_COOKIE])
   let dbStatus = 'up'
-  try {
-    await query(`SELECT 1 AS ok`)
-  } catch {
-    dbStatus = 'down'
-  }
-  res.json({
-    status: 'ok',
-    service: 'focus-forge-server',
+  try { await query('SELECT 1 AS ok') } catch { dbStatus = 'down' }
+  const ready = dbStatus === 'up'
+  res.status(ready ? 200 : 503).json({
+    status: ready ? 'ok' : 'not_ready',
+    service: 'timberloop-server',
     version: '0.1.0',
     db: dbStatus,
     retriever: retrieverAvailable() ? 'up' : 'down',
     retrieverBackend: getRetrieverMetrics().backend,
     knowledgeVectors: getRetrieverMetrics().indexedVectors,
-    modelProvider: modelConfigured ? PROVIDER_NAME : 'local-only',
+    modelProvider: modelConfigured ? PROVIDER_NAME : 'ollama-local',
     uptimeSec: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
   })
 })
-
-app.post('/api/auth/register', wrap(async (req, res) => {
-  const email = String(req.body.email || '').trim().toLowerCase()
-  const username = String(req.body.username || '').trim() || email.split('@')[0] || 'user'
-  const password = String(req.body.password || '')
-
-  if (!email || !email.includes('@')) return res.status(400).json({ error: 'invalid_email', message: 'A valid email is required.' })
-  if (password.length < 8) return res.status(400).json({ error: 'weak_password', message: 'Password must be at least 8 characters.' })
-
-  const existing = await queryOne(`SELECT id FROM users WHERE email = $1`, [email])
-  if (existing) return res.status(409).json({ error: 'email_taken', message: 'An account with that email already exists.' })
-
-  const userId = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '')
-  const accountId = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '')
-  const passwordHash = await bcrypt.hash(password, 12)
-  const now = new Date().toISOString()
-  const token = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '')
-  const tokenHash = hashFor(token)
-  const expiresAt = new Date(Date.now() + tokenTTLMs).toISOString()
-
-  try {
-    await withTransaction(async (client) => {
-      await client.query(`INSERT INTO users (id, email, password_hash, username, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6)`,
-        [userId, email, passwordHash, username, now, now])
-      await client.query(`INSERT INTO accounts (id, user_id, email, username, xp, cosmetic_currency, wither, created_at, updated_at) VALUES ($1, $2, $3, $4, 0, 0, 0, $5, $6)`,
-        [accountId, userId, email, username, now, now])
-      await client.query(`INSERT INTO sessions (id, user_id, token_hash, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)`,
-        [randomUUID(), userId, tokenHash, now, expiresAt])
-    })
-  } catch (err) {
-    console.error('[auth/register] failed:', err)
-    return res.status(500).json({ error: 'server_error', message: 'Could not create account.' })
-  }
-
-  const user = publicUser(await queryOne(`SELECT * FROM users WHERE id = $1`, [userId]))
-  const account = publicAccount(await getAccount(userId))
-  setSessionCookie(res, token, expiresAt, req.cookies && req.cookies[CSRF_COOKIE])
-  log('info', 'auth.register', { userId })
-  writeAudit(userId, 'register', req)
-  // Token is still returned for dev/testing; the production SPA relies on the
-  // HttpOnly cookie. Set FF_EXPOSE_BEARER=off to hide it.
-  res.status(201).json(process.env.FF_EXPOSE_BEARER !== 'off' ? { token, user, account } : { user, account })
-}))
-
-app.post('/api/auth/login', rateLimit('auth'), wrap(async (req, res) => {
-  const email = String(req.body.email || '').trim().toLowerCase()
-  const password = String(req.body.password || '')
-  const ip = req.ip || req.socket.remoteAddress || 'unknown'
-
-  // ── Account lockout (brute-force protection) ──────────────────────────
-  const attempts = await authAttemptCount(email)
-  if (attempts >= 10) {
-    return res.status(429).json({ error: 'locked', message: 'Too many failed attempts. Try again in 15 minutes.' })
-  }
-
-  const user = await queryOne(`SELECT * FROM users WHERE email = $1`, [email])
-  if (!user) {
-    await recordAuthAttempt(email, ip, false)
-    return res.status(401).json({ error: 'invalid_credentials', message: 'Incorrect email or password.' })
-  }
-
-  const ok = await bcrypt.compare(password, user.password_hash)
-  if (!ok) {
-    await recordAuthAttempt(email, ip, false)
-    return res.status(401).json({ error: 'invalid_credentials', message: 'Incorrect email or password.' })
-  }
-
-  // Success: clear the failure counter for this account.
-  await execute(`DELETE FROM auth_attempts WHERE email = $1`, [email])
-  resetRateLimit('auth', `auth:${ip}`)
-
-  const token = randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '')
-  const now = new Date().toISOString()
-  const expiresAt = new Date(Date.now() + tokenTTLMs).toISOString()
-  await execute(`INSERT INTO sessions (id, user_id, token_hash, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)`,
-    [randomUUID(), user.id, hashFor(token), now, expiresAt])
-
-  setSessionCookie(res, token, expiresAt, req.cookies && req.cookies[CSRF_COOKIE])
-  writeAudit(user.id, 'login', req)
-  log('info', 'auth.login', { userId: user.id })
-  res.json(process.env.FF_EXPOSE_BEARER !== 'off'
-    ? { token, user: publicUser(user), account: publicAccount(await getAccount(user.id)), expiresAt }
-    : { user: publicUser(user), account: publicAccount(await getAccount(user.id)), expiresAt })
-}))
-
-app.post('/api/auth/logout', requireAuth, rateLimit('auth'), wrap(async (req, res) => {
-  await execute(`UPDATE sessions SET revoked_at = $1 WHERE token_hash = $2 AND revoked_at IS NULL`,
-    [new Date().toISOString(), hashFor(req.token)])
-  res.clearCookie(cookieName, { httpOnly: true, sameSite: 'lax', path: '/', secure: IS_PROD })
-  res.clearCookie(CSRF_COOKIE, { sameSite: 'lax', path: '/', secure: IS_PROD })
-  res.json({ success: true })
-}))
 
 // ── Auth helper: lockout bookkeeping ────────────────────────────────────
 async function authAttemptCount(email) {
@@ -465,6 +386,48 @@ function writeAudit(userId, eventType, req, meta = {}) {
     log('warn', 'audit.write_failed', { message: err?.message })
   }
 }
+
+const verificationAck = 'If the address can be used, we will send an email with next steps.'
+const guardAuthOrigin = authOriginGuard(CORS_ORIGINS)
+app.use('/api/auth', createAuthRouter({
+  guardOrigin: guardAuthOrigin,
+  limit: rateLimit,
+  wrap,
+  requireAuth,
+  emailService,
+  verificationAck,
+  emailPattern: EMAIL_PATTERN,
+  maxPasswordLength: MAX_PASSWORD_LENGTH,
+  dummyPasswordHash: DUMMY_PASSWORD_HASH,
+  bcrypt,
+  randomUUID,
+  queryOne,
+  execute,
+  withTransaction,
+  createAuthToken,
+  hashAuthToken,
+  isAuthToken,
+  hashSessionToken: hashFor,
+  tokenTtlMs: tokenTTLMs,
+  authTokenTtlMs,
+  isProduction: IS_PROD,
+  publicUser,
+  publicAccount,
+  getAccount,
+  setSessionCookie,
+  csrfCookie: CSRF_COOKIE,
+  resetRateLimit,
+  authAttemptCount,
+  recordAuthAttempt,
+  writeAudit,
+  log,
+  makeEmailLink(kind, token) {
+    const url = new URL('/auth/email-action', appBaseUrl)
+    url.searchParams.set('kind', kind)
+    url.searchParams.set('token', token)
+    return url.toString()
+  },
+}))
 
 // ── Integrity/anti-cheat event helper ──────────────────────────────────
 function writeIntegrityEvent(userId, sessionId, eventType, detail = {}) {
@@ -514,12 +477,14 @@ app.get('/api/session/:id', requireAuth, async (req, res) => {
 
 app.post('/api/session/start', requireAuth, async (req, res) => {
   const requestedSeconds = clampInt(req.body.durationMinutes, 1, 120) * 60
+  const mode = String(req.body.mode || 'pomodoro').trim().slice(0, 40) || 'pomodoro'
+  const intent = String(req.body.intent || '').trim().slice(0, 80) || null
   const now = new Date().toISOString()
   const sessionId = randomUUID()
   await execute(`
-    INSERT INTO focus_sessions (id, user_id, started_at, last_active_at, requested_focus_seconds, status)
-    VALUES ($1, $2, $3, $3, $4, 'running')
-  `, [sessionId, req.user.id, now, requestedSeconds])
+    INSERT INTO focus_sessions (id, user_id, started_at, last_active_at, requested_focus_seconds, status, mode, intent)
+    VALUES ($1, $2, $3, $3, $4, 'running', $5, $6)
+  `, [sessionId, req.user.id, now, requestedSeconds, mode, intent])
   const session = await queryOne(`SELECT * FROM focus_sessions WHERE id = $1`, [sessionId])
   res.status(201).json({ session: serializeSession(session) })
 })
@@ -671,8 +636,12 @@ app.post('/api/session/complete', requireAuth, rateLimit('general'), validateSes
   res.json({ session: serializeSession(final), rewards: { xp, cosmeticCurrency: cosmetics } })
 }))
 
-app.post('/api/session/fail', requireAuth, async (req, res) => {
-  const s = await queryOne(`SELECT * FROM focus_sessions WHERE id = $1 AND user_id = $2`, [req.body.id, req.user.id])
+app.post('/api/session/fail', requireAuth, rateLimit('general'), wrap(async (req, res) => {
+  const id = req.body?.id
+  if (typeof id !== 'string' || !id.trim() || id.length > 64) {
+    return res.status(400).json({ error: 'invalid_session_id', message: 'A valid session id is required.' })
+  }
+  const s = await queryOne(`SELECT * FROM focus_sessions WHERE id = $1 AND user_id = $2`, [id, req.user.id])
   if (!s) return res.status(404).json({ error: 'not_found', message: 'Session not found.' })
   if (s.status === 'failed') return res.json({ session: serializeSession(s), rewards: { xp: 0, cosmeticCurrency: 0 } })
 
@@ -687,7 +656,7 @@ app.post('/api/session/fail', requireAuth, async (req, res) => {
 
   const final = await queryOne(`SELECT * FROM focus_sessions WHERE id = $1`, [s.id])
   res.json({ session: serializeSession(final), rewards: { xp: 0, cosmeticCurrency: 0 } })
-})
+}))
 
 function serializeSession(s) {
   return s
@@ -702,6 +671,7 @@ function serializeSession(s) {
         endedAt: s.ended_at,
         activeFocusSeconds: s.active_focus_seconds,
         requestedFocusSeconds: s.requested_focus_seconds,
+        intent: s.intent || null,
         rewardEligible: !!s.reward_eligible,
         xpAwarded: s.xp_awarded,
         cosmeticAwarded: s.cosmetic_awarded,
@@ -778,7 +748,7 @@ app.get('/api/shop/inventory', requireAuth, async (req, res) => {
   })
 })
 
-app.post('/api/shop/buy', requireAuth, async (req, res) => {
+app.post('/api/shop/buy', requireAuth, rateLimit('shop'), async (req, res) => {
   const itemId = String(req.body.itemId || '').trim()
   const item = SHOP_CATALOG.find((i) => i.id === itemId)
   if (!item) return res.status(404).json({ error: 'unknown_item', message: 'Unknown species.' })
@@ -800,7 +770,11 @@ app.post('/api/shop/buy', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'insufficient_funds', message: 'Not enough XP to unlock this species.' })
   }
 
-  const idempotencyKey = req.body.idempotencyKey || `${req.user.id}:${itemId}`
+  const clientKey = req.body.idempotencyKey == null ? itemId : req.body.idempotencyKey
+  if (typeof clientKey !== 'string' || !clientKey.trim() || clientKey.length > 128) {
+    return res.status(400).json({ error: 'invalid_idempotency_key', message: 'A valid idempotencyKey is required.' })
+  }
+  const idempotencyKey = `${req.user.id}:${clientKey.trim()}`
   const existing = await queryOne(`SELECT id FROM shop_purchases WHERE idempotency_key = $1`, [idempotencyKey])
   if (existing) {
     const p = await queryOne(`SELECT * FROM shop_purchases WHERE id = $1`, [existing.id])
@@ -950,6 +924,12 @@ async function ensureRating(userId) {
 }
 
 // ── Chat ──────────────────────────────────────────────────────────────────
+// Compact goal + roadmap context the AI coach uses for concrete next steps.
+app.get('/api/coach/context', requireAuth, wrap(async (req, res) => {
+  const goals = await buildCoachContext(req.user.id)
+  res.json({ goals })
+}))
+
 app.post('/api/chat/conversation', requireAuth, async (req, res) => {
   const title = String(req.body.title || 'New conversation').trim().slice(0, 200)
   const now = new Date().toISOString()
@@ -974,11 +954,13 @@ app.get('/api/chat/conversation/:id', requireAuth, async (req, res) => {
   res.json({ conversation: publicConversation(conv), messages: messages.map(publicMessage) })
 })
 
-app.post('/api/chat/message', requireAuth, wrap(async (req, res) => {
+app.post('/api/chat/message', requireAuth, rateLimit('chat'), wrap(async (req, res) => {
   const convId = String(req.body.conversationId || '').trim()
-  const content = String(req.body.content || '').trim()
+  if (typeof req.body.content !== 'string') return res.status(400).json({ error: 'invalid_message', message: 'Message content must be text.' })
+  const content = req.body.content.trim()
   if (!convId) return res.status(400).json({ error: 'missing_conversation', message: 'conversationId is required.' })
   if (!content) return res.status(400).json({ error: 'empty_message', message: 'Message content is required.' })
+  if (content.length > 4000) return res.status(400).json({ error: 'message_too_long', message: 'Messages must be 4,000 characters or fewer.' })
 
   const conv = await queryOne(`SELECT * FROM chat_conversations WHERE id = $1 AND user_id = $2`, [convId, req.user.id])
   if (!conv) return res.status(404).json({ error: 'not_found', message: 'Conversation not found.' })
@@ -993,60 +975,71 @@ app.post('/api/chat/message', requireAuth, wrap(async (req, res) => {
   const userMessage = await queryOne(`SELECT * FROM chat_messages WHERE id = $1`, [userMsgId])
   await execute(`UPDATE chat_conversations SET updated_at = $1 WHERE id = $2`, [now, convId])
 
-  // Retrieve knowledge via the local Python retriever (grounding context).
-  const hits = await retrieveKnowledge(content)
+  // Load the user's active goals and next roadmap steps so the coach can give
+  // concrete next actions. A context failure must not block the chat reply.
+  let coachGoals = []
+  try {
+    coachGoals = await buildCoachContext(req.user.id)
+  } catch (err) {
+    console.warn('[chat] coach context unavailable; continuing without goals:', err.message)
+  }
+
+  // Retrieval adds optional grounding; the model remains usable when it is
+  // unavailable or has no relevant result.
+  let hits = []
+  try {
+    hits = await retrieveKnowledge(content)
+  } catch (err) {
+    console.warn('[chat] knowledge retrieval failed; continuing without context:', err.message)
+  }
   const retrieverActive = hits.length > 0
+  const recentHistory = await queryMany(
+    `SELECT role, content FROM chat_messages
+       WHERE conversation_id = $1 AND id <> $2
+       ORDER BY created_at DESC LIMIT 11`,
+    [convId, userMsgId]
+  )
+  const retrievalContext = hits
+    .slice(0, 3)
+    .map((hit) => [
+      `[${hit.category || hit.domain || 'Coaching'} / ${hit.title}]`,
+      hit.content,
+      hit.evidence_level ? `Evidence: ${hit.evidence_level}` : '',
+      hit.cautions ? `Caution: ${hit.cautions}` : '',
+      Array.isArray(hit.sources) && hit.sources.length ? `Sources: ${hit.sources.join(', ')}` : '',
+    ].filter(Boolean).join('\n'))
+    .join('\n\n')
+  const messages = buildOllamaMessages({
+    systemPrompt: COACH_SYSTEM,
+    userContext: formatCoachContext(coachGoals),
+    retrievalContext,
+    history: recentHistory.reverse(),
+    latestUserMessage: content,
+  })
 
-  let reply
-  let replyModel
-
+  let reply = null
+  let replyModel = null
   if (modelConfigured) {
-    // Real generative model. Build a message list from the system prompt, the
-    // retrieved KB context (when present), the recent conversation history, and
-    // the latest user message.
-    const recentHistory = await queryMany(`SELECT role, content FROM chat_messages WHERE conversation_id = $1 ORDER BY created_at ASC LIMIT 12`, [convId])
-
-    const messages = [{ role: 'system', content: COACH_SYSTEM }]
-    if (retrieverActive) {
-      const ctx = hits
-        .slice(0, 3)
-        .map((h) => `[${h.title}]\n${h.content}${h.evidence_level ? `\nEvidence: ${h.evidence_level}` : ''}`)
-        .join('\n\n')
-      messages.push({ role: 'system', content: `Knowledge context (focus-coaching guide):\n${ctx}` })
+    reply = await completeChat(messages)
+    if (reply) replyModel = OMNIROUTE_MODEL
+  }
+  if (!reply) {
+    try {
+      reply = await generateOllamaReply({
+        baseUrl: OLLAMA_BASE,
+        model: OLLAMA_MODEL,
+        messages,
+      })
+      replyModel = OLLAMA_MODEL
+    } catch (err) {
+      console.error('[ollama] generation failed (is Ollama running?):', err.message)
     }
-    for (const m of recentHistory) {
-      if (m.role === 'user' || m.role === 'assistant') messages.push({ role: m.role, content: m.content })
-    }
-    // Ensure the latest turn is present (the persisted history already includes it).
-    const modelReply = await completeChat(messages)
-    if (modelReply) {
-      reply = modelReply
-      replyModel = OMNIROUTE_MODEL
-    } else {
-      reply = 'I can’t reach the coach model right now. I’ve saved your message — try again in a moment.'
-      replyModel = 'model-unavailable'
-    }
-  } else if (!retrieverActive) {
-    reply = 'I’m sorry — the AI service isn’t available right now. I store your messages and you can check back in a moment, or ask me again when retrieval is back online.'
-    replyModel = 'local-retriever'
-  } else {
-    // Ground the answer in the best-matching knowledge entry. The KB is
-    // focus-coaching content (domains like learning, wellbeing, productivity),
-    // not a species catalog — so answer from the entry's real fields.
-    const best = hits[0]
-    const evidence = best.evidence_level ? `\nEvidence: ${best.evidence_level}.` : ''
-    const caution = best.cautions ? `\nCautions: ${best.cautions}` : ''
-    const related = hits.slice(1, 3)
-      .map((h) => h.title)
-      .filter(Boolean)
-    reply = [
-      `${best.title || 'Here’s what I found'}:`,
-      best.content || '',
-      evidence,
-      caution,
-      related.length > 0 ? `Related: ${related.join('; ')}.` : '',
-    ].filter(Boolean).join('\n')
-    replyModel = 'local-retriever'
+  }
+  if (!reply) {
+    // No model is reachable. Answer with the built-in coach (goal context
+    // first) instead of pasting raw knowledge-base entries into the chat.
+    reply = buildFallbackCoachReply({ message: content, history: recentHistory, goals: coachGoals })
+    replyModel = 'local-coach-fallback'
   }
 
   const aiMsgId = randomUUID()
@@ -1087,19 +1080,21 @@ function publicMessage(m) {
 // The 30mb parser is applied ONLY here (frames), never globally.
 app.post('/api/webcam/verify', requireAuth, rateLimit('webcam'), jsonBig, (req, res) => {
   let frame = null
-  const b64 = req.body.frame
+  const b64 = req.body?.frame
   if (typeof b64 === 'string' && b64.length > 0) {
     // Accept either pure base64 or a data:image URL; strip the header.
-    frame = b64.includes(',') ? b64.split(',')[1] : b64
+    const dataUrl = b64.match(/^data:image\/(?:jpeg|png|webp);base64,([\s\S]+)$/i)
+    frame = dataUrl ? dataUrl[1] : b64.includes(',') ? '' : b64
   }
 
   // Hardening: reject empty/oversized/clearly-invalid frames up front instead
   // of trusting arbitrary base64 silently.
-  const DECODED = frame ? ((frame.length * 3) / 4) | 0 : 0
+  const validBase64 = typeof frame === 'string' && frame.length % 4 === 0 && Buffer.from(frame, 'base64').toString('base64') === frame
+  const DECODED = validBase64 ? Buffer.from(frame, 'base64').byteLength : 0
   if (!frame || DECODED < 500) {
     return res.status(400).json({ error: 'invalid_frame', message: 'No usable frame provided.' })
   }
-  if (frame.length > 30 * 1024 * 1024) {
+  if (DECODED > 1_500_000) {
     writeIntegrityEvent(req.user.id, null, 'oversized_frame', { bytes: frame.length })
     return res.status(413).json({ error: 'payload_too_large', message: 'Frame too large.' })
   }
@@ -1162,8 +1157,10 @@ app.post('/api/sync/offline-session', requireAuth, rateLimit('general'), async (
   const idempotencyKey = String(req.body.idempotencyKey || '').trim()
   const payload = req.body.payload
   if (!idempotencyKey) return res.status(400).json({ error: 'missing_key', message: 'idempotencyKey is required.' })
+  if (idempotencyKey.length > 128) return res.status(400).json({ error: 'invalid_idempotency_key', message: 'idempotencyKey must be 128 characters or fewer.' })
+  const scopedKey = `${req.user.id}:${idempotencyKey}`
 
-  const existing = await queryOne(`SELECT * FROM offline_sync_logs WHERE idempotency_key = $1`, [idempotencyKey])
+  const existing = await queryOne(`SELECT * FROM offline_sync_logs WHERE idempotency_key = $1`, [scopedKey])
   if (existing) {
     // Idempotent: repeat of a previously-acked write returns the stored result.
     return res.json({
@@ -1176,7 +1173,7 @@ app.post('/api/sync/offline-session', requireAuth, rateLimit('general'), async (
   const logId = randomUUID()
   const now = new Date().toISOString()
   await execute(`INSERT INTO offline_sync_logs (id, user_id, idempotency_key, client_session_id, status, payload, response_payload, created_at) VALUES ($1, $2, $3, $4, 'accepted', $5, $6, $7)`,
-    [logId, req.user.id, idempotencyKey, String(req.body.clientSessionId || '' || null), JSON.stringify(payload || {}), JSON.stringify({ accepted: true }), now])
+    [logId, req.user.id, scopedKey, String(req.body.clientSessionId || '' || null), JSON.stringify(payload || {}), JSON.stringify({ accepted: true }), now])
 
   // Future: process the queued payload (e.g., replay a completed focus session).
   res.status(201).json({ status: 'accepted', id: logId, payload: { accepted: true } })
@@ -1290,6 +1287,7 @@ function safeJsonArr(text) {
 // ── Goals + Roadmaps domain routes ───────────────────────────────────────
 app.use('/api/goals', goalRoutes(requireAuth, rateLimit))
 app.use('/api/roadmaps', roadmapRoutes(requireAuth, rateLimit))
+app.use('/api/admin', adminRoutes(requireAuth, rateLimit))
 
 // ── 404 + error handler ───────────────────────────────────────────────────
 app.use((_req, res) => res.status(404).json({ error: 'not_found', message: 'Route not found.' }))
@@ -1321,14 +1319,38 @@ function computeFocusConfidence(frameBase64) {
 // not catch throws/rejections from async route handlers, and the default
 // `unhandledRejection` behavior in modern Node is to crash the process).
 process.on('unhandledRejection', (reason) => {
-  log('error', 'unhandled_rejection', { message: reason?.message || String(reason) })
+  log('error', 'unhandled_rejection', { code: reason?.code })
+  if (IS_PROD) void shutdown('unhandledRejection')
 })
 process.on('uncaughtException', (err) => {
-  log('error', 'uncaught_exception', { message: err?.message })
+  log('error', 'uncaught_exception', { code: err?.code })
+  void shutdown('uncaughtException')
 })
 
-app.listen(PORT, () => {
+const httpServer = app.listen(PORT, () => {
   console.log(`[server] Timberloop backend listening on http://localhost:${PORT}`)
   console.log(`[server] CORS allowed origins: ${CORS_ORIGINS.join(', ')}`)
   console.log(`[server] Health: GET http://localhost:${PORT}/api/health`)
 })
+
+let shutdownStarted = false
+async function shutdown(signal) {
+  if (shutdownStarted) return
+  shutdownStarted = true
+  log('info', 'server_shutdown_started', { signal })
+  const forceExit = setTimeout(() => process.exit(1), 10_000)
+  forceExit.unref()
+  httpServer.close(async (err) => {
+    if (err) log('error', 'server_shutdown_http_error', { code: err.code })
+    try {
+      await Promise.allSettled([closeDatabase(), closeRetriever()])
+      emailService?.close()
+    } finally {
+      clearTimeout(forceExit)
+      process.exit(err ? 1 : 0)
+    }
+  })
+}
+
+process.once('SIGTERM', () => void shutdown('SIGTERM'))
+process.once('SIGINT', () => void shutdown('SIGINT'))

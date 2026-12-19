@@ -1,47 +1,39 @@
-import { db as appSqlite, DB_PATH as SQLITE_PATH, clampInt, withTransaction as sqliteWithTransaction, getDbStats as sqliteStats } from './db.js'
+import { db as appSqlite, DB_PATH as SQLITE_PATH, clampInt, getDbStats as sqliteStats } from './db.js'
 import { Pool } from 'pg'
+import { toSqliteSql } from './services/sqlPlaceholders.js'
 
 const USE_POSTGRES = process.env.USE_POSTGRES === 'true'
 
 let pgPool = null
 if (USE_POSTGRES) {
-  try {
-    pgPool = new Pool({
-      host: process.env.DB_HOST || 'localhost',
-      port: Number(process.env.DB_PORT || 5432),
-      database: process.env.DB_NAME || 'focusforge',
-      user: process.env.DB_USER || 'postgres',
-      password: process.env.DB_PASS || '',
-      max: Number(process.env.DB_POOL_MAX || 20),
-      idleTimeoutMillis: Number(process.env.DB_POOL_IDLE_TIMEOUT || 30_000),
-      connectionTimeoutMillis: Number(process.env.DB_POOL_CONNECTION_TIMEOUT || 5_000),
-      statement_timeout: Number(process.env.DB_STATEMENT_TIMEOUT || 5_000),
-      application_name: 'focus-forge-server'
-    })
-    pgPool.on('error', (err) => {
-      console.error('[database-service] PostgreSQL pool error:', err.message)
-    })
-  } catch (err) {
-    console.warn('[database-service] Could not initialize PostgreSQL pool:', err.message)
-  }
+  pgPool = new Pool({
+    host: process.env.DB_HOST || 'localhost',
+    port: Number(process.env.DB_PORT || 5432),
+    database: process.env.DB_NAME || 'timberloop',
+    user: process.env.DB_USER || 'postgres',
+    password: process.env.DB_PASS || '',
+    max: Number(process.env.DB_POOL_MAX || 20),
+    idleTimeoutMillis: Number(process.env.DB_POOL_IDLE_TIMEOUT || 30_000),
+    connectionTimeoutMillis: Number(process.env.DB_POOL_CONNECTION_TIMEOUT || 5_000),
+    statement_timeout: Number(process.env.DB_STATEMENT_TIMEOUT || 5_000),
+    application_name: 'timberloop-server',
+  })
+  pgPool.on('error', (err) => {
+    console.error('[database-service] PostgreSQL pool error:', err.message)
+  })
 }
 
-export const IS_POSTGRES = USE_POSTGRES && Boolean(pgPool)
+export const IS_POSTGRES = USE_POSTGRES
 export const DB_TYPE = IS_POSTGRES ? 'PostgreSQL' : 'SQLite'
 export const DB_PATH = IS_POSTGRES
-  ? `${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'focusforge'}`
+  ? `${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'timberloop'}`
   : SQLITE_PATH
 
 export const db = appSqlite
 
-function toSqliteSql(sql) {
-  // Convert $1, $2, ... to ?
-  return sql.replace(/\$\d+/g, '?')
-}
-
 export async function query(text, params = []) {
   if (IS_POSTGRES) {
-    return await pgPool.query(text, params)
+    return params.length ? pgPool.query(text, params) : pgPool.query(text)
   }
   const cleanSql = toSqliteSql(text)
   const stmt = appSqlite.prepare(cleanSql)
@@ -56,7 +48,7 @@ export async function query(text, params = []) {
 
 export async function queryOne(text, params = []) {
   if (IS_POSTGRES) {
-    const result = await pgPool.query(text, params)
+    const result = params.length ? await pgPool.query(text, params) : await pgPool.query(text)
     return result.rows[0] ?? null
   }
   const cleanSql = toSqliteSql(text)
@@ -67,7 +59,7 @@ export async function queryOne(text, params = []) {
 
 export async function queryMany(text, params = []) {
   if (IS_POSTGRES) {
-    const result = await pgPool.query(text, params)
+    const result = params.length ? await pgPool.query(text, params) : await pgPool.query(text)
     return result.rows
   }
   const cleanSql = toSqliteSql(text)
@@ -78,7 +70,7 @@ export async function queryMany(text, params = []) {
 
 export async function execute(text, params = []) {
   if (IS_POSTGRES) {
-    const result = await pgPool.query(text, params)
+    const result = params.length ? await pgPool.query(text, params) : await pgPool.query(text)
     return { rowCount: result.rowCount, command: result.command }
   }
   const cleanSql = toSqliteSql(text)
@@ -102,7 +94,22 @@ export async function withTransaction(fn) {
       client.release()
     }
   } else {
-    return sqliteWithTransaction(fn)
+    // SQLite runs on one synchronous connection, but the callback is async
+    // (it awaits password hashing and other work). Await it before COMMIT —
+    // the previous synchronous helper committed before any awaited statement
+    // ran and never supplied the `client` the callback expects.
+    appSqlite.exec('BEGIN IMMEDIATE')
+    try {
+      const client = {
+        query: (text, params = []) => query(text, params),
+      }
+      const result = await fn(client)
+      appSqlite.exec('COMMIT')
+      return result
+    } catch (err) {
+      try { appSqlite.exec('ROLLBACK') } catch { /* already rolled back */ }
+      throw err
+    }
   }
 }
 

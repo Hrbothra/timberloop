@@ -1,0 +1,29 @@
+{
+  "timestamp": "2026-11-03T18:26:37.395Z",
+  "database": "timberloop_migration_audit_20261103",
+  "serverVersion": "18.6",
+  "sourceMigrationCount": 11,
+  "appliedMigrationCount": 11,
+  "appliedFiles": [
+    "001_users_accounts.sql",
+    "002_sessions_focus_sessions.sql",
+    "003_trees.sql",
+    "004_shop_purchases.sql",
+    "005_ranked_ratings.sql",
+    "006_chat.sql",
+    "007_auth_offline_monk.sql",
+    "008_audit_integrity.sql",
+    "009_knowledge_embeddings.sql",
+    "010_goals_roadmaps.sql",
+    "011_schema_migrations.sql"
+  ],
+  "verification": {
+    "tables": 22,
+    "columns": 169,
+    "constraints": 227,
+    "foreign_keys": 21,
+    "indexes": 60,
+    "recorded_versions": 0
+  },
+  "migrationTrackingNote": "The SQL migration files create schema_migrations but do not insert version rows; recorded_versions=0 is a source/runtime tracking discrepancy."
+}

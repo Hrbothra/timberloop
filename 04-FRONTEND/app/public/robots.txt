@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin/
+Allow: /
+
+# Sitemap
+Sitemap: https://localhost:5173/sitemap.xml

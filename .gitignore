@@ -35,3 +35,13 @@ test-results/
 qa-tmp/
 project-structure.txt
 project-git-status.txt
+
+# Python virtual environments
+.venv/
+**/.venv/
+
+# Local browser/test state and screenshots
+**/auth-state.json
+04-FRONTEND/audit/after/
+04-FRONTEND/audit/baseline/
+04-FRONTEND/audit/audit-shots/

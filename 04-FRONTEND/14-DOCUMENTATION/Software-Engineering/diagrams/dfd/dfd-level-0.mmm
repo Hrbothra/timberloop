@@ -1,0 +1,49 @@
+%% DFD Level 0 — Context Diagram for Timberloop
+%% External entities, processes, and data stores with actual system flows
+
+mermaid
+flowchart LR
+
+    %% External Entities
+    USER[User]:::user
+    BROWSER[Browser]:::browser
+    AI_SERVICE[AI Model Service]:::ai
+    DATABASE[Database]:::db
+    
+    %% Processes (Level 0)
+    AUTH[Authentication Process]:::process
+    SESSION[Session Management]:::process
+    FOREST[Forest & Tree Rendering]:::process
+    SHOP[Shop & Purchases]:::process
+    STATS[Statistics & Goals]:::process
+    AI_COACH[AI Coach Interaction]:::process
+    
+    %% Data Stores
+    SQLITE[(SQLite DB)]:::db
+    LOCALStorage[(localStorage)]:::ls
+    
+    %% Data Flows (Level 0)
+    USER -->|credentials, session data| AUTH
+    AUTH -->|session token| BROWSER
+    BROWSER -->|focus data, timer events| SESSION
+    SESSION -->|XP, status| SQLITE
+    SESSION -->|focus data| LOCALStorage
+    SESSION -->|XP, session data| STATS
+    STATS -->|stats data| SQLITE
+    BROWSER -->|coach query| AI_COACH
+    AI_COACH -->|KB answers, model requests| AI_SERVICE
+    AI_SERVICE -->|responses| AI_COACH
+    AI_COACH -->|conversation data| LOCALStorage
+    BROWSER -->|shop data| SHOP
+    SHOP -->|purchase data, inventory| SQLITE
+    SHOP -->|inventory data| LOCALStorage
+    BROWSER -->|statistics request| STATS
+    STATS -->|session data| SQLITE
+    
+    %% Styles
+    classDef user fill:#e3f2fd,stroke:#1976d2,stroke-width:2px;
+    classDef browser fill:#e8f5e9,stroke:#388e3c,stroke-width:2px;
+    classDef ai fill:#fff3e0,stroke:#ff6f00,stroke-width:2px;
+    classDef db fill:#ffe0b2,stroke:#ff6f00,stroke-width:2px;
+    classDef ls fill:#f0f0f0,gray,stroke:#616161,stroke-dasharray: 5 5;
+    classDef process fill:#bbdefb,blue,stroke-width:2px;

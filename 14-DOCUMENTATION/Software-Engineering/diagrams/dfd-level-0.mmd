@@ -1,0 +1,41 @@
+flowchart TB
+    subgraph External["External Entities"]
+        User[("User\nStudent/Worker")]
+        Browser[("Browser\nReact SPA")]
+        DB[("Database\nSQLite/PostgreSQL")]
+        AIProvider[("AI Model Provider\n(Optional)")]
+    end
+
+    subgraph System["Timberloop System"]
+        P1[("P1: Authentication")]
+        P2[("P2: Focus-Session Management")]
+        P3[("P3: Reward Processing")]
+        P4[("P4: Forest Persistence")]
+        P5[("P5: Shop Purchases")]
+        P6[("P6: AI Coach Interactions")]
+        P7[("P7: Statistics & Goals")]
+        P8[("P8: Security & Audit")]
+    end
+
+    User -->|Credentials / Actions| Browser
+    Browser -->|HTTP API Requests| P1
+    Browser -->|HTTP API Requests| P2
+    Browser -->|HTTP API Requests| P5
+    Browser -->|HTTP API Requests| P6
+    Browser -->|HTTP API Requests| P7
+
+    P1 -->|Create/Validate| DB
+    P2 -->|Persist Session| DB
+    P3 -->|Update Balances| DB
+    P4 -->|Store Tree| DB
+    P5 -->|Record Purchase| DB
+    P6 -->|Store Messages| DB
+    P6 -->|Generation Request| AIProvider
+    AIProvider -->|Coaching Response| P6
+    P7 -->|Aggregate Stats| DB
+    P8 -->|Log Events| DB
+
+    classDef external fill:#fff3e0,stroke:#e65100,stroke-width:2px;
+    classDef process fill:#e8f5e9,stroke:#2e7d32,stroke-width:2px;
+    class User,Browser,DB,AIProvider external;
+    class P1,P2,P3,P4,P5,P6,P7,P8 process;

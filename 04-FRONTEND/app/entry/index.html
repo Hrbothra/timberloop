@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Timberloop — Focus, Roadmaps & Forest</title>
+    <meta name="description" content="Timberloop turns focus sessions into a growing forest, with AI roadmaps, journey rewards and a focus timer." />
+    <meta name="theme-color" content="#2F6C41" />
+    <meta property="og:title" content="Timberloop — Find your focus. Grow a forest." />
+    <meta property="og:description" content="Focus timer, AI roadmaps, journey rewards and a forest that grows with your work." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/32x32.png" />
+    <link rel="icon" type="image/png" sizes="128x128" href="/icons/128x128.png" />
+    <link rel="apple-touch-icon" href="/icons/180x180.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <!--
+      Pre-paint theme restore. React applies the theme in an effect (after the
+      first paint), so without this the page flashed light before turning dark.
+      Reads the same key themeStore persists to (`ff-theme`); every failure path
+      falls back to the OS preference.
+    -->
+    <script>
+      (function () {
+        try {
+          var saved = JSON.parse(localStorage.getItem('ff-theme') || '{}');
+          var mode = (saved && saved.state && saved.state.themeMode) || 'system';
+          if (mode === 'system') {
+            mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          }
+          if (mode !== 'dark' && mode !== 'light') mode = 'light';
+          document.documentElement.classList.toggle('dark', mode === 'dark');
+          document.documentElement.style.colorScheme = mode;
+        } catch (e) {
+          /* private mode / disabled storage — light theme is a safe default */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/main.jsx"></script>
+  </body>
+</html>

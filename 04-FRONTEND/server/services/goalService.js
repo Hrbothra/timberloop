@@ -3,6 +3,24 @@ import { randomUUID } from 'node:crypto'
 
 const GOAL_STATUSES = new Set(['active', 'paused', 'completed', 'abandoned'])
 
+// Goals always carry roadmap step counts so the list and detail views can show
+// progress. Correlated subqueries work on both PostgreSQL and SQLite.
+const GOAL_SELECT = `
+  SELECT g.*,
+    (SELECT COUNT(*) FROM roadmap_nodes rn JOIN roadmaps r ON r.id = rn.roadmap_id WHERE r.goal_id = g.id) AS node_count,
+    (SELECT COUNT(*) FROM roadmap_nodes rn JOIN roadmaps r ON r.id = rn.roadmap_id WHERE r.goal_id = g.id AND rn.status = 'completed') AS completed_node_count
+  FROM goals g
+`
+
+function withProgress(row) {
+  if (!row) return null
+  return {
+    ...row,
+    node_count: Number(row.node_count || 0),
+    completed_node_count: Number(row.completed_node_count || 0),
+  }
+}
+
 function now() {
   return new Date().toISOString()
 }
@@ -54,7 +72,7 @@ export async function createGoal(userId, { title, description, category, target_
     ts,
   ])
 
-  return queryOne('SELECT * FROM goals WHERE id = $1', [id])
+  return getGoal(userId, id)
 }
 
 export async function listGoals(userId, { status, limit = 50, offset = 0 } = {}) {
@@ -65,7 +83,7 @@ export async function listGoals(userId, { status, limit = 50, offset = 0 } = {})
     throw Object.assign(new Error('invalid status'), { code: 'validation' })
   }
 
-  let sql = 'SELECT * FROM goals WHERE user_id = $1'
+  let sql = `${GOAL_SELECT} WHERE g.user_id = $1`
   const params = [userId]
   let parameterIndex = 2
   if (status) {
@@ -76,7 +94,7 @@ export async function listGoals(userId, { status, limit = 50, offset = 0 } = {})
   sql += ` ORDER BY created_at DESC LIMIT $${parameterIndex} OFFSET $${parameterIndex + 1}`
   params.push(lim, off)
 
-  const goals = await queryMany(sql, params)
+  const goals = (await queryMany(sql, params)).map(withProgress)
   const countSql = status
     ? 'SELECT COUNT(*) AS n FROM goals WHERE user_id = $1 AND status = $2'
     : 'SELECT COUNT(*) AS n FROM goals WHERE user_id = $1'
@@ -87,7 +105,7 @@ export async function listGoals(userId, { status, limit = 50, offset = 0 } = {})
 }
 
 export async function getGoal(userId, goalId) {
-  return await queryOne('SELECT * FROM goals WHERE id = $1 AND user_id = $2', [goalId, userId]) ?? null
+  return withProgress(await queryOne(`${GOAL_SELECT} WHERE g.id = $1 AND g.user_id = $2`, [goalId, userId]))
 }
 
 export async function updateGoal(userId, goalId, patch) {

@@ -1,50 +1,24 @@
-# ==========================================
-# FOCUS FORGE - BACKEND PRODUCTION DOCKERFILE
-# Multi-stage, non-root execution with dumb-init
-# ==========================================
+FROM node:22-bookworm-slim AS runtime
 
-# Stage 1: Build & Dependencies
-FROM node:20-alpine AS dependencies
-
+ENV NODE_ENV=production \
+    PORT=3001
 WORKDIR /app
 
-# Install build tools required for native add-ons (e.g. argon2)
-RUN apk add --no-cache python3 make g++
+COPY --chown=node:node 04-FRONTEND/server/package.json 04-FRONTEND/server/package-lock.json ./04-FRONTEND/server/
+RUN cd 04-FRONTEND/server && npm ci --omit=dev --ignore-scripts=false && npm cache clean --force
 
-# Copy package manifests
-COPY package.json package-lock.json ./
+COPY --chown=node:node 04-FRONTEND/server ./04-FRONTEND/server
+# index.js imports the species catalog from app/src/State/species.js.
+COPY --chown=node:node 04-FRONTEND/app/src/State ./04-FRONTEND/app/src/State
+# retriever.js reads the knowledge base from this path (Python is optional;
+# without it the built-in lexical retriever is used).
+COPY --chown=node:node 07-AI/Knowledge ./07-AI/Knowledge
+COPY --chown=node:node 07-AI/Retrieval ./07-AI/Retrieval
+RUN mkdir -p 04-FRONTEND/server/data && chown -R node:node 04-FRONTEND/server/data
 
-# Install production dependencies only
-RUN npm ci --omit=dev && npm cache clean --force
-
-# Stage 2: Production Runtime
-FROM node:20-alpine AS runner
-
-WORKDIR /app
-
-# Install dumb-init for proper signal handling (PID 1 forwarding)
-RUN apk add --no-cache dumb-init
-
-ENV NODE_ENV=production
-ENV PORT=3000
-
-# Copy node_modules from dependencies stage
-COPY --chown=node:node --from=dependencies /app/node_modules ./node_modules
-COPY --chown=node:node package.json ./
-
-# Copy backend application source code and database layer
-COPY --chown=node:node 05-BACKEND ./05-BACKEND
-COPY --chown=node:node 06-DATABASE ./06-DATABASE
-
-# Enforce least-privilege non-root execution
 USER node
+EXPOSE 3001
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3001/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
-# Expose internal backend application port
-EXPOSE 3000
-
-# Health check probing backend /api/health endpoint
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
-
-ENTRYPOINT ["dumb-init", "--"]
-CMD ["node", "05-BACKEND/API/server.js"]
+CMD ["node", "04-FRONTEND/server/index.js"]

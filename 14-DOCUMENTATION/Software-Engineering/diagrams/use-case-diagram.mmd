@@ -1,0 +1,75 @@
+flowchart TB
+    subgraph Actors["Actors"]
+        Student[("Student /\nKnowledge Worker")]
+        System[("System /\nBackend API")]
+        AIProvider[("AI Model Provider\n(Optional)")]
+    end
+
+    subgraph UC["Use Cases"]
+        subgraph Auth["Authentication"]
+            Register[("Register")]
+            Login[("Login")]
+            Logout[("Logout")]
+        end
+
+        subgraph Session["Focus Sessions"]
+            StartSession[("Start Session")]
+            PauseResume[("Pause / Resume")]
+            CompleteSession[("Complete Session")]
+            FailSession[("Fail Session")]
+        end
+
+        subgraph Forest["Forest & Shop"]
+            ViewForest[("View Forest")]
+            PlantTree[("Plant Tree")]
+            BrowseShop[("Browse Shop")]
+            Purchase[("Purchase Species")]
+        end
+
+        subgraph Stats["Statistics & Goals"]
+            ViewStats[("View Statistics")]
+            ManageGoals[("Manage Goals")]
+            ManageRoadmaps[("Manage Roadmaps")]
+            ViewRanked[("View Ranked")]
+        end
+
+        subgraph AI["AI Coach"]
+            InteractAI[("Interact with AI Coach")]
+            Retrieval[("AI Retrieval Fallback")]
+        end
+
+        subgraph Config["Configuration"]
+            ManageSettings[("Manage Settings")]
+            MonkMode[("Configure Monk Mode")]
+            OfflineSync[("Offline Session Sync")]
+        end
+    end
+
+    Student --> Register
+    Student --> Login
+    Student --> Logout
+    Student --> StartSession
+    Student --> PauseResume
+    Student --> CompleteSession
+    Student --> FailSession
+    Student --> ViewForest
+    Student --> BrowseShop
+    Student --> Purchase
+    Student --> ViewStats
+    Student --> ManageGoals
+    Student --> ManageRoadmaps
+    Student --> ViewRanked
+    Student --> InteractAI
+    Student --> ManageSettings
+    Student --> MonkMode
+
+    System --> PlantTree
+    System --> Retrieval
+    System --> OfflineSync
+
+    AIProvider -.-> InteractAI
+
+    classDef actor fill:#e1f5fe,stroke:#0277bd,stroke-width:2px;
+    classDef usecase fill:#e8f5e9,stroke:#2e7d32,stroke-width:1px;
+    class Student,System,AIProvider actor;
+    class Register,Login,Logout,StartSession,PauseResume,CompleteSession,FailSession,ViewForest,PlantTree,BrowseShop,Purchase,ViewStats,ManageGoals,ManageRoadmaps,ViewRanked,InteractAI,Retrieval,ManageSettings,MonkMode,OfflineSync usecase;

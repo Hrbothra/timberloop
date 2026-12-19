@@ -1,4 +1,4 @@
-import { db, withTransaction } from '../databaseService.js'
+import { queryOne, queryMany, execute, withTransaction } from '../databaseService.js'
 import { randomUUID } from 'node:crypto'
 
 const MAX_NODES_PER_ROADMAP = 500
@@ -15,13 +15,13 @@ function now() {
  * Load all dependency edges for a roadmap into an adjacency map.
  * Returns Map<nodeId, Set<dependsOnId>>.
  */
-export function loadEdges(roadmapId) {
-  const edges = db.prepare(`
+export async function loadEdges(roadmapId) {
+  const edges = await queryMany(`
     SELECT rd.node_id, rd.depends_on_node_id
     FROM roadmap_dependencies rd
     JOIN roadmap_nodes rn ON rn.id = rd.node_id
-    WHERE rn.roadmap_id = ?
-  `).all(roadmapId)
+    WHERE rn.roadmap_id = $1
+  `, [roadmapId])
 
   const map = new Map()
   for (const e of edges) {
@@ -48,9 +48,6 @@ export function buildReverseEdges(edges) {
 
 /**
  * Check if target is reachable from start following reverse edges.
- * If target depends on start (directly or transitively), then start -> ... -> target in reverse edges.
- * When adding edge (nodeId depends_on dependsOnNodeId), a cycle is formed if
- * dependsOnNodeId is already reachable from nodeId (i.e. dependsOnNodeId depends on nodeId).
  */
 export function isReachable(reverseEdges, start, target) {
   const visited = new Set()
@@ -85,84 +82,101 @@ export function getCyclePath(reverseEdges, start, target) {
   return [start, target]
 }
 
-function bumpRoadmapVersion(roadmapId) {
-  db.prepare('UPDATE roadmaps SET version = version + 1, updated_at = ? WHERE id = ?').run(now(), roadmapId)
+async function bumpRoadmapVersion(roadmapId, client) {
+  const queryFn = client
+    ? (sql, params) => client.query(sql, params)
+    : (sql, params) => execute(sql, params)
+  await queryFn('UPDATE roadmaps SET version = version + 1, updated_at = $1 WHERE id = $2', [now(), roadmapId])
 }
 
-function verifyRoadmapOwnership(userId, roadmapId) {
-  return db.prepare(
-    'SELECT r.id, r.goal_id FROM roadmaps r JOIN goals g ON g.id = r.goal_id WHERE r.id = ? AND g.user_id = ?'
-  ).get(roadmapId, userId) ?? null
+async function verifyRoadmapOwnership(userId, roadmapId) {
+  return await queryOne(
+    `SELECT r.id, r.goal_id FROM roadmaps r JOIN goals g ON g.id = r.goal_id WHERE r.id = $1 AND g.user_id = $2`,
+    [roadmapId, userId]
+  ) ?? null
 }
 
 function buildRoadmapBundle(roadmap) {
-  const nodes = db.prepare('SELECT * FROM roadmap_nodes WHERE roadmap_id = ? ORDER BY sort_order ASC, created_at ASC').all(roadmap.id)
-  const deps = db.prepare(
-    `SELECT rd.* FROM roadmap_dependencies rd
-     JOIN roadmap_nodes rn ON rn.id = rd.node_id
-     WHERE rn.roadmap_id = ?`
-  ).all(roadmap.id)
-
-  const total = nodes.length
-  const completed = nodes.filter(n => n.status === 'completed').length
+  // roadmap, nodes, dependencies are expected to be pre-loaded
+  const total = roadmap.nodes.length
+  const completed = roadmap.nodes.filter((n) => n.status === 'completed').length
   const progress_pct = total === 0 ? 0 : Math.round((completed / total) * 100)
 
   return {
     roadmap: { ...roadmap },
-    nodes,
-    dependencies: deps,
+    nodes: roadmap.nodes,
+    dependencies: roadmap.dependencies,
     progress: { total_nodes: total, completed_nodes: completed, progress_pct },
   }
 }
 
 // ── Roadmap CRUD ──────────────────────────────────────────────────────────
 
-export function createRoadmap(userId, goalId) {
-  const goal = db.prepare('SELECT id FROM goals WHERE id = ? AND user_id = ?').get(goalId, userId)
+export async function createRoadmap(userId, goalId) {
+  const goal = await queryOne('SELECT id FROM goals WHERE id = $1 AND user_id = $2', [goalId, userId])
   if (!goal) return null
 
-  const existing = db.prepare('SELECT id FROM roadmaps WHERE goal_id = ?').get(goalId)
+  const existing = await queryOne('SELECT id FROM roadmaps WHERE goal_id = $1', [goalId])
   if (existing) {
     throw Object.assign(new Error('A roadmap already exists for this goal'), { code: 'roadmap_exists' })
   }
 
   const id = randomUUID()
   const ts = now()
-  db.prepare('INSERT INTO roadmaps (id, goal_id, version, created_at, updated_at) VALUES (?, ?, 1, ?, ?)').run(id, goalId, ts, ts)
-  return db.prepare('SELECT * FROM roadmaps WHERE id = ?').get(id)
+  await execute('INSERT INTO roadmaps (id, goal_id, version, created_at, updated_at) VALUES ($1, $2, 1, $3, $4)', [id, goalId, ts, ts])
+  return await queryOne('SELECT * FROM roadmaps WHERE id = $1', [id])
 }
 
-export function getRoadmapByGoal(userId, goalId) {
-  const goal = db.prepare('SELECT id FROM goals WHERE id = ? AND user_id = ?').get(goalId, userId)
+export async function getRoadmapByGoal(userId, goalId) {
+  const goal = await queryOne('SELECT id FROM goals WHERE id = $1 AND user_id = $2', [goalId, userId])
   if (!goal) return null
 
-  const roadmap = db.prepare('SELECT * FROM roadmaps WHERE goal_id = ?').get(goalId)
+  const roadmap = await queryOne('SELECT * FROM roadmaps WHERE goal_id = $1', [goalId])
   if (!roadmap) return null
 
-  return buildRoadmapBundle(roadmap)
+  const nodes = await queryMany('SELECT * FROM roadmap_nodes WHERE roadmap_id = $1 ORDER BY sort_order ASC, created_at ASC', [roadmap.id])
+  const deps = await queryMany(
+    `SELECT rd.* FROM roadmap_dependencies rd
+     JOIN roadmap_nodes rn ON rn.id = rd.node_id
+     WHERE rn.roadmap_id = $1`,
+    [roadmap.id]
+  )
+
+  return buildRoadmapBundle({ ...roadmap, nodes, dependencies: deps })
 }
 
-export function getRoadmapById(userId, roadmapId) {
-  const roadmap = db.prepare(
-    'SELECT r.* FROM roadmaps r JOIN goals g ON g.id = r.goal_id WHERE r.id = ? AND g.user_id = ?'
-  ).get(roadmapId, userId)
+export async function getRoadmapById(userId, roadmapId) {
+  const roadmap = await queryOne(
+    `SELECT r.* FROM roadmaps r JOIN goals g ON g.id = r.goal_id WHERE r.id = $1 AND g.user_id = $2`,
+    [roadmapId, userId]
+  )
   if (!roadmap) return null
-  return buildRoadmapBundle(roadmap)
+
+  const nodes = await queryMany('SELECT * FROM roadmap_nodes WHERE roadmap_id = $1 ORDER BY sort_order ASC, created_at ASC', [roadmap.id])
+  const deps = await queryMany(
+    `SELECT rd.* FROM roadmap_dependencies rd
+     JOIN roadmap_nodes rn ON rn.id = rd.node_id
+     WHERE rn.roadmap_id = $1`,
+    [roadmap.id]
+  )
+
+  return buildRoadmapBundle({ ...roadmap, nodes, dependencies: deps })
 }
 
-export function deleteRoadmap(userId, roadmapId) {
-  const roadmap = db.prepare(
-    'SELECT r.id FROM roadmaps r JOIN goals g ON g.id = r.goal_id WHERE r.id = ? AND g.user_id = ?'
-  ).get(roadmapId, userId)
+export async function deleteRoadmap(userId, roadmapId) {
+  const roadmap = await queryOne(
+    `SELECT r.id FROM roadmaps r JOIN goals g ON g.id = r.goal_id WHERE r.id = $1 AND g.user_id = $2`,
+    [roadmapId, userId]
+  )
   if (!roadmap) return false
-  db.prepare('DELETE FROM roadmaps WHERE id = ?').run(roadmapId)
+  await execute('DELETE FROM roadmaps WHERE id = $1', [roadmapId])
   return true
 }
 
 // ── Node CRUD ─────────────────────────────────────────────────────────────
 
-export function createNode(userId, roadmapId, { title, description, parent_id, sort_order, estimated_effort_minutes }) {
-  const roadmap = verifyRoadmapOwnership(userId, roadmapId)
+export async function createNode(userId, roadmapId, { title, description, parent_id, sort_order, estimated_effort_minutes }) {
+  const roadmap = await verifyRoadmapOwnership(userId, roadmapId)
   if (!roadmap) return null
 
   const t = (title ?? '').trim()
@@ -177,13 +191,14 @@ export function createNode(userId, roadmapId, { title, description, parent_id, s
     }
   }
 
-  const count = db.prepare('SELECT COUNT(*) AS n FROM roadmap_nodes WHERE roadmap_id = ?').get(roadmapId).n
+  const countRow = await queryOne('SELECT COUNT(*) AS n FROM roadmap_nodes WHERE roadmap_id = $1', [roadmapId])
+  const count = countRow ? Number(countRow.n) : 0
   if (count >= MAX_NODES_PER_ROADMAP) {
     throw Object.assign(new Error(`Node limit reached (max ${MAX_NODES_PER_ROADMAP})`), { code: 'node_limit' })
   }
 
   if (parent_id) {
-    const parent = db.prepare('SELECT id FROM roadmap_nodes WHERE id = ? AND roadmap_id = ?').get(parent_id, roadmapId)
+    const parent = await queryOne('SELECT id FROM roadmap_nodes WHERE id = $1 AND roadmap_id = $2', [parent_id, roadmapId])
     if (!parent) {
       throw Object.assign(new Error('parent_id does not belong to this roadmap'), { code: 'invalid_parent' })
     }
@@ -192,29 +207,29 @@ export function createNode(userId, roadmapId, { title, description, parent_id, s
   let order = sort_order
   if (order === undefined || order === null) {
     const maxRow = parent_id
-      ? db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS m FROM roadmap_nodes WHERE roadmap_id = ? AND parent_id = ?').get(roadmapId, parent_id)
-      : db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS m FROM roadmap_nodes WHERE roadmap_id = ? AND parent_id IS NULL').get(roadmapId)
+      ? await queryOne('SELECT COALESCE(MAX(sort_order), 0) AS m FROM roadmap_nodes WHERE roadmap_id = $1 AND parent_id = $2', [roadmapId, parent_id])
+      : await queryOne('SELECT COALESCE(MAX(sort_order), 0) AS m FROM roadmap_nodes WHERE roadmap_id = $1 AND parent_id IS NULL', [roadmapId])
     order = (maxRow?.m ?? 0) + 1
   }
 
   const id = randomUUID()
   const ts = now()
-  db.prepare(`
+  await execute(`
     INSERT INTO roadmap_nodes (id, roadmap_id, parent_id, title, description, sort_order, estimated_effort_minutes, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(id, roadmapId, parent_id ?? null, t, description ?? null, order, estimated_effort_minutes ?? null, ts, ts)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  `, [id, roadmapId, parent_id ?? null, t, description ?? null, order, estimated_effort_minutes ?? null, ts, ts])
 
-  bumpRoadmapVersion(roadmapId)
-  return db.prepare('SELECT * FROM roadmap_nodes WHERE id = ?').get(id)
+  await bumpRoadmapVersion(roadmapId)
+  return await queryOne('SELECT * FROM roadmap_nodes WHERE id = $1', [id])
 }
 
-export function updateNode(userId, nodeId, patch) {
-  const node = db.prepare(`
+export async function updateNode(userId, nodeId, patch) {
+  const node = await queryOne(`
     SELECT rn.* FROM roadmap_nodes rn
     JOIN roadmaps r ON r.id = rn.roadmap_id
     JOIN goals g ON g.id = r.goal_id
-    WHERE rn.id = ? AND g.user_id = ?
-  `).get(nodeId, userId)
+    WHERE rn.id = $1 AND g.user_id = $2
+  `, [nodeId, userId])
   if (!node) return null
 
   if (patch.title !== undefined) {
@@ -236,16 +251,16 @@ export function updateNode(userId, nodeId, patch) {
       throw Object.assign(new Error('invalid status'), { code: 'validation' })
     }
     if (patch.status === 'completed') {
-      const blocking = db.prepare(`
+      const blocking = await queryMany(`
         SELECT rd.depends_on_node_id, rn2.status, rn2.title
         FROM roadmap_dependencies rd
         JOIN roadmap_nodes rn2 ON rn2.id = rd.depends_on_node_id
-        WHERE rd.node_id = ? AND rn2.status != 'completed'
-      `).all(nodeId)
+        WHERE rd.node_id = $1 AND rn2.status != 'completed'
+      `, [nodeId])
       if (blocking.length > 0) {
         throw Object.assign(
           new Error('Cannot complete node: unmet dependencies'),
-          { code: 'unmet_dependencies', blocking_ids: blocking.map(b => b.depends_on_node_id) }
+          { code: 'unmet_dependencies', blocking_ids: blocking.map((b) => b.depends_on_node_id) }
         )
       }
     }
@@ -258,85 +273,85 @@ export function updateNode(userId, nodeId, patch) {
 
   for (const k of allowed) {
     if (patch[k] !== undefined) {
-      sets.push(`${k} = ?`)
+      sets.push(`${k} = $${values.length + 1}`)
       values.push(patch[k] === null ? null : (k === 'title' ? String(patch[k]).trim() : patch[k]))
     }
   }
 
   if (patch.status === 'completed') {
-    sets.push('completed_at = ?')
+    sets.push(`completed_at = $${values.length + 1}`)
     values.push(ts)
   } else if (patch.status !== undefined && patch.status !== 'completed') {
-    sets.push('completed_at = ?')
+    sets.push(`completed_at = $${values.length + 1}`)
     values.push(null)
   }
 
   if (sets.length === 0) return node
 
-  sets.push('updated_at = ?')
+  sets.push(`updated_at = $${values.length + 1}`)
   values.push(ts)
   values.push(nodeId)
 
-  db.prepare(`UPDATE roadmap_nodes SET ${sets.join(', ')} WHERE id = ?`).run(...values)
-  bumpRoadmapVersion(node.roadmap_id)
+  await execute(`UPDATE roadmap_nodes SET ${sets.join(', ')} WHERE id = $${values.length}`, values)
+  await bumpRoadmapVersion(node.roadmap_id)
 
-  return db.prepare('SELECT * FROM roadmap_nodes WHERE id = ?').get(nodeId)
+  return await queryOne('SELECT * FROM roadmap_nodes WHERE id = $1', [nodeId])
 }
 
-export function deleteNode(userId, nodeId) {
-  const node = db.prepare(`
+export async function deleteNode(userId, nodeId) {
+  const node = await queryOne(`
     SELECT rn.* FROM roadmap_nodes rn
     JOIN roadmaps r ON r.id = rn.roadmap_id
     JOIN goals g ON g.id = r.goal_id
-    WHERE rn.id = ? AND g.user_id = ?
-  `).get(nodeId, userId)
+    WHERE rn.id = $1 AND g.user_id = $2
+  `, [nodeId, userId])
   if (!node) return false
 
   // Re-parent children to deleted node's parent (prevent orphan nodes)
-  db.prepare('UPDATE roadmap_nodes SET parent_id = ? WHERE parent_id = ?').run(node.parent_id ?? null, nodeId)
-  db.prepare('DELETE FROM roadmap_nodes WHERE id = ?').run(nodeId)
-  bumpRoadmapVersion(node.roadmap_id)
+  await execute('UPDATE roadmap_nodes SET parent_id = $1 WHERE parent_id = $2', [node.parent_id ?? null, nodeId])
+  await execute('DELETE FROM roadmap_nodes WHERE id = $1', [nodeId])
+  await bumpRoadmapVersion(node.roadmap_id)
   return true
 }
 
-export function reorderNodes(userId, roadmapId, siblingIds) {
-  const roadmap = verifyRoadmapOwnership(userId, roadmapId)
+export async function reorderNodes(userId, roadmapId, siblingIds) {
+  const roadmap = await verifyRoadmapOwnership(userId, roadmapId)
   if (!roadmap) return null
 
   if (!Array.isArray(siblingIds) || siblingIds.length === 0) {
     throw Object.assign(new Error('sibling_ids must be a non-empty array'), { code: 'validation' })
   }
 
-  return withTransaction(() => {
+  return await withTransaction(async (client) => {
     for (let i = 0; i < siblingIds.length; i++) {
       const id = siblingIds[i]
-      const owned = db.prepare('SELECT id FROM roadmap_nodes WHERE id = ? AND roadmap_id = ?').get(id, roadmapId)
-      if (!owned) {
+      const owned = await client.query('SELECT id FROM roadmap_nodes WHERE id = $1 AND roadmap_id = $2', [id, roadmapId])
+      if (!owned.rows[0]) {
         throw Object.assign(new Error(`Node ${id} does not belong to this roadmap`), { code: 'invalid_node' })
       }
-      db.prepare('UPDATE roadmap_nodes SET sort_order = ?, updated_at = ? WHERE id = ?').run(i + 1, now(), id)
+      await client.query('UPDATE roadmap_nodes SET sort_order = $1, updated_at = $2 WHERE id = $3', [i + 1, now(), id])
     }
-    bumpRoadmapVersion(roadmapId)
-    return db.prepare('SELECT * FROM roadmap_nodes WHERE roadmap_id = ? ORDER BY sort_order ASC').all(roadmapId)
+    await bumpRoadmapVersion(roadmapId, client)
+    return await client.query('SELECT * FROM roadmap_nodes WHERE roadmap_id = $1 ORDER BY sort_order ASC', [roadmapId])
   })
 }
 
 // ── Dependencies ──────────────────────────────────────────────────────────
 
-export function addDependency(userId, nodeId, dependsOnNodeId) {
-  const node = db.prepare(`
+export async function addDependency(userId, nodeId, dependsOnNodeId) {
+  const node = await queryOne(`
     SELECT rn.id, rn.roadmap_id FROM roadmap_nodes rn
     JOIN roadmaps r ON r.id = rn.roadmap_id
     JOIN goals g ON g.id = r.goal_id
-    WHERE rn.id = ? AND g.user_id = ?
-  `).get(nodeId, userId)
+    WHERE rn.id = $1 AND g.user_id = $2
+  `, [nodeId, userId])
   if (!node) return null
 
   if (nodeId === dependsOnNodeId) {
     throw Object.assign(new Error('A node cannot depend on itself'), { code: 'self_dependency' })
   }
 
-  const prereq = db.prepare('SELECT id, roadmap_id FROM roadmap_nodes WHERE id = ?').get(dependsOnNodeId)
+  const prereq = await queryOne('SELECT id, roadmap_id FROM roadmap_nodes WHERE id = $1', [dependsOnNodeId])
   if (!prereq) {
     throw Object.assign(new Error('Prerequisite node not found'), { code: 'node_not_found' })
   }
@@ -344,19 +359,19 @@ export function addDependency(userId, nodeId, dependsOnNodeId) {
     throw Object.assign(new Error('Cannot create cross-roadmap dependency'), { code: 'cross_roadmap_dependency' })
   }
 
-  const exists = db.prepare('SELECT id FROM roadmap_dependencies WHERE node_id = ? AND depends_on_node_id = ?').get(nodeId, dependsOnNodeId)
+  const exists = await queryOne('SELECT id FROM roadmap_dependencies WHERE node_id = $1 AND depends_on_node_id = $2', [nodeId, dependsOnNodeId])
   if (exists) {
     throw Object.assign(new Error('Dependency already exists'), { code: 'duplicate_dependency' })
   }
 
-  const edgeCount = db.prepare('SELECT COUNT(*) AS n FROM roadmap_dependencies WHERE node_id = ?').get(nodeId).n
+  const edgeCountRow = await queryOne('SELECT COUNT(*) AS n FROM roadmap_dependencies WHERE node_id = $1', [nodeId])
+  const edgeCount = edgeCountRow ? Number(edgeCountRow.n) : 0
   if (edgeCount >= MAX_EDGES_PER_NODE) {
     throw Object.assign(new Error(`Edge limit reached (max ${MAX_EDGES_PER_NODE} per node)`), { code: 'edge_limit' })
   }
 
   // Cycle check: If node depends on prereq, a cycle occurs if prereq already depends on node (transitively).
-  // In reverseEdges (prereq -> node), we check if node can reach dependsOnNodeId.
-  const forwardEdges = loadEdges(node.roadmap_id)
+  const forwardEdges = await loadEdges(node.roadmap_id)
   const reverseEdges = buildReverseEdges(forwardEdges)
   if (isReachable(reverseEdges, nodeId, dependsOnNodeId)) {
     const cyclePath = getCyclePath(reverseEdges, nodeId, dependsOnNodeId)
@@ -368,24 +383,26 @@ export function addDependency(userId, nodeId, dependsOnNodeId) {
 
   const id = randomUUID()
   const ts = now()
-  db.prepare('INSERT INTO roadmap_dependencies (id, node_id, depends_on_node_id, created_at) VALUES (?, ?, ?, ?)').run(id, nodeId, dependsOnNodeId, ts)
-  bumpRoadmapVersion(node.roadmap_id)
+  await execute('INSERT INTO roadmap_dependencies (id, node_id, depends_on_node_id, created_at) VALUES ($1, $2, $3, $4)', [id, nodeId, dependsOnNodeId, ts])
+  await bumpRoadmapVersion(node.roadmap_id)
 
-  return db.prepare('SELECT * FROM roadmap_dependencies WHERE id = ?').get(id)
+  return await queryOne('SELECT * FROM roadmap_dependencies WHERE id = $1', [id])
 }
 
-export function removeDependency(userId, dependencyId) {
-  const dep = db.prepare(`
+export async function removeDependency(userId, dependencyId) {
+  const dep = await queryOne(`
     SELECT rd.* FROM roadmap_dependencies rd
     JOIN roadmap_nodes rn ON rn.id = rd.node_id
     JOIN roadmaps r ON r.id = rn.roadmap_id
     JOIN goals g ON g.id = r.goal_id
-    WHERE rd.id = ? AND g.user_id = ?
-  `).get(dependencyId, userId)
+    WHERE rd.id = $1 AND g.user_id = $2
+  `, [dependencyId, userId])
   if (!dep) return false
 
-  const roadmapId = db.prepare('SELECT roadmap_id FROM roadmap_nodes WHERE id = ?').get(dep.node_id).roadmap_id
-  db.prepare('DELETE FROM roadmap_dependencies WHERE id = ?').run(dependencyId)
-  bumpRoadmapVersion(roadmapId)
+  const roadmapIdRow = await queryOne('SELECT roadmap_id FROM roadmap_nodes WHERE id = $1', [dep.node_id])
+  const roadmapId = roadmapIdRow?.roadmap_id
+
+  await execute('DELETE FROM roadmap_dependencies WHERE id = $1', [dependencyId])
+  await bumpRoadmapVersion(roadmapId)
   return true
 }

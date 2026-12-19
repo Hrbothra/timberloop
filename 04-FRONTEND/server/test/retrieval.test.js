@@ -65,7 +65,7 @@ async function pgAvailable() {
   const url =
     process.env.RETRIEVAL_PG_URL ||
     (process.env.DB_HOST
-      ? `postgres://${encodeURIComponent(process.env.DB_USER || 'postgres')}:${encodeURIComponent(process.env.DB_PASSWORD || '')}@${process.env.DB_HOST}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'timberloop'}`
+      ? `postgres://${encodeURIComponent(process.env.DB_USER || 'postgres')}:${encodeURIComponent(process.env.DB_PASS || process.env.DB_PASSWORD || '')}@${process.env.DB_HOST}:${process.env.DB_PORT || 5432}/${process.env.DB_NAME || 'timberloop'}`
       : null)
   if (!url) return false
   const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 2000 })

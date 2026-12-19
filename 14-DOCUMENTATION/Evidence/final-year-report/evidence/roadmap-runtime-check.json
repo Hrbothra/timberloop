@@ -1,0 +1,20 @@
+{
+  "capturedAt": "2026-11-03T18:38:11.907Z",
+  "registration": {
+    "status": 201,
+    "accountId": "36609be082cb499283e19fa0e5379632e128062e0fa442b4a9566481ba6beab7"
+  },
+  "goalCreation": {
+    "status": 201,
+    "goalId": "b86b7d5c-cc7e-491c-9ebe-dff5bc49759a"
+  },
+  "roadmapCreation": {
+    "status": 404,
+    "body": {
+      "error": "not_found",
+      "message": "Goal not found"
+    }
+  },
+  "status": "FAIL",
+  "diagnosis": "Roadmap service uses the SQLite db.js handle; this PostgreSQL-created goal is not visible to that service."
+}

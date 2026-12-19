@@ -1,27 +1,28 @@
 import { Pool } from 'pg'
 
-const pool = new Pool({
+const dbName = process.env.TEST_DB_NAME || 'timberloop_test'
+const connection = {
   host: process.env.DB_HOST || 'localhost',
   port: Number(process.env.DB_PORT || 5432),
-  database: process.env.DB_NAME || 'focusforge_test',
   user: process.env.DB_USER || 'postgres',
   password: process.env.DB_PASS || '',
-})
+}
 
 export default async function globalSetup() {
-  let client
+  let admin
+  let pool
   try {
-    client = await pool.connect()
-
-    // Create test database if it doesn't exist
-    try {
-      await client.query(`CREATE DATABASE ${process.env.DB_NAME || 'focusforge_test'}`)
-    } catch {
-      /* database may already exist — ignore */
+    // Create the test database from the maintenance DB when it is missing.
+    // A client cannot create the database it is connected to.
+    admin = new Pool({ ...connection, database: 'postgres' })
+    const exists = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [dbName])
+    if (exists.rowCount === 0) {
+      await admin.query(`CREATE DATABASE "${dbName.replace(/"/g, '""')}"`)
     }
+    await admin.end()
+    admin = null
 
-    client.release()
-    client = await pool.connect()
+    pool = new Pool({ ...connection, database: dbName })
 
     // Run migrations
     const { readdirSync, readFileSync } = await import('node:fs')
@@ -31,30 +32,27 @@ export default async function globalSetup() {
 
     for (const file of files) {
       const sql = readFileSync(join(migrationsDir, file), 'utf8')
-      await client.query(sql)
+      await pool.query(sql)
     }
 
     // Create schema_migrations tracking table
-    await client.query(`
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         version INTEGER PRIMARY KEY,
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `)
 
-    console.log(`[global-setup] Test database ready with ${files.length} migrations`)
+    console.log(`[global-setup] Test database "${dbName}" ready with ${files.length} migrations`)
   } catch (err) {
     console.error('[global-setup] PostgreSQL unavailable:', err.message)
     console.error('[global-setup] Tests requiring PostgreSQL will be skipped')
   } finally {
-    if (client) client.release()
-    await pool.end()
+    if (admin) await admin.end().catch(() => {})
+    if (pool) await pool.end().catch(() => {})
   }
 
   return async () => {
-    // Teardown: close all connections (best-effort, may already be closed)
-    try {
-      await pool.end()
-    } catch { /* pool may already be closed */ }
+    // Teardown: connections are already closed above (best-effort).
   }
 }

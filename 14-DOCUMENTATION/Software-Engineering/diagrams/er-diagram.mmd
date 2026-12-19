@@ -1,0 +1,250 @@
+erDiagram
+    USERS ||--|| ACCOUNTS : owns
+    USERS ||--o{ SESSIONS : authenticates
+    USERS ||--o{ FOCUS_SESSIONS : runs
+    FOCUS_SESSIONS ||--o{ TREES : plants
+    USERS ||--o{ TREES : owns
+    USERS ||--o{ SHOP_PURCHASES : makes
+    USERS ||--o{ RANKED_MATCHES : plays
+    USERS ||--o{ RATINGS : has
+    USERS ||--o{ CHAT_CONVERSATIONS : starts
+    CHAT_CONVERSATIONS ||--o{ CHAT_MESSAGES : contains
+    USERS ||--o{ CHAT_MESSAGES : authors
+    USERS ||--o{ AUTH_ATTEMPTS : records
+    USERS ||--o{ OFFLINE_SYNC_LOGS : queues
+    USERS ||--o{ MONK_MODE_CONFIGS : configures
+    USERS ||--o{ AUDIT_EVENTS : triggers
+    USERS ||--o{ INTEGRITY_EVENTS : logs
+    USERS ||--o{ GOALS : defines
+    GOALS ||--|| ROADMAPS : has
+    ROADMAPS ||--o{ ROADMAP_NODES : contains
+    ROADMAP_NODES ||--o{ ROADMAP_NODES : nests
+    ROADMAP_NODES ||--o{ ROADMAP_DEPENDENCIES : depends_on
+    ROADMAP_NODES ||--o{ ROADMAP_DEPENDENCIES : required_by
+    ROADMAPS ||--o{ MILESTONES : tracks
+
+    USERS {
+        string id PK
+        string email UK
+        string password_hash
+        string username
+        datetime created_at
+        datetime updated_at
+    }
+
+    ACCOUNTS {
+        string id PK
+        string user_id FK
+        string email
+        string username
+        int xp
+        int cosmetic_currency
+        int wither
+        int daily_xp
+        datetime created_at
+        datetime updated_at
+    }
+
+    SESSIONS {
+        string id PK
+        string user_id FK
+        string token_hash
+        datetime created_at
+        datetime expires_at
+        datetime revoked_at
+    }
+
+    FOCUS_SESSIONS {
+        string id PK
+        string user_id FK
+        string mode
+        string status
+        string outcome
+        string failure_reason
+        datetime started_at
+        datetime ended_at
+        int active_focus_seconds
+        int requested_focus_seconds
+        bool reward_eligible
+        int xp_awarded
+        int cosmetic_awarded
+        datetime created_at
+        datetime updated_at
+    }
+
+    TREES {
+        string id PK
+        string session_id FK
+        string user_id FK
+        string species_id
+        string stage
+        float position_x
+        float position_y
+        float position_z
+        float rotation_y
+        float scale
+        int seed
+        bool alive
+        int focus_minutes
+        datetime planted_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    SHOP_PURCHASES {
+        string id PK
+        string user_id FK
+        string item_id
+        string item_name
+        int cost
+        string currency
+        string idempotency_key UK
+        datetime created_at
+    }
+
+    RANKED_MATCHES {
+        string id PK
+        string user_id FK
+        string opponent_id
+        string outcome
+        int xp_delta
+        datetime created_at
+    }
+
+    RATINGS {
+        string user_id PK FK
+        int rating
+        int wins
+        int losses
+        int draws
+        datetime updated_at
+    }
+
+    CHAT_CONVERSATIONS {
+        string id PK
+        string user_id FK
+        string title
+        datetime created_at
+        datetime updated_at
+    }
+
+    CHAT_MESSAGES {
+        string id PK
+        string conversation_id FK
+        string user_id FK
+        string role
+        string content
+        string model
+        datetime created_at
+    }
+
+    AUTH_ATTEMPTS {
+        string id PK
+        string email
+        string ip
+        int success
+        datetime created_at
+    }
+
+    OFFLINE_SYNC_LOGS {
+        string id PK
+        string user_id FK
+        string idempotency_key UK
+        string client_session_id
+        string status
+        string payload
+        string response_payload
+        datetime created_at
+    }
+
+    MONK_MODE_CONFIGS {
+        string user_id PK FK
+        bool enabled
+        string[] blocked_domains
+        string focus_session_id
+        datetime created_at
+        datetime updated_at
+    }
+
+    AUDIT_EVENTS {
+        string id PK
+        string user_id FK
+        string event_type
+        string ip
+        string meta
+        datetime created_at
+    }
+
+    INTEGRITY_EVENTS {
+        string id PK
+        string user_id FK
+        string session_id FK
+        string event_type
+        string detail
+        datetime created_at
+    }
+
+    KNOWLEDGE_EMBEDDINGS {
+        string id PK
+        string content
+        string embedding
+        string metadata
+        datetime created_at
+    }
+
+    GOALS {
+        string id PK
+        string user_id FK
+        string title
+        string description
+        string category
+        string target_date
+        int priority
+        string status
+        datetime created_at
+        datetime updated_at
+    }
+
+    ROADMAPS {
+        string id PK
+        string goal_id FK
+        int version
+        datetime created_at
+        datetime updated_at
+    }
+
+    ROADMAP_NODES {
+        string id PK
+        string roadmap_id FK
+        string parent_id FK
+        string title
+        string description
+        int sort_order
+        string status
+        int estimated_effort_minutes
+        datetime completed_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    ROADMAP_DEPENDENCIES {
+        string id PK
+        string node_id FK
+        string depends_on_node_id FK
+        datetime created_at
+    }
+
+    MILESTONES {
+        string id PK
+        string roadmap_id FK
+        string title
+        string node_id FK
+        int sort_order
+        datetime completed_at
+        datetime created_at
+    }
+
+    SCHEMA_MIGRATIONS {
+        int version PK
+        datetime applied_at
+    }
