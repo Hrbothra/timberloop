@@ -29,6 +29,9 @@ const SERVER_ENV = {
   ...process.env,
   NODE_ENV: 'test',
   PORT: String(PORT),
+  // Always run these checks on the throwaway SQLite database, even when
+  // server/.env has USE_POSTGRES=true for local PostgreSQL development.
+  USE_POSTGRES: 'false',
   FF_DB_PATH: DB_PATH,
   FF_EXPOSE_BEARER: 'off',
   FF_CSRF: 'on',
