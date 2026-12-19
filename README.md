@@ -63,3 +63,7 @@ The launcher starts Ollama for you when it is installed. The Docker stack tries 
 ## Production Docker
 
 The production stack (Nginx + Node API + PostgreSQL) is `12-DEVOPS/Docker/docker-compose.prod.yml`. It needs a root `.env` file with the settings listed in [14-DOCUMENTATION/Deployment/production-runbook.md](14-DOCUMENTATION/Deployment/production-runbook.md).
+
+## Codebase rules
+
+Before changing code, read [15-RULE-BOOK/Architecture-Rules/architecture-rules.md](15-RULE-BOOK/Architecture-Rules/architecture-rules.md). The folder layout is frozen. Keep changes small and scoped, use the existing `routes/`, `services/`, `State/api.js` and store patterns, and do not mix refactors with fixes.

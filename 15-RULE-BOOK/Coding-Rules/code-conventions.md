@@ -1,4 +1,4 @@
-# Code Conventions — Focus Forge
+# Code Conventions — Timberloop
 
 > **Standing reference.** Every contributor — human or AI — must follow these rules without exception.
 > Source of truth: Section 4 of the project specification prompt.
@@ -84,28 +84,28 @@ All source code **must** respect the mandatory project folder structure (Section
 
 | Code type | Folder |
 |---|---|
-| React page components | `04-FRONTEND/Pages/` |
-| Reusable UI components | `04-FRONTEND/Components/` |
-| Zustand stores | `04-FRONTEND/State/` |
-| Custom React hooks | `04-FRONTEND/Hooks/` |
-| Utility / helper functions | `04-FRONTEND/Utils/` |
-| Global CSS | `04-FRONTEND/CSS/` |
-| Backend API routes | `05-BACKEND/API/` |
-| Business logic | `05-BACKEND/Business-Logic/` |
-| Database models | `06-DATABASE/Models/` |
-| Chatbot prompts | `07-AI/Prompts/` |
+| React entry files | `04-FRONTEND/app/entry/` |
+| React page components | `04-FRONTEND/app/src/Pages/` |
+| Reusable UI components | `04-FRONTEND/app/src/Components/<domain>/` |
+| Zustand stores + API client | `04-FRONTEND/app/src/State/` |
+| Custom React hooks | `04-FRONTEND/app/src/Hooks/` |
+| Utility / helper functions | `04-FRONTEND/app/src/Utils/` |
+| Global CSS | `04-FRONTEND/app/src/CSS/` |
+| Backend API routes | `04-FRONTEND/server/routes/` |
+| Business logic / services | `04-FRONTEND/server/services/` |
+| SQLite schema + migrations | `04-FRONTEND/server/migrate.js`, `04-FRONTEND/server/migrations/postgres/` |
+| Coaching prompts | `04-FRONTEND/server/services/coachPrompt.js` |
+| Knowledge base + retriever | `07-AI/Knowledge/`, `07-AI/Retrieval/` |
+| Launchers | `Start-Timberloop.cmd`, `Start-Timberloop-Docker.cmd`, `04-FRONTEND/app/scripts/launch.mjs` |
+| Docker stacks | `12-DEVOPS/Docker/`, `13-DEVOPS/Docker/`, `04-FRONTEND/deploy/` |
 
-Do **not** create files outside these folders without updating this rule book and the architecture overview.
+Do **not** create files outside these folders without updating this rule book and the architecture overview. The folder layout is frozen: see `15-RULE-BOOK/Architecture-Rules/architecture-rules.md` §4.
 
 ---
 
 ## 5. Brand-Name Tokens
 
-The working name "Focus Forge" is a placeholder. **Every** user-facing string, meta tag, document title, or config value that embeds the brand name must be:
-1. Placed in a central config / constants file, or
-2. Marked with the comment `// FOCUS-FORGE-BRAND` inline.
-
-This makes a global rename a single-pass find-replace, not a scattered hunt.
+The product name is **Timberloop**. Keep user-facing brand strings in one central place where practical (manifest, page title, launcher text) so a rename stays a small change. New code must not use the old "Focus Forge" name.
 
 ---
 
