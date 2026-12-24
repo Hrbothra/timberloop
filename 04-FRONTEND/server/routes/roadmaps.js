@@ -113,13 +113,14 @@ export function roadmapRoutes(requireAuth, rateLimit) {
   router.post('/nodes/:id/dependencies', requireAuth, rateLimit('general'), async (req, res) => {
     try {
       const { depends_on_node_id } = req.body
-      if (!depends_on_node_id || typeof depends_on_node_id !== 'string') {
+      if (!depends_on_node_id || typeof depends_on_node_id !== 'string' || depends_on_node_id.length > 64) {
         return res.status(400).json({ error: 'validation', message: 'depends_on_node_id is required' })
       }
       const dep = await addDependency(req.user.id, req.params.id, depends_on_node_id)
       if (!dep) return res.status(404).json({ error: 'not_found', message: 'Node not found' })
       return res.status(201).json({ dependency: dep })
     } catch (err) {
+      if (err.code === 'validation') return res.status(400).json({ error: 'validation', message: err.message })
       if (err.code === 'self_dependency') return res.status(400).json({ error: 'self_dependency', message: err.message })
       if (err.code === 'circular_dependency') {
         return res.status(400).json({

@@ -7,7 +7,7 @@
  * It pulses with a soft glow when the timer is running so it draws attention
  * without being distracting. Clicking it navigates to the full session page.
  */
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useSessionStore, SESSION_STATUS } from '../State/sessionStore.js'
 import { useShopStore } from '../State/shopStore.js'
 import { formatClock } from '../Utils/time.js'
@@ -22,8 +22,12 @@ export default function FloatingMiniTimer() {
   const sessionSpecies = useSessionStore((s) => s.sessionSpecies)
   const ownedSpecies = useShopStore((s) => s.ownedSpecies)
 
-  // Hide when no session is active
-  if (status === SESSION_STATUS.IDLE) return null
+  const location = useLocation()
+
+  // Show only while a session is running or paused. The session page has its
+  // own timer, and the dashboard shows an inline resume banner instead.
+  const activeStatus = status === SESSION_STATUS.RUNNING || status === SESSION_STATUS.PAUSED
+  if (!activeStatus || location.pathname.startsWith('/session') || location.pathname === '/dashboard') return null
 
   const progress = durationMinutes > 0 ? 1 - secondsRemaining / (durationMinutes * 60) : 0
   const active = status === SESSION_STATUS.RUNNING

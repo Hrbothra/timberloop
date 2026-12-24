@@ -15,7 +15,7 @@ function calcProgress(nodes) {
   }
 }
 
-export const useRoadmapStore = create((set) => ({
+export const useRoadmapStore = create((set, get) => ({
   roadmap: null,
   nodes: [],
   dependencies: [],
@@ -23,6 +23,17 @@ export const useRoadmapStore = create((set) => ({
   selectedNodeId: null,
   loading: false,
   error: null,
+  /** Background roadmap generation jobs keyed by goalId so closing the modal never cancels them. */
+  generatingGoals: {},
+  lastGeneratedGoal: null,
+
+  isGenerating(goalId) {
+    return Boolean(get().generatingGoals[goalId])
+  },
+
+  clearLastGenerated() {
+    set({ lastGeneratedGoal: null })
+  },
 
   async fetchRoadmap(goalId) {
     set({ loading: true, error: null })
@@ -65,23 +76,62 @@ export const useRoadmapStore = create((set) => ({
     return { ok: false, message: res.message || 'Failed to create roadmap' }
   },
 
-  async generateRoadmap(goalId, payload = {}) {
-    set({ loading: true, error: null })
-    const res = await api.generateRoadmap(goalId, payload)
-    if (res.ok && res.data) {
-      const { roadmap, nodes, dependencies, progress, source } = res.data
-      set({
-        roadmap: roadmap || null,
-        nodes: nodes ?? [],
-        dependencies: dependencies ?? [],
-        progress: progress ?? calcProgress(nodes ?? []),
-        loading: false,
-        error: null,
-      })
-      return { ok: true, source, nodes: nodes?.length ?? 0 }
+  async generateRoadmap(goalId, payload = {}, goalTitle = 'Goal') {
+    if (get().generatingGoals[goalId]) {
+      return { ok: false, message: 'Already generating this roadmap.' }
     }
-    set({ loading: false, error: res.message || 'Failed to generate roadmap' })
-    return { ok: false, message: res.message || 'Failed to generate roadmap' }
+    set((s) => ({
+      loading: true,
+      error: null,
+      generatingGoals: {
+        ...s.generatingGoals,
+        [goalId]: { title: goalTitle, startedAt: Date.now() },
+      },
+    }))
+    try {
+      const res = await api.generateRoadmap(goalId, payload)
+      if (res.ok && res.data) {
+        const { roadmap, nodes, dependencies, progress, source } = res.data
+        set((s) => {
+          const nextJobs = { ...s.generatingGoals }
+          delete nextJobs[goalId]
+          return {
+            roadmap: roadmap || null,
+            nodes: nodes ?? [],
+            dependencies: dependencies ?? [],
+            progress: progress ?? calcProgress(nodes ?? []),
+            loading: false,
+            error: null,
+            generatingGoals: nextJobs,
+            lastGeneratedGoal: {
+              goalId,
+              title: goalTitle,
+              source,
+              nodes: nodes?.length ?? 0,
+              completedAt: Date.now(),
+            },
+          }
+        })
+        return { ok: true, source, nodes: nodes?.length ?? 0 }
+      }
+      set((s) => {
+        const nextJobs = { ...s.generatingGoals }
+        delete nextJobs[goalId]
+        return {
+          loading: false,
+          error: res.message || 'Failed to generate roadmap',
+          generatingGoals: nextJobs,
+        }
+      })
+      return { ok: false, message: res.message || 'Failed to generate roadmap' }
+    } catch {
+      set((s) => {
+        const nextJobs = { ...s.generatingGoals }
+        delete nextJobs[goalId]
+        return { loading: false, error: 'Failed to generate roadmap', generatingGoals: nextJobs }
+      })
+      return { ok: false, message: 'Failed to generate roadmap' }
+    }
   },
 
   async addNode(roadmapId, payload) {

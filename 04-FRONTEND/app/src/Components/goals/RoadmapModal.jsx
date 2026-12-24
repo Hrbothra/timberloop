@@ -13,7 +13,9 @@ export default function RoadmapModal({ goalId, onClose }) {
     nodes,
     dependencies,
     progress,
+    loading,
     error,
+    generatingGoals,
     fetchRoadmap,
     generateRoadmap,
   } = useRoadmapStore()
@@ -21,8 +23,8 @@ export default function RoadmapModal({ goalId, onClose }) {
   const firstInputRef = useRef(null)
   const [goal, setGoal] = useState(null)
   const [goalLoading, setGoalLoading] = useState(true)
-  const [creating, setCreating] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
+  const creating = Boolean(generatingGoals?.[goalId])
 
   useEffect(() => {
     firstInputRef.current?.focus()
@@ -53,15 +55,15 @@ export default function RoadmapModal({ goalId, onClose }) {
   }, [goalId, fetchRoadmap])
 
   async function handleCreateRoadmap() {
-    setCreating(true)
-    const res = await generateRoadmap(goalId)
-    setCreating(false)
+    const title = goal?.title || 'Goal'
+    // Runs in the global store so closing this modal lets generation finish in the background.
+    const res = await generateRoadmap(goalId, {}, title)
     if (res.ok) {
       toast.success({
         title: res.source === 'ai' ? 'AI roadmap ready' : 'Roadmap generated',
-        description: `${res.nodes} steps across phases — ${res.source === 'ai' ? 'planned by AI for your goal.' : 'AI is offline, so a smart template was used.'}`,
+        description: `${res.nodes} steps across phases for "${title}".`,
       })
-    } else {
+    } else if (res.message !== 'Already generating this roadmap.') {
       toast.error({ title: 'Could not generate roadmap', description: res.message })
     }
   }
@@ -122,7 +124,34 @@ export default function RoadmapModal({ goalId, onClose }) {
                 )}
               </div>
 
-              {(!roadmap || nodes.length === 0) && !creating && !error && (
+              {loading && !creating && (
+                <div className="flex items-center justify-center py-8">
+                  <div className="h-8 w-48 rounded bg-surface animate-pulse" />
+                </div>
+              )}
+
+              {creating && (
+                <div className="flex flex-col items-center gap-3 py-10 text-center" role="status" aria-live="polite">
+                  <span className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-brand-600" aria-hidden="true" />
+                  <p className="text-sm font-semibold text-ink">Building your roadmap…</p>
+                  <p className="text-xs text-muted">You can safely close this window and browse — generation continues in the background.</p>
+                </div>
+              )}
+
+              {!loading && !creating && error && !roadmap && (
+                <div className="rounded-lg2 border border-danger/30 bg-danger/5 p-4 text-sm text-danger" role="alert">
+                  <p>{error}</p>
+                  <button
+                    type="button"
+                    onClick={handleCreateRoadmap}
+                    className="btn btn--primary btn--sm mt-3"
+                  >
+                    Try again
+                  </button>
+                </div>
+              )}
+
+              {!loading && !creating && (!roadmap || nodes.length === 0) && !error && (
                 <div className="empty-state py-4">
                   <div className="empty-state__icon">
                     <svg
@@ -152,12 +181,12 @@ export default function RoadmapModal({ goalId, onClose }) {
                     {creating ? 'Generating…' : 'Generate AI Roadmap'}
                   </button>
                   <p className="mt-2 text-xs text-faint">
-                    Uses your local AI model, or a built-in planning template when it is offline.
+                    Uses your local AI model. Falls back to a planning template if AI is slow or offline.
                   </p>
                 </div>
               )}
 
-              {roadmap && progress && nodes.length > 0 && (
+              {!creating && roadmap && progress && nodes.length > 0 && (
                 <div className="space-y-3">
                   <ProgressHeader progress={progress} />
                   <div className="flex items-center justify-between">

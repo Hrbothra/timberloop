@@ -8,6 +8,8 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-node "04-FRONTEND\app\scripts\launch.mjs" %*
+set "NODE_BIN=node"
+where node.exe >nul 2>nul && set "NODE_BIN=node.exe"
+"%NODE_BIN%" "04-FRONTEND\app\scripts\launch.mjs" %*
 if errorlevel 1 pause
 endlocal

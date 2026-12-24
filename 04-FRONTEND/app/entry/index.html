@@ -14,28 +14,8 @@
     <link rel="icon" type="image/png" sizes="128x128" href="/icons/128x128.png" />
     <link rel="apple-touch-icon" href="/icons/180x180.png" />
     <link rel="manifest" href="/manifest.json" />
-    <!--
-      Pre-paint theme restore. React applies the theme in an effect (after the
-      first paint), so without this the page flashed light before turning dark.
-      Reads the same key themeStore persists to (`ff-theme`); every failure path
-      falls back to the OS preference.
-    -->
-    <script>
-      (function () {
-        try {
-          var saved = JSON.parse(localStorage.getItem('ff-theme') || '{}');
-          var mode = (saved && saved.state && saved.state.themeMode) || 'system';
-          if (mode === 'system') {
-            mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          }
-          if (mode !== 'dark' && mode !== 'light') mode = 'light';
-          document.documentElement.classList.toggle('dark', mode === 'dark');
-          document.documentElement.style.colorScheme = mode;
-        } catch (e) {
-          /* private mode / disabled storage — light theme is a safe default */
-        }
-      })();
-    </script>
+    <!-- Pre-paint theme restore (external file so CSP stays script-src 'self'). -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

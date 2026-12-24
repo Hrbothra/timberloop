@@ -43,7 +43,7 @@ The production Nginx configuration (`04-FRONTEND/nginx.conf`) acts as the secure
 * **Content Security Policy (Tailored for React + Three.js / R3F)**:
   * `default-src 'self'`: Default perimeter restricted to application origin.
   * `script-src 'self'`: Restricts script execution to bundled first-party assets.
-  * `style-src 'self' 'unsafe-inline'`: Accommodates Tailwind CSS and dynamic inline component styling.
+  * `style-src 'self'`: Production CSS loads from bundled files; React inline styles use CSSOM, so no `'unsafe-inline'` is needed. The development-only server CSP keeps `'unsafe-inline'` because Vite injects raw `<style>` tags.
   * `img-src 'self' data: blob:`: Accommodates procedural canvas textures and Three.js image buffers.
   * `worker-src 'self' blob:`: Accommodates Web Workers for Three.js animations.
   * `font-src 'self' data:`: Permits bundled fonts (e.g. Montserrat woff2).

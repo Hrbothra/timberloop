@@ -46,6 +46,9 @@ check('session token is not returned in JSON', registered.body?.token === undefi
 const started = await first('/api/session/start', json({ durationMinutes: 25 }))
 check('authenticated session can start', started.response.status === 201 && Boolean(started.body?.session?.id))
 
+const badStart = await first('/api/session/start', json({ durationMinutes: 999, mode: 42 }))
+check('session start rejects out-of-range payloads', badStart.response.status === 400 && badStart.body?.error === 'invalid_payload')
+
 const csrfRejected = await fetch(new URL('/api/session/start', baseUrl), {
   method: 'POST',
   headers: { Cookie: [...[]].join('; '), 'Content-Type': 'application/json' },

@@ -101,6 +101,23 @@ export function buildGoalCoachReply({ message, goals = [] }) {
   return goalContextReply(goals)
 }
 
+/**
+ * Ground next-step answers in the user's real goal and roadmap step. Small
+ * local models sometimes ignore the user context; when the reply misses the
+ * top goal title or its next step title, return the deterministic goal reply.
+ */
+export function groundCoachReply({ reply, message, goals = [] }) {
+  const goalReply = buildGoalCoachReply({ message, goals })
+  if (!goalReply) return reply
+  const list = Array.isArray(goals) ? goals.filter((goal) => goal && goal.title) : []
+  const top = list.find((goal) => goal.nextStep && goal.nextStep.title) || list[0]
+  if (!top) return reply
+  const text = String(reply || '')
+  const hasGoal = text.includes(top.title)
+  const hasStep = !top.nextStep?.title || text.includes(top.nextStep.title)
+  return hasGoal && hasStep ? reply : goalReply
+}
+
 export function buildFallbackCoachReply({ message, history = [], goals = [] }) {
   const goalReply = buildGoalCoachReply({ message, goals })
   if (goalReply) return goalReply

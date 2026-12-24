@@ -27,6 +27,8 @@ export const useShopStore = create(
       ownedSpecies: ['oak'], // starter always owned
       xp: 0,
       cosmetics: 0,
+      ownedCosmetics: [], // cosmetic title ids bought with cosmetic currency
+      equippedCosmetic: null,
       purchasedAt: {},
 
       // Returns the XP cost to unlock a species based on how many species are already owned.
@@ -66,7 +68,14 @@ export const useShopStore = create(
     }),
     {
       name: 'ff-shop-v2',
-      partialize: (s) => ({ ownedSpecies: s.ownedSpecies, xp: s.xp, cosmetics: s.cosmetics, purchasedAt: s.purchasedAt }),
+      partialize: (s) => ({
+        ownedSpecies: s.ownedSpecies,
+        xp: s.xp,
+        cosmetics: s.cosmetics,
+        ownedCosmetics: s.ownedCosmetics,
+        equippedCosmetic: s.equippedCosmetic,
+        purchasedAt: s.purchasedAt,
+      }),
     },
   ),
 );

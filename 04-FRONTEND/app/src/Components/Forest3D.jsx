@@ -3,9 +3,11 @@ import * as THREE from 'three'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import { SPECIES_CATALOG } from '../State/forestStore.js'
-import { speciesVisual } from '../State/species.js'
 import { detectPerfTier } from '../Utils/perf.js'
 import TreeArt from './TreeArt.jsx'
+import ForestScenery from './ForestScenery.jsx'
+import { sceneryHeightAt } from './forestScenery.js'
+import { TREE_MATERIAL, TREE_STAGE_3D, buildTreeMesh } from './treeMesh.js'
 
 // ── Deterministic variation ──────────────────────────────────────────────
 function hash01(seed) {
@@ -19,38 +21,48 @@ function rand(seed, lo, hi) {
   return lo + (hi - lo) * hash01(seed)
 }
 
-// ── Shared geometry (allocated once, never per render) ───────────────────
-const TRUNK_GEO = new THREE.CylinderGeometry(0.045, 0.085, 1, 6, 1)
-const CANOPY_GEO = new THREE.IcosahedronGeometry(1, 0)
-const RING_GEO = new THREE.RingGeometry(0.42, 0.48, 24)
+const noRaycast = () => null
+
+// ── Shared selection marker ──────────────────────────────────────────────
+const RING_GEO = new THREE.RingGeometry(0.42, 0.5, 28)
 const RING_MAT = new THREE.MeshBasicMaterial({
-  color: '#e8b7d4',
+  color: '#ffd6ec',
   side: THREE.DoubleSide,
-  opacity: 0.55,
+  opacity: 0.78,
   transparent: true,
 })
-const GROUND_GEO = new THREE.CircleGeometry(14, 28)
-const CONE_GEO = new THREE.ConeGeometry(1, 1, 8)
-const BRANCH_GEO = new THREE.CylinderGeometry(0.028, 0.05, 1, 5, 1)
 
-// Stage → trunk height + canopy radius + blob count. Stages grow, never scale
-// the whole group, so the root stays anchored at the soil.
-const STAGE = {
-  sapling: { h: 0.34, r: 0.16, blobs: 1 },
-  bush: { h: 0.58, r: 0.24, blobs: 2 },
-  shrub: { h: 0.92, r: 0.32, blobs: 3 },
-  small: { h: 1.4, r: 0.42, blobs: 4 },
-  mature: { h: 2.05, r: 0.6, blobs: 5 },
-}
+const SHADOW_GEO = new THREE.CircleGeometry(1, 24)
+const SHADOW_MAT = new THREE.MeshBasicMaterial({
+  color: '#1f3d2b',
+  transparent: true,
+  opacity: 0.16,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -1,
+  polygonOffsetUnits: -1,
+})
 
+const FOV = 45
+const DEFAULT_DISTANCE = 13.5
+const DEFAULT_TARGET = [0, 1.3, 0]
 const CAMERA_DIRECTION = (() => {
-  const length = Math.hypot(6.2, 3.8, 7.4)
-  return [6.2 / length, 3.8 / length, 7.4 / length]
+  const length = Math.hypot(7.8, 3.0, 10.2)
+  return [7.8 / length, 3.0 / length, 10.2 / length]
 })()
 
 function fitCameraToForest(trees, aspect) {
+  const [dx, dy, dz] = CAMERA_DIRECTION
   if (!trees.length) {
-    return { target: [0, 1.2, 0], position: [6.2, 5, 7.4], distance: Math.hypot(6.2, 3.8, 7.4), maxDistance: 20 }
+    return {
+      target: DEFAULT_TARGET,
+      position: [dx * DEFAULT_DISTANCE, DEFAULT_TARGET[1] + dy * DEFAULT_DISTANCE, dz * DEFAULT_DISTANCE],
+      distance: DEFAULT_DISTANCE,
+      // Keep the orbit camera inside the mountain ring (which begins beyond
+      // radius 42 in ForestScenery). A generous free zoom used to let users
+      // orbit through the distant peaks.
+      maxDistance: 29,
+    }
   }
 
   const placed = trees.map((tree) => {
@@ -60,7 +72,7 @@ function fitCameraToForest(trees, aspect) {
       y: Number.isFinite(Number(position[1])) ? Number(position[1]) : 0,
       z: Number.isFinite(Number(position[2])) ? Number(position[2]) : 0,
       scale: Number.isFinite(Number(tree.scale)) ? Number(tree.scale) : 1,
-      stage: STAGE[tree.stage] || STAGE.small,
+      stage: TREE_STAGE_3D[tree.stage] || TREE_STAGE_3D.small,
     }
   })
   const minX = Math.min(...placed.map((tree) => tree.x))
@@ -69,49 +81,50 @@ function fitCameraToForest(trees, aspect) {
   const maxZ = Math.max(...placed.map((tree) => tree.z))
   const centerX = (minX + maxX) / 2
   const centerZ = (minZ + maxZ) / 2
-  const canopyRadius = Math.max(...placed.map((tree) => tree.stage.r * tree.scale * 1.7)) + 0.5
-  const maxHeight = Math.max(...placed.map((tree) => tree.y + (tree.stage.h + tree.stage.r * 1.45) * tree.scale))
+  const canopyRadius = Math.max(...placed.map((tree) => tree.stage.r * tree.scale)) + 0.5
+  const maxHeight = Math.max(...placed.map((tree) => tree.y + tree.stage.h * tree.scale))
   const halfX = (maxX - minX) / 2 + canopyRadius
   const halfZ = (maxZ - minZ) / 2 + canopyRadius
-  const targetY = Math.max(1.2, maxHeight * 0.42)
+  const targetY = Math.max(1.3, maxHeight * 0.42)
   const halfY = Math.max(targetY, maxHeight - targetY)
-  const [dx, dy, dz] = CAMERA_DIRECTION
   const horizontalLength = Math.hypot(dx, dz)
   const right = [dz / horizontalLength, 0, -dx / horizontalLength]
-  const up = [-dx * dy / horizontalLength, horizontalLength, -dz * dy / horizontalLength]
+  const up = [(-dx * dy) / horizontalLength, horizontalLength, (-dz * dy) / horizontalLength]
   const extentDepth = Math.abs(dx) * halfX + Math.abs(dy) * halfY + Math.abs(dz) * halfZ
   const extentWidth = Math.abs(right[0]) * halfX + Math.abs(right[1]) * halfY + Math.abs(right[2]) * halfZ
   const extentHeight = Math.abs(up[0]) * halfX + Math.abs(up[1]) * halfY + Math.abs(up[2]) * halfZ
-  const verticalHalfFov = 20 * Math.PI / 180
+  const verticalHalfFov = (FOV / 2) * Math.PI / 180
   const horizontalHalfFov = Math.atan(Math.tan(verticalHalfFov) * Math.max(aspect, 0.4))
-  const fitDistance = extentDepth + Math.max(extentWidth / Math.tan(horizontalHalfFov), extentHeight / Math.tan(verticalHalfFov)) + 1
-  const distance = Math.max(Math.hypot(6.2, 3.8, 7.4), fitDistance * 0.72)
+  const fitDistance = extentDepth
+    + Math.max(extentWidth / Math.tan(horizontalHalfFov), extentHeight / Math.tan(verticalHalfFov))
+    + 1
+  const distance = Math.max(DEFAULT_DISTANCE, fitDistance * 0.84)
   const target = [centerX, targetY, centerZ]
   return {
     target,
     distance,
     position: [centerX + dx * distance, targetY + dy * distance, centerZ + dz * distance],
-    maxDistance: Math.max(20, distance * 1.4),
+    maxDistance: 29,
   }
 }
 
-// ── Environment palette ──────────────────────────────────────────────────
-const THEME = {
-  sky: '#bcd8c2',
-  fog: '#9fd3b5',
-  ground: '#2f6b42',
-  ambient: 0.9,
-  directional: 2.0,
-}
-
-// ── Scenery positions (module scope: computed once, not per render) ──────
-const FIREFLIES = Array.from({ length: 4 }, (_, i) => ({
-  base: { x: rand(i * 7 + 3, -4, 4), y: rand(i * 11 + 5, 1.2, 3.2), z: rand(i * 13 + 7, -3.5, 3.5) },
+// ── Scenery motion positions ─────────────────────────────────────────────
+const FIREFLIES = Array.from({ length: 7 }, (_, i) => ({
+  base: {
+    x: rand(i * 7 + 3, -6.5, 5.5),
+    y: rand(i * 11 + 5, 0.7, 2.4),
+    z: rand(i * 13 + 7, -3.5, 5.2),
+  },
   offset: rand(i * 17 + 9, 0, 9),
 }))
-const BUTTERFLIES = Array.from({ length: 3 }, (_, i) => ({
-  base: { x: rand(i * 5 + 11, -2.5, 2.5), y: rand(i * 9 + 13, 1.4, 2.6), z: rand(i * 3 + 17, -1.8, 1.8) },
+const BUTTERFLIES = Array.from({ length: 5 }, (_, i) => ({
+  base: {
+    x: rand(i * 5 + 11, -5.5, 4.5),
+    y: rand(i * 9 + 13, 0.9, 2.1),
+    z: rand(i * 3 + 17, -2.0, 5.0),
+  },
   offset: rand(i * 19 + 21, 0, 20),
+  color: ['#f2b7d2', '#ffe58f', '#c7b3f0', '#f6a98f', '#f8d7e6'][i % 5],
 }))
 
 // ── Firefly — slow orbit with a soft pulse ───────────────────────────────
@@ -128,18 +141,18 @@ function Firefly({ base, offset }) {
       base.y + Math.sin(orbit * 0.7) * 0.15,
       base.z + Math.sin(orbit * 1.1 + offset) * 0.5 - wobble,
     )
-    matRef.current.opacity = 0.15 + 0.85 * (0.5 + Math.cos(t * 1.3) * 0.5) * 0.5
+    matRef.current.opacity = 0.12 + 0.7 * (0.5 + Math.cos(t * 1.3) * 0.5) * 0.5
   })
   return (
-    <mesh ref={ref} position={[base.x, base.y, base.z]}>
-      <sphereGeometry args={[0.02, 6, 6]} />
-      <meshBasicMaterial ref={matRef} color="#c9f882" transparent opacity={0} />
+    <mesh ref={ref} position={[base.x, base.y, base.z]} raycast={noRaycast}>
+      <sphereGeometry args={[0.026, 6, 6]} />
+      <meshBasicMaterial ref={matRef} color="#ffe98f" transparent opacity={0} toneMapped={false} />
     </mesh>
   )
 }
 
 // ── Butterfly — figure-eight flight with varied wing beats ───────────────
-function Butterfly({ base, offset }) {
+function Butterfly({ base, offset, color = '#f2b7d2' }) {
   const group = useRef(null)
   const left = useRef(null)
   const right = useRef(null)
@@ -148,9 +161,9 @@ function Butterfly({ base, offset }) {
     const t = clock.elapsedTime + offset
     const path = t * 0.18
     group.current.position.set(
-      base.x + Math.sin(path) * Math.cos(path * 0.5) * 2.4,
+      base.x + Math.sin(path) * Math.cos(path * 0.5) * 2.2,
       base.y + Math.sin(path * 0.6) * 0.25 + 0.2,
-      base.z + Math.sin(path * 0.7) * Math.cos(path * 0.4) * 1.4,
+      base.z + Math.sin(path * 0.7) * Math.cos(path * 0.4) * 1.3,
     )
     const beat = Math.sin(t * 8.3 + offset) * 0.9 + 0.1
     group.current.rotation.y = t * 0.21 + Math.PI / 2 + beat * 0.15
@@ -158,164 +171,157 @@ function Butterfly({ base, offset }) {
     right.current.rotation.z = -beat * 0.5
   })
   return (
-    <group ref={group} position={[base.x, base.y, base.z]}>
-      <mesh ref={left} rotation-y={-0.5}>
-        <planeGeometry args={[0.09, 0.06]} />
-        <meshBasicMaterial color="#e8b7d4" side={THREE.DoubleSide} transparent opacity={0.9} />
+    <group ref={group} position={[base.x, base.y, base.z]} raycast={noRaycast}>
+      <mesh ref={left} rotation-y={-0.5} raycast={noRaycast}>
+        <planeGeometry args={[0.1, 0.065]} />
+        <meshBasicMaterial color={color} side={THREE.DoubleSide} transparent opacity={0.9} toneMapped={false} />
       </mesh>
-      <mesh ref={right} rotation-y={0.5}>
-        <planeGeometry args={[0.09, 0.06]} />
-        <meshBasicMaterial color="#e8b7d4" side={THREE.DoubleSide} transparent opacity={0.9} />
+      <mesh ref={right} rotation-y={0.5} raycast={noRaycast}>
+        <planeGeometry args={[0.1, 0.065]} />
+        <meshBasicMaterial color={color} side={THREE.DoubleSide} transparent opacity={0.9} toneMapped={false} />
       </mesh>
     </group>
   )
 }
 
-// ── Tree — procedural, species-tinted, stage-driven ─────────────────────
-// No GLB dependency: only the oak asset ships, so using useGLTF for every
-// species would suspend forever (404) and crash the scene. Geometry is shared
-// at module scope; only materials differ per species and R3F disposes them on
-// unmount. `memo` prevents re-rendering every tree when one is selected.
-const Tree = memo(function Tree({ tree, onClick, onHover, selected, quality }) {
-  // A tree that didn't take root (abandoned session) is withered — desaturated
-  // foliage and a dead trunk, so it reads as distinct from living trees.
+// ── Tree — real 3D geometry built from the shared species design data ─────
+// ── Distant birds — slow circling flock high above the clearing ──────────
+const BIRD_FLOCK = [
+  { radius: 9.5, height: 7.6, speed: 0.11, phase: 0.4 },
+  { radius: 11.2, height: 8.6, speed: 0.1, phase: 2.1 },
+  { radius: 12.8, height: 9.4, speed: 0.095, phase: 3.6 },
+  { radius: 8.4, height: 8.2, speed: 0.12, phase: 5.0 },
+]
+function Bird({ radius, height, speed, phase }) {
+  const group = useRef(null)
+  const left = useRef(null)
+  const right = useRef(null)
+  useFrame(({ clock }) => {
+    if (!group.current || !left.current || !right.current) return
+    const t = clock.elapsedTime * speed + phase
+    group.current.position.set(
+      Math.cos(t) * radius,
+      height + Math.sin(t * 2.3) * 0.35,
+      Math.sin(t) * radius,
+    )
+    group.current.rotation.y = -t + Math.PI / 2
+    const flap = Math.sin(clock.elapsedTime * 6.5 + phase) * 0.55
+    left.current.rotation.z = flap
+    right.current.rotation.z = -flap
+  })
+  return (
+    <group ref={group} position={[radius, height, 0]} raycast={noRaycast}>
+      <mesh ref={left} position={[-0.16, 0, 0]} raycast={noRaycast}>
+        <planeGeometry args={[0.34, 0.1]} />
+        <meshBasicMaterial color="#4a5a66" side={THREE.DoubleSide} transparent opacity={0.72} toneMapped={false} />
+      </mesh>
+      <mesh ref={right} position={[0.16, 0, 0]} raycast={noRaycast}>
+        <planeGeometry args={[0.34, 0.1]} />
+        <meshBasicMaterial color="#4a5a66" side={THREE.DoubleSide} transparent opacity={0.72} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+const Tree = memo(function Tree({ tree, onClick, onHover, selected, quality, motionEnabled }) {
   const withered = tree.alive === false
-  const vis = useMemo(() => speciesVisual(tree.speciesId, { withered }), [tree.speciesId, withered])
-  const detail = vis.detail
-  const stage = STAGE[tree.stage] || STAGE.small
+  const stageDef = TREE_STAGE_3D[tree.stage] || TREE_STAGE_3D.small
+  const detail = quality === 'low' ? 0 : 1
+  const built = useMemo(
+    () => buildTreeMesh({
+      species: tree.speciesId,
+      stage: tree.stage,
+      withered,
+      seed: tree.seed ?? tree.id,
+      detail,
+    }),
+    [tree.speciesId, tree.stage, withered, tree.seed, tree.id, detail],
+  )
+  const geometry = built?.geometry || null
+  useEffect(() => () => {
+    document.body.style.cursor = ''
+    geometry?.dispose?.()
+  }, [geometry])
+
+  const swayRef = useRef(null)
   const seed = Number(tree.seed) || 1
-  const segments = quality === 'low' ? 5 : 7
-  const isConifer = detail.leaf.shape === 'needle'
-  const isFrond = detail.leaf.shape === 'frond'
+  useFrame(({ clock }) => {
+    if (!motionEnabled || !swayRef.current) return
+    const t = clock.elapsedTime
+    swayRef.current.rotation.z = Math.sin(t * 0.85 + seed * 0.013) * 0.011
+    swayRef.current.rotation.x = Math.cos(t * 0.7 + seed * 0.017) * 0.007
+  })
 
-  // Deterministic canopy blobs: same seed always gives the same silhouette.
-  const blobs = useMemo(() => {
-    const count = quality === 'low' ? Math.min(3, stage.blobs) : stage.blobs
-    return Array.from({ length: count }, (_, i) => {
-      const spread = stage.r * (i === 0 ? 0 : 1.05)
-      const tone = detail.leaf.density === 'dense' && i % 3 === 2 ? detail.leaf.accent : i % 2 === 0 ? vis.foliage.base : vis.foliage.hl
-      return {
-        x: rand(seed + i * 31, -spread, spread),
-        y: stage.h + stage.r * 0.45 + rand(seed + i * 53, -0.12, 0.2),
-        z: rand(seed + i * 71, -spread, spread),
-        s: stage.r * (i === 0 ? 1 : rand(seed + i * 97, 0.55, 0.85)),
-        tone,
-      }
-    })
-  }, [seed, stage.h, stage.r, stage.blobs, vis.foliage.base, vis.foliage.hl, detail.leaf.density, detail.leaf.accent, quality])
+  const position = Array.isArray(tree.position) ? tree.position : [0, 0, 0]
+  const scale = Number.isFinite(Number(tree.scale)) ? Number(tree.scale) : 1
+  const rotationY = Number.isFinite(Number(tree.rotationY)) ? Number(tree.rotationY) : 0
+  const ringScale = Math.max(0.75, stageDef.r * 0.7)
 
-  // Conifers get stacked cone tiers instead of round blobs.
-  const tiers = useMemo(() => {
-    if (!isConifer) return []
-    const count = Math.max(2, Math.min(5, quality === 'low' ? 3 : stage.blobs))
-    return Array.from({ length: count }, (_, i) => {
-      const t = count > 1 ? i / (count - 1) : 0
-      const s = stage.r * (1.1 - t * 0.55)
-      return {
-        y: stage.h * 0.5 + t * stage.h * 0.5 + s * 0.9,
-        s,
-        tone: i % 2 ? vis.foliage.hl : vis.foliage.base,
-      }
-    })
-  }, [isConifer, stage.h, stage.r, stage.blobs, vis.foliage.hl, vis.foliage.base, quality])
-
-  // Branch skeleton: habit-aware count/angle, skipped on low quality.
-  const branches = useMemo(() => {
-    if (quality === 'low') return []
-    const count = Math.min(6, detail.branches.tiers + (stage.blobs >= 4 ? 1 : 0))
-    const spread = detail.branches.spread * stage.r * 1.3
-    const elevation = Math.max(0.25, (detail.branches.angleDeg * Math.PI) / 180 * 0.75)
-    return Array.from({ length: count }, (_, i) => {
-      const t = count > 1 ? i / (count - 1) : 0
-      const angle = (i / count) * Math.PI * 2 + (seed % 7)
-      const len = spread * (detail.branches.habit === 'tiered' ? 1.05 - t * 0.5 : 0.72 + t * 0.35)
-      return {
-        y: stage.h * (0.42 + t * 0.38),
-        angle,
-        tilt: elevation + (detail.branches.habit === 'pendulous' ? -0.35 : 0.1),
-        len,
-        tone: i % 2 ? vis.trunk.dark : vis.trunk.base,
-      }
-    })
-  }, [detail.branches, stage.h, stage.r, stage.blobs, vis.trunk.base, vis.trunk.dark, seed, quality])
-
-  const trunkH = stage.h
   return (
     <group
-      position={tree.position || [0, 0, 0]}
-      rotation-y={Number(tree.rotationY) || 0}
-      scale={Number.isFinite(Number(tree.scale)) ? Number(tree.scale) : 1}
+      position={position}
+      scale={scale}
+      rotation-y={rotationY}
       onClick={(e) => {
         e.stopPropagation()
         onClick?.(tree.id)
       }}
       onPointerOver={(e) => {
         e.stopPropagation()
+        document.body.style.cursor = 'pointer'
         onHover?.(tree.id)
       }}
+      onPointerOut={() => {
+        document.body.style.cursor = ''
+      }}
     >
-      {/* Trunk — thickness follows bark.thickness; smooth bark is glossier */}
       <mesh
-        geometry={TRUNK_GEO}
-        position={[0, trunkH / 2, 0]}
-        scale={[1 + (segments - 5) * 0.08, trunkH, 1 + (segments - 5) * 0.08]}
-        castShadow={quality !== 'low'}
-      >
-        <meshStandardMaterial
-          color={vis.trunk.base}
-          roughness={detail.bark.texture === 'smooth' || detail.bark.texture === 'peeling' ? 0.62 : 0.95}
-        />
-      </mesh>
+        geometry={SHADOW_GEO}
+        material={SHADOW_MAT}
+        rotation-x={-Math.PI / 2}
+        position={[0, 0.02, 0]}
+        scale={[stageDef.r * 0.95, stageDef.r * 0.95, 1]}
+        raycast={noRaycast}
+      />
 
-      {/* Branches radiating from the trunk */}
-      {branches.map((b, i) => (
-        <group key={`br-${i}`} position={[0, b.y, 0]} rotation-y={-b.angle}>
+      <group ref={swayRef}>
+        {geometry && (
           <mesh
-            geometry={BRANCH_GEO}
-            position={[Math.cos(b.tilt) * b.len * 0.5, Math.sin(b.tilt) * b.len * 0.5, 0]}
-            rotation-z={Math.PI / 2 - b.tilt}
-            scale={[stage.r * 1.6, b.len, stage.r * 1.6]}
-          >
-            <meshStandardMaterial color={b.tone} roughness={0.95} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Conifer tiers */}
-      {tiers.map((t, i) => (
-        <mesh key={`tier-${i}`} geometry={CONE_GEO} position={[0, t.y, 0]} rotation-y={i * 0.6} scale={[t.s, t.s * 2.1, t.s]} castShadow={quality !== 'low'}>
-          <meshStandardMaterial color={t.tone} roughness={0.85} />
-        </mesh>
-      ))}
-
-      {/* Broadleaf / frond canopy blobs — palm-like trees flatten wide */}
-      {!isConifer && blobs.map((b, i) => (
-        <mesh
-          key={i}
-          geometry={CANOPY_GEO}
-          position={[b.x, b.y, b.z]}
-          scale={isFrond ? [b.s * 1.5, b.s * 0.32, b.s * 0.72] : [b.s, b.s * 0.82, b.s]}
-          castShadow={quality !== 'low'}
-        >
-          <meshStandardMaterial color={b.tone} roughness={0.85} />
-        </mesh>
-      ))}
+            geometry={geometry}
+            material={TREE_MATERIAL}
+            castShadow={quality !== 'low'}
+            receiveShadow={quality !== 'low'}
+          />
+        )}
+      </group>
 
       {/* Selection marker sits at ground level, never moves the tree */}
       {selected && (
-        <mesh geometry={RING_GEO} material={RING_MAT} rotation-x={-Math.PI / 2} position={[0, 0.02, 0]} />
+        <mesh
+          geometry={RING_GEO}
+          material={RING_MAT}
+          rotation-x={-Math.PI / 2}
+          position={[0, 0.035, 0]}
+          scale={[ringScale, ringScale, 1]}
+          raycast={noRaycast}
+        />
       )}
     </group>
   )
 })
 
-// ── Ground ───────────────────────────────────────────────────────────────
-function Ground({ quality }) {
-  return (
-    <mesh geometry={GROUND_GEO} rotation-x={-Math.PI / 2} receiveShadow={quality !== 'low'}>
-      <meshStandardMaterial color={THEME.ground} roughness={1} />
-    </mesh>
-  )
+// ── Keep the camera above the terrain and the distant hills ───────────────
+// OrbitControls only limits angle and distance from the target. Near the edge
+// of the clearing a low camera can still slip inside the terrain rim or a hill
+// dome and see the dark inside of the scenery. This runs after OrbitControls
+// (priority 0 > -1) and lifts the camera to a safe height.
+function CameraGroundGuard({ quality }) {
+  useFrame(({ camera }) => {
+    const { x, z } = camera.position
+    const minY = sceneryHeightAt(x, z, quality) + 0.7
+    if (camera.position.y < minY) camera.position.y = minY
+  })
+  return null
 }
 
 // ── Scene ────────────────────────────────────────────────────────────────
@@ -327,22 +333,40 @@ function World({ trees, selectedId, onHover, quality, motionEnabled, onSelectWit
 
   return (
     <>
-      <color attach="background" args={[THEME.sky]} />
-      <fog attach="fog" args={[THEME.fog, 7, 30]} />
-      <ambientLight intensity={THEME.ambient} />
-      <hemisphereLight args={[THEME.sky, THEME.ground, 0.55]} />
+      <color attach="background" args={['#9ed3e6']} />
+      <fog attach="fog" args={['#dcefe9', 26, 72]} />
+      <hemisphereLight args={['#eaf6ff', '#4f7d55', 1.05]} />
+      <ambientLight intensity={0.26} />
+      <directionalLight position={[14, 8, -10]} intensity={0.55} color="#bcd9ff" />
       <directionalLight
-        position={[5, 10, 6]}
-        intensity={THEME.directional}
+        position={[-13, 19, 11]}
+        intensity={2.5}
+        color="#fff3da"
         castShadow={quality !== 'low'}
-        shadow-mapSize={quality === 'medium' ? [512, 512] : [1024, 1024]}
-        shadow-bias={-0.0002}
+        shadow-mapSize={quality === 'medium' ? [1024, 1024] : [2048, 2048]}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.03}
+        shadow-camera-left={-18}
+        shadow-camera-right={18}
+        shadow-camera-top={18}
+        shadow-camera-bottom={-12}
+        shadow-camera-near={1}
+        shadow-camera-far={60}
         shadow-radius={3}
       />
-      <Ground quality={quality} />
 
-      {motionEnabled && quality !== 'low' && FIREFLIES.map((f, i) => <Firefly key={i} base={f.base} offset={f.offset} />)}
-      {motionEnabled && quality !== 'low' && BUTTERFLIES.map((b, i) => <Butterfly key={i} base={b.base} offset={b.offset} />)}
+      <ForestScenery quality={quality} motionEnabled={motionEnabled} />
+      <CameraGroundGuard quality={quality} />
+
+      {motionEnabled && quality !== 'low' && FIREFLIES.map((f, i) => (
+        <Firefly key={i} base={f.base} offset={f.offset} />
+      ))}
+      {motionEnabled && quality !== 'low' && BIRD_FLOCK.map((b, i) => (
+        <Bird key={`bird-${i}`} {...b} />
+      ))}
+      {motionEnabled && quality !== 'low' && BUTTERFLIES.map((b, i) => (
+        <Butterfly key={i} base={b.base} offset={b.offset} color={b.color} />
+      ))}
 
       {trees.map((t) => (
         <Tree
@@ -352,6 +376,7 @@ function World({ trees, selectedId, onHover, quality, motionEnabled, onSelectWit
           onHover={onHover}
           selected={selectedTree?.id === t.id}
           quality={quality}
+          motionEnabled={motionEnabled}
         />
       ))}
     </>
@@ -386,7 +411,7 @@ function Forest2DFallback({ trees, onSelect }) {
       ) : (
         trees.map((t) => (
           <button key={t.id} type="button" onClick={() => onSelect?.(t.id)} className="flex items-end justify-center rounded-lg2 p-1">
-            <TreeArt species={t.speciesId} stage={t.stage} withered={t.alive === false} className="h-16 w-16" />
+            <TreeArt species={t.speciesId} stage={t.stage} seed={t.seed ?? t.id} withered={t.alive === false} className="h-16 w-16" />
           </button>
         ))
       )}
@@ -408,6 +433,8 @@ export default function Forest3D({ trees = [], selectedId, onSelect, onHover }) 
   const [canvasReady, setCanvasReady] = useState(false)
   const [contextLost, setContextLost] = useState(false)
   const [canvasAspect, setCanvasAspect] = useState(1.6)
+  const interactedRef = useRef(false)
+  const lastTreesRef = useRef(trees)
   const paused = !tabVisible || !canvasInView
   const cameraFrame = useMemo(() => fitCameraToForest(trees, canvasAspect), [trees, canvasAspect])
 
@@ -459,13 +486,20 @@ export default function Forest3D({ trees = [], selectedId, onSelect, onHover }) 
       const camera = canvasRef.current?.camera
       const controls = controlsRef.current
       if (!camera || !controls) return
-      camera.position.set(...cameraFrame.position)
-      controls.target.set(...cameraFrame.target)
+      const treesChanged = lastTreesRef.current !== trees
+      lastTreesRef.current = trees
       controls.maxDistance = cameraFrame.maxDistance
+      // A page scroll can resize the canvas (mobile URL bar). Do not snap the
+      // camera back while the user is looking around; refit only on first load,
+      // when the tree set changes, or before the user has touched the view.
+      if (treesChanged || !interactedRef.current) {
+        camera.position.set(...cameraFrame.position)
+        controls.target.set(...cameraFrame.target)
+      }
       controls.update()
     })
     return () => window.cancelAnimationFrame(frameId)
-  }, [cameraFrame, canvasReady])
+  }, [cameraFrame, canvasReady, trees])
 
   const handleCanvasCreated = useCallback(({ gl }) => {
     setCanvasReady(true)
@@ -490,6 +524,7 @@ export default function Forest3D({ trees = [], selectedId, onSelect, onHover }) 
 
   // ── Reset camera to default framing ──
   const resetCamera = useCallback(() => {
+    interactedRef.current = false
     if (canvasRef.current) {
       const camera = canvasRef.current.camera
       camera.position.set(...cameraFrame.position)
@@ -504,7 +539,7 @@ export default function Forest3D({ trees = [], selectedId, onSelect, onHover }) 
   }, [cameraFrame])
 
   return (
-    <div ref={containerRef} role="region" aria-label="Interactive forest view" aria-describedby="forest-view-description" className="relative h-[52vh] min-h-[340px] w-full overflow-hidden rounded-lg2 border border-line bg-[#bcd8c2]">
+    <div ref={containerRef} role="region" aria-label="Interactive forest view" aria-describedby="forest-view-description" className="relative h-[52vh] min-h-[340px] w-full overflow-hidden rounded-lg2 border border-line bg-[#bfe4ef]">
       <p id="forest-view-description" className="sr-only">Three-dimensional forest scene. Drag to look and select a tree to inspect its details. Use Reset forest view to return to the default camera framing.</p>
       {/* Reset view affordance */}
       <button
@@ -526,7 +561,7 @@ export default function Forest3D({ trees = [], selectedId, onSelect, onHover }) 
       ) : (
         <>
           {!canvasReady && (
-            <div className="absolute inset-0 z-[1] grid place-items-center bg-[#bcd8c2]" role="status">
+            <div className="absolute inset-0 z-[1] grid place-items-center bg-[#bfe4ef]" role="status">
               <span className="rounded-full bg-surface/90 px-4 py-2 text-sm font-medium text-ink">Loading forest scene…</span>
             </div>
           )}
@@ -537,7 +572,7 @@ export default function Forest3D({ trees = [], selectedId, onSelect, onHover }) 
               frameloop={paused ? 'never' : 'always'}
               dpr={dpr}
               shadows={quality !== 'low'}
-          camera={{ position: cameraFrame.position, fov: 40 }}
+              camera={{ position: cameraFrame.position, fov: FOV, near: 0.1, far: 400 }}
               gl={{
                 antialias: quality !== 'low',
                 powerPreference: quality === 'low' ? 'low-power' : 'high-performance',
@@ -562,10 +597,12 @@ export default function Forest3D({ trees = [], selectedId, onSelect, onHover }) 
                   makeDefault
                   enableDamping={!prefersReducedMotion}
                   dampingFactor={0.08}
-                  minDistance={4}
+                  enableZoom={false}
+                  onStart={() => { interactedRef.current = true }}
+                  minDistance={3.5}
                   maxDistance={cameraFrame.maxDistance}
                   minPolarAngle={0.2}
-                  maxPolarAngle={Math.PI / 2}
+                  maxPolarAngle={Math.PI / 2 - 0.18}
                   target={cameraFrame.target}
                   enablePan={false}
                   enabled={!paused}

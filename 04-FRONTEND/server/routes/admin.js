@@ -4,7 +4,9 @@
  */
 import { Router } from 'express'
 import { randomUUID } from 'node:crypto'
-import { queryOne, queryMany, execute } from '../databaseService.js'
+import { queryOne, queryMany, execute, getDbStats } from '../databaseService.js'
+import { rateLimiterStatus } from '../security.js'
+import { monitoringSnapshot } from '../services/monitoring.js'
 
 const ROLES = new Set(['user', 'admin'])
 const clampInt = (v, min, max, fallback) => {
@@ -157,6 +159,21 @@ export function adminRoutes(requireAuth, rateLimit) {
         [randomUUID(), req.user.id, 'admin.role_change', req.ip || null, JSON.stringify({ targetId: target.id, from: target.role, to: role }), now],
       )
       return res.json({ user: { id: target.id, email: target.email, role } })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Operational monitoring for admins: process counters, rate-limit store
+  // status and database stats. No external monitoring service is required.
+  router.get('/system', async (_req, res, next) => {
+    try {
+      const db = await getDbStats()
+      return res.json({
+        ...monitoringSnapshot(),
+        rateLimit: rateLimiterStatus(),
+        db,
+      })
     } catch (err) {
       next(err)
     }

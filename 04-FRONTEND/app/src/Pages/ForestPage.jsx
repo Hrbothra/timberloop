@@ -52,7 +52,7 @@ export default function ForestPage() {
       <div className="page">
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="eyebrow text-brand-600">Your living collection</p>
+            <p className="eyebrow">Your living collection</p>
             <h1 className="text-3xl font-bold tracking-tight text-ink">Your forest</h1>
             <p className="mt-2 text-sm text-muted">
               {isEmpty
@@ -102,7 +102,7 @@ export default function ForestPage() {
           <section aria-label="Forest grid" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {visibleTrees.map((tree) => (
               <button key={tree.id} type="button" onClick={() => handleSelect(tree.id)} className="section-card flex items-center gap-3 p-4 text-left">
-                <TreeArt species={tree.speciesId} stage={tree.stage || 'mature'} withered={tree.alive === false} className="h-12 w-12" />
+                <TreeArt species={tree.speciesId} stage={tree.stage || 'mature'} seed={tree.seed ?? tree.id} withered={tree.alive === false} className="h-12 w-12" />
                 <span><span className="block font-semibold text-ink">{SPECIES_CATALOG.find((species) => species.id === tree.speciesId)?.name ?? tree.speciesId}</span><span className="text-xs text-muted">{tree.alive === false ? 'Withered' : 'Living'} · {formatDuration(tree.focusMinutes || 0)}</span></span>
               </button>
             ))}
@@ -127,7 +127,7 @@ export default function ForestPage() {
                 >
                   <div className="flex max-w-sm flex-col items-center text-center px-6 py-8">
                     <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface/90 shadow-[0_8px_30px_rgba(47,108,65,0.18)] backdrop-blur-sm">
-                      <TreeArt species="oak" stage="sapling" className="h-12 w-12" />
+                      <TreeArt species="oak" stage="mature" className="h-12 w-12" />
                     </div>
                     <h2 className="text-xl font-bold text-ink">Your forest is waiting</h2>
                     <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -162,7 +162,7 @@ export default function ForestPage() {
                 <div className="mb-4">
                   <p className="eyebrow mb-1">Species</p>
                   <p className="flex items-center gap-2 font-bold text-ink">
-                    <TreeArt species={selectedTree.speciesId} stage="mature" withered={selectedTree.alive === false} className="w-8 h-8" />
+                    <TreeArt species={selectedTree.speciesId} stage={selectedTree.stage || 'mature'} seed={selectedTree.seed ?? selectedTree.id} withered={selectedTree.alive === false} className="w-8 h-8" />
                     {SPECIES_CATALOG.find((species) => species.id === selectedTree.speciesId)?.name ?? selectedTree.speciesId}
                   </p>
                   {selectedTree.alive === false ? (

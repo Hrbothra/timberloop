@@ -86,6 +86,12 @@ jobs:
           DB_USER: postgres
           DB_PASS: postgres
           DB_NAME: timberloop_test
+      - name: Run security smoke checks
+        run: npm run test:security:smoke
+      - name: Run phase, stress and recovery checks
+        run: npm run test:phase
+      - name: Run backup and restore check
+        run: npm run test:backup
 
   infrastructure:
     runs-on: ubuntu-latest

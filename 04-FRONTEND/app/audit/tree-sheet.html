@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Timberloop tree comparison sheet</title>
+    <style>
+      :root { color-scheme: light; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: #f7f5ef;
+        color: #24332a;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+      .sheet { padding: 28px 32px 48px; }
+      section { margin-bottom: 36px; }
+      h1 { font-size: 22px; margin: 0 0 4px; }
+      h2 { font-size: 16px; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid #d9d5c8; }
+      .note { font-size: 12px; color: #6b7568; margin: 0 0 14px; }
+      .closeup-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .closeup-card {
+        background: #fbf9f3; border: 1px solid #e2ddcf; border-radius: 14px;
+        padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center;
+      }
+      .closeup-card .tree { width: 100%; max-width: 250px; height: auto; aspect-ratio: 1; }
+      .closeup-card .name { font-size: 12px; font-weight: 600; margin-top: 4px; }
+      .closeup-card .id { font-size: 10px; color: #7b8579; }
+      .hero-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; }
+      .hero-card {
+        background: #fbf9f3; border: 1px solid #e2ddcf; border-radius: 14px;
+        padding: 10px 6px 8px; display: flex; flex-direction: column; align-items: center; min-width: 0;
+      }
+      .hero-card .tree { width: 100%; max-width: 140px; height: auto; aspect-ratio: 1; }
+      .hero-card .name { font-size: 12px; font-weight: 600; text-align: center; margin-top: 4px; }
+      .hero-card .id { font-size: 10px; color: #7b8579; }
+      .var-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+      .var-label { width: 92px; font-size: 12px; font-weight: 600; text-align: right; }
+      .var-grid { display: flex; gap: 8px; }
+      .var-card {
+        width: 116px; background: #fbf9f3; border: 1px solid #e2ddcf; border-radius: 12px;
+        padding: 6px; display: flex; flex-direction: column; align-items: center;
+      }
+      .var-card .tree { width: 104px; height: 104px; }
+      .var-card .cap { font-size: 10px; color: #7b8579; }
+      .stage-row { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 14px; }
+      .stage-label { width: 92px; font-size: 12px; font-weight: 600; text-align: right; padding-bottom: 18px; }
+      .stage-card {
+        width: 104px; background: #fbf9f3; border: 1px solid #e2ddcf; border-radius: 12px;
+        padding: 6px; display: flex; flex-direction: column; align-items: center;
+      }
+      .stage-card .tree { width: 90px; height: 90px; }
+      .stage-card .cap { font-size: 10px; color: #7b8579; }
+      .scale-table { display: flex; flex-direction: column; gap: 10px; }
+      .scale-row { display: flex; align-items: flex-end; gap: 16px; }
+      .scale-label { width: 92px; font-size: 12px; font-weight: 600; text-align: right; }
+      .scale-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+      .scale-cell .frame {
+        display: grid; place-items: center; background: #fbf9f3;
+        border: 1px solid #e2ddcf; border-radius: 8px; overflow: hidden;
+      }
+      .scale-cell .size { font-size: 10px; color: #7b8579; }
+      .all-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+      .all-card {
+        background: #fbf9f3; border: 1px solid #e2ddcf; border-radius: 12px;
+        padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center;
+      }
+      .all-card .tree { width: 92px; height: 92px; }
+      .all-card .name { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.2; margin-top: 4px; }
+      .all-card .id { font-size: 9px; color: #7b8579; }
+      .withered-strip { display: flex; gap: 10px; }
+      .withered-card {
+        background: #eceae2; border: 1px solid #d5d2c5; border-radius: 12px;
+        padding: 8px; display: flex; flex-direction: column; align-items: center; width: 120px;
+      }
+      .withered-card .tree { width: 96px; height: 96px; }
+      .withered-card .name { font-size: 10px; color: #5c665b; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/audit/tree-sheet.jsx"></script>
+  </body>
+</html>

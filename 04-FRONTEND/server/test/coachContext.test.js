@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatCoachContext } from '../services/coachContext.js'
-import { buildFallbackCoachReply, buildGoalCoachReply } from '../services/coachFallback.js'
+import { buildFallbackCoachReply, buildGoalCoachReply, groundCoachReply } from '../services/coachFallback.js'
 
 const goals = [
   {
@@ -71,5 +71,24 @@ describe('coach fallback with goal context', () => {
   it('keeps the generic reply when there is no goal context', () => {
     const reply = buildFallbackCoachReply({ message: 'What should I work on next?', goals: [] })
     expect(reply).toMatch(/small action/i)
+  })
+
+  it('replaces an ungrounded model next-step reply with the goal reply', () => {
+    const reply = groundCoachReply({
+      reply: 'Pick your top priority task and start it now.',
+      message: 'What should I work on next?',
+      goals,
+    })
+    expect(reply).toContain('Finish Systems Exam')
+    expect(reply).toContain('Review OS scheduling')
+  })
+
+  it('keeps a model reply that names the goal and next step', () => {
+    const good = 'Start the "Review OS scheduling" step for "Finish Systems Exam" now.'
+    expect(groundCoachReply({ reply: good, message: 'What should I work on next?', goals })).toBe(good)
+  })
+
+  it('leaves non-goal messages unchanged', () => {
+    expect(groundCoachReply({ reply: 'Hi there!', message: 'Hello', goals })).toBe('Hi there!')
   })
 })

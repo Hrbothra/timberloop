@@ -22,7 +22,7 @@ import {
  *
  * Nothing leaves the browser: no frames are uploaded and no images are stored.
  *
- * States: idle | loading | focused | away | noface | unavailable
+ * States: idle | loading | focused | away | noface | multiple | unavailable
  */
 // Assets ship with the app (public/mediapipe, public/models): no CDN call, so
 // eye tracking also works offline and inside the desktop shell.
@@ -210,7 +210,8 @@ export default function useGazeTracking(videoRef, { enabled = false, onStateChan
         return
       }
       runtime.frame += 1
-      const landmarks = result?.faceLandmarks?.[0]
+      const faces = result?.faceLandmarks || []
+      const landmarks = faces[0]
       const matrix = result?.facialTransformationMatrixes?.[0]
 
       if (!landmarks) {
@@ -222,6 +223,11 @@ export default function useGazeTracking(videoRef, { enabled = false, onStateChan
         return
       }
       runtime.faceLostSince = 0
+      if (faces.length > 1) {
+        runtime.awaySince = 0
+        publish('multiple', { face: true, faceCount: faces.length, gazeScore: 0 })
+        return
+      }
 
       const left = eyeSample(landmarks, L_OUTER, L_INNER, L_IRIS, L_UPPER, L_LOWER)
       const right = eyeSample(landmarks, R_OUTER, R_INNER, R_IRIS, R_UPPER, R_LOWER)
@@ -266,6 +272,7 @@ export default function useGazeTracking(videoRef, { enabled = false, onStateChan
       if (runtime.frame % 2 === 0) {
         publish(sustainedAway ? 'away' : 'focused', {
           face: true,
+          faceCount: 1,
           gazeX,
           gazeY,
           irisX: irises.x,
@@ -280,6 +287,7 @@ export default function useGazeTracking(videoRef, { enabled = false, onStateChan
       } else if (sustainedAway !== (runtime.status === 'away')) {
         publish(sustainedAway ? 'away' : 'focused', {
           face: true,
+          faceCount: 1,
           gazeX,
           gazeY,
           irisX: irises.x,
@@ -324,7 +332,7 @@ export default function useGazeTracking(videoRef, { enabled = false, onStateChan
         const options = (delegate) => ({
           baseOptions: { modelAssetPath: MODEL_URL, delegate },
           runningMode: 'VIDEO',
-          numFaces: 1,
+          numFaces: 2,
           outputFaceBlendshapes: true,
           outputFacialTransformationMatrixes: true,
         })

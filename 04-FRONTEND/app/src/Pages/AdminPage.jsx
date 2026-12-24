@@ -75,7 +75,7 @@ export default function AdminPage() {
 
   if (loading && !overview && !forbidden) {
     return (
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="mx-auto w-[90vw] max-w-none py-10">
         <div className="h-8 w-56 animate-pulse rounded bg-surface2" />
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => <div key={i} className="h-24 animate-pulse rounded-lg2 bg-surface2" />)}
@@ -101,7 +101,7 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <div className="mx-auto w-[90vw] max-w-none py-6">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow mb-1">Admin</p>
@@ -123,23 +123,23 @@ export default function AdminPage() {
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr,1fr]">
-          <section className="rounded-lg2 border border-line bg-surface p-5">
-            <div className="mb-4 flex items-center justify-between">
+          <section className="min-w-0 rounded-lg2 border border-line bg-surface p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <h2 className="font-display text-lg font-semibold text-ink">Focus minutes · last 7 days</h2>
               <span className="text-xs text-muted">all users</span>
             </div>
-            <div className="flex h-40 items-end gap-3" role="img" aria-label="Focus minutes over the last 7 days">
+            <div className="flex h-40 items-end gap-1.5 sm:gap-3" role="img" aria-label="Focus minutes over the last 7 days">
               {(overview?.daily || []).map((d) => (
-                <div key={d.day} className="flex flex-1 flex-col items-center gap-1.5">
-                  <span className="text-[10px] font-semibold text-muted">{d.minutes}m</span>
+                <div key={d.day} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
+                  <span className="text-[9px] font-semibold text-muted sm:text-[10px]">{d.minutes}m</span>
                   <div className="flex w-full items-end justify-center" style={{ height: '100px' }}>
                     <div
-                      className="w-7 rounded-t-md bg-brand-600/80 transition-all"
+                      className="w-4 max-w-full rounded-t-md bg-brand-600/80 transition-all sm:w-7"
                       style={{ height: `${Math.max(4, (d.minutes / maxMinutes) * 100)}%` }}
                       title={`${d.day}: ${d.minutes} min across ${d.sessions} sessions`}
                     />
                   </div>
-                  <span className="text-[10px] text-faint">{new Date(`${d.day}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })}</span>
+                  <span className="text-[9px] text-faint sm:text-[10px]">{new Date(`${d.day}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })}</span>
                 </div>
               ))}
             </div>
@@ -147,10 +147,11 @@ export default function AdminPage() {
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-muted">Top users by XP</h3>
               <ul className="space-y-1.5">
                 {(overview?.topUsers || []).map((u, i) => (
-                  <li key={u.id} className="flex items-center justify-between text-sm">
-                    <span className="truncate text-ink">
-                      <span className="mr-2 text-xs font-semibold text-faint">#{i + 1}</span>
-                      {u.email} {u.role === 'admin' && <span className="chip chip--accent ml-1 text-[10px]">admin</span>}
+                  <li key={u.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="shrink-0 text-xs font-semibold text-faint">#{i + 1}</span>
+                      <span className="truncate text-ink">{u.email}</span>
+                      {u.role === 'admin' && <span className="chip chip--accent shrink-0 text-[10px]">admin</span>}
                     </span>
                     <span className="shrink-0 text-xs text-muted">{u.xp} XP · {u.sessions} sessions</span>
                   </li>
@@ -159,7 +160,7 @@ export default function AdminPage() {
             </div>
           </section>
 
-          <section className="rounded-lg2 border border-line bg-surface p-5">
+          <section className="min-w-0 rounded-lg2 border border-line bg-surface p-4 sm:p-5">
             <h2 className="mb-3 font-display text-lg font-semibold text-ink">Recent admin activity</h2>
             <ul className="space-y-2.5">
               {(activity?.events || []).slice(0, 8).map((ev) => (
@@ -176,18 +177,18 @@ export default function AdminPage() {
           </section>
         </div>
 
-        <section className="mt-6 rounded-lg2 border border-line bg-surface p-5">
+        <section className="mt-6 min-w-0 rounded-lg2 border border-line bg-surface p-4 sm:p-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-lg font-semibold text-ink">Users</h2>
-            <form onSubmit={onSearch} className="flex items-center gap-2">
+            <form onSubmit={onSearch} className="flex w-full items-center gap-2 sm:w-auto">
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search email or username"
                 aria-label="Search users"
-                className="w-56 rounded-full border border-control-border bg-surface2/60 px-3 py-1.5 text-xs text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="w-full min-w-0 flex-1 rounded-full border border-control-border bg-surface2/60 px-3 py-1.5 text-xs text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-brand-500 sm:w-56 sm:flex-none"
               />
-              <button type="submit" className="btn btn--secondary btn--sm">Search</button>
+              <button type="submit" className="btn btn--secondary btn--sm shrink-0">Search</button>
             </form>
           </div>
           <div className="overflow-x-auto">

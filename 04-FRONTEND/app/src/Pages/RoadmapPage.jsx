@@ -64,7 +64,7 @@ export default function RoadmapPage() {
     if (res.ok) {
       toast.success({
         title: res.source === 'ai' ? 'AI roadmap ready' : 'Roadmap generated',
-        description: `${res.nodes} steps across phases — ${res.source === 'ai' ? 'planned by AI for your goal.' : 'AI is offline, so a smart template was used.'}`,
+        description: `${res.nodes} steps across phases — ${res.source === 'ai' ? 'planned by AI for your goal.' : 'AI was slow or offline, so a planning template was used.'}`,
       })
     } else {
       toast.error({ title: 'Could not generate roadmap', description: res.message })
@@ -91,7 +91,7 @@ export default function RoadmapPage() {
   return (
     <div className="min-h-screen bg-canvas">
       {/* Top Breadcrumb & Goal Info */}
-      <div className="mx-auto max-w-5xl px-4 pt-6 sm:px-6">
+      <div className="mx-auto w-[90vw] max-w-none pt-6">
         <button
           onClick={() => navigate('/goals')}
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink transition-colors mb-3"
@@ -133,18 +133,43 @@ export default function RoadmapPage() {
       {roadmap && progress && nodes.length > 0 && <ProgressHeader progress={progress} roadmap={roadmap} />}
 
       {/* Main Roadmap Area */}
-      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+      <div className="mx-auto w-[90vw] max-w-none py-6">
         {loading && (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-16 rounded-lg2 border border-line bg-surface animate-pulse" />
-            ))}
-          </div>
+          creating ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg2 border border-line bg-surface py-10 text-center" role="status" aria-live="polite">
+              <span className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-brand-600" aria-hidden="true" />
+              <p className="text-sm font-semibold text-ink">Building your roadmap…</p>
+              <p className="text-xs text-muted">This takes a few seconds. A planning template is used if AI is slow.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-16 rounded-lg2 border border-line bg-surface animate-pulse" />
+              ))}
+            </div>
+          )
         )}
 
         {!loading && error && !roadmap && (
-          <div className="rounded-lg2 border border-danger/30 bg-danger/5 p-4 text-sm text-danger">
-            {error}
+          <div className="rounded-lg2 border border-danger/30 bg-danger/5 p-4 text-sm text-danger" role="alert">
+            <p>{error}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleCreateRoadmap}
+                disabled={creating}
+                className="btn btn--primary btn--sm"
+              >
+                Generate roadmap
+              </button>
+              <button
+                type="button"
+                onClick={() => fetchRoadmap(goalId)}
+                className="btn btn--secondary btn--sm"
+              >
+                Reload
+              </button>
+            </div>
           </div>
         )}
 
@@ -181,7 +206,7 @@ export default function RoadmapPage() {
               {creating ? 'Generating…' : 'Generate AI Roadmap'}
             </button>
             <p className="mt-2 text-xs text-faint">
-              Uses your local AI model, or a built-in planning template when it is offline.
+              Uses your local AI model. Falls back to a planning template if AI is slow or offline.
             </p>
           </div>
         )}

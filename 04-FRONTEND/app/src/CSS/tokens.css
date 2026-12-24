@@ -1,103 +1,133 @@
 /**
- * TIMBERLOOP DESIGN TOKENS — single source, ≤200 lines.
+ * TIMBERLOOP DESIGN TOKENS — one source for light + dark themes.
  *
- * One token file drives every surface in the app. Tailwind maps these via
- * tailwind.config.js (theme.extend); raw CSS custom properties are provided
- * for non-Tailwind contexts (inline, 3D, dynamic). Every value below was
- * contrast-checked to WCAG 2.2 AA — see the paired tables in the gate report.
- *
- * Citations:
- *  // ui-ux-pro-max skill: color ramp + semantic token guidance, §Tokens
- *  // framer-motion-react skill: transition default tiers, §Transitions
- *  // ui-ux-pro-max skill: type scale + spacing, §Typography / §Spacing
+ * Identity: deep-forest field journal. Warm paper canvas in light mode,
+ * near-black green in dark mode, evergreen ink, moss accents. Tailwind maps
+ * the channel triplets below via tailwind.config.js; raw CSS also reads the
+ * hex tokens. Contrast checked against WCAG 2.2 AA.
  */
 
+/* ── Self-hosted typefaces (variable, Latin subset, OFL in /fonts) ── */
+@font-face {
+  font-family: 'Bricolage Grotesque Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('/fonts/bricolage-grotesque-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Karla Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('/fonts/karla-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  /* ── Color · primary (evergreen) ──────────────────────────────────────────
-   * // ui-ux-pro-max skill: 5-step tint/shade ramp around a primary, §Tokens *
-   * 50..900 full ramp; 600 is the primary action, 500 for hover/ring.         */
-  --c-primary-50:  #EFF6EE;
-  --c-primary-100: #DCEDDA;
-  --c-primary-200: #BBDCB4;
-  --c-primary-300: #93C68B;
-  --c-primary-400: #62A767;
-  --c-primary-500: #3E844E;   /* focus ring */
-  --c-primary-600: #2F6C41;   /* primary button */
-  --c-primary-700: #27573A;
-  --c-primary-800: #1F4530;
-  --c-primary-900: #152E20;
+  /* ── Brand · vibrant sunlit wildlife ramp ── */
+  --c-primary-50:  #EBF8EF;
+  --c-primary-100: #D2F0DA;
+  --c-primary-200: #A6DFB6;
+  --c-primary-300: #72C88E;
+  --c-primary-400: #3FAE68;
+  --c-primary-500: #23904F;
+  --c-primary-600: #177842;   /* primary action */
+  --c-primary-700: #135B34;
+  --c-primary-800: #0F4629;
+  --c-primary-900: #0A301C;
 
-  /* ── Color · secondary (deep forest, immersive) ───────────────────────────
-   * // ui-ux-pro-max skill: contrast-safe dark surfaces, §Tokens             */
-  --c-secondary-700: #1E4231;
-  --c-secondary-800: #173526;
-  --c-secondary-900: #122A1E;  /* timer / deep panels */
-  --c-secondary-950: #0D2017;
+  /* ── Deep forest surfaces (rails, hero modules) ── */
+  --c-secondary-700: #1B4E38;
+  --c-secondary-800: #123828;
+  --c-secondary-900: #0C251B;
+  --c-secondary-950: #081A12;
 
-  /* ── Color · accent (warm reward) ─────────────────────────────────────────
-   * // ui-ux-pro-max skill: accent confined to emphasis, not body text, §Tokens
-   * Text on accent-500 uses INK (5.21:1), not white (2.84:1 FAIL).           */
-  --c-accent-100: #FBEED9;
-  --c-accent-200: #F5DCB0;
-  --c-accent-300: #E9BE76;
-  --c-accent-400: #DEA24A;
-  --c-accent-500: #D08A3C;   /* reward chip / icon — pair with ink */
-  --c-accent-600: #B46D2A;
-  --c-accent-700: #8F5220;
+  /* ── Accent · sunlit amber & wildflower reward ── */
+  --c-accent-100: #FFF3DA;
+  --c-accent-200: #FDE2AC;
+  --c-accent-300: #F8C66D;
+  --c-accent-400: #F2A83B;
+  --c-accent-500: #DF8A1E;
+  --c-accent-600: #C06C12;
+  --c-accent-700: #934E0C;
 
-  /* ── Color · semantic ───────────────────────────────────────────────────── *
-   * // ui-ux-pro-max skill: semantic tokens carry a status meaning, §Tokens  */
-  --c-success: #216E37;   /* semantic text color; contrast checked with axe */
-  --c-warning: #E0A63E;   /* pair with ink, not white */
-  --c-danger:  #C62828;   /* semantic text color; contrast checked with axe */
-  --c-success-rgb: 33 110 55;
-  --c-danger-rgb: 198 40 40;
-  --c-focus:   #3E844E;   /* brand-500 — non-text 3.97:1 */
-  --c-reward:  #D08A3C;   /* same as accent-500 */
-  --c-xp:      #2F6C41;   /* XP figures use primary-600 */
+  /* ── Botanical variance accents (charts, rarities, category pills) ── */
+  --c-teal-soft:  #D7ECEA;
+  --c-teal-mid:   #2D7A78;
+  --c-teal-deep:  #1B5554;
+  --c-plum-soft:  #EFE5F2;
+  --c-plum-mid:   #7A4E86;
+  --c-plum-deep:  #563261;
+  --c-terra-soft: #F7E4DC;
+  --c-terra-mid:  #B85D3B;
+  --c-terra-deep: #8A3F23;
+  --c-sky-soft:   #E1EEF5;
+  --c-sky-mid:    #3D7394;
+  --c-sky-deep:   #264E68;
 
-  /* ── Neutrals ───────────────────────────────────────────────────────────── */
-  --c-canvas:   #ECF1E8;  /* app background */
-  --c-surface:  #FFFFFF;  /* raised surface */
-  --c-surface2: #F6F9F2;  /* inset / secondary surface */
-  --c-ink:      #1C2B22;  /* primary text — 12.9:1 on canvas, 14.8:1 on white */
-  --c-muted:    #5E7264;  /* secondary text — 4.5:1 on canvas, 5.16:1 on white */
-  --c-faint:    #57705F;  /* tertiary text — 4.71:1 canvas, 5.40:1 white
-                           * (darkened from #8AA095: was 2.43:1, FAIL) */
-  --c-line:     #DDE6DA;  /* borders / hairlines */
-  --c-line2:    #E7EEE3;  /* softer decorative borders */
-  --c-control-border: #82927F; /* interactive boundaries; >=3:1 on light surfaces */
+  /* ── Semantic ── */
+  --c-success: #1E6B3D;
+  --c-warning: #B36B12;
+  --c-danger:  #B3231A;
+  --c-success-rgb: 30 107 61;
+  --c-danger-rgb: 179 35 26;
+  --c-focus:   #2F6B45;
+  --c-reward:  #D08A3C;
+  --c-xp:      #2F6B45;
+  --c-eyebrow-rgb: 31 76 53;
 
-  /* ── Neutrals · RGB channels for Tailwind ──────────────────────────────── *
-   * tailwind.config.js maps `bg-canvas`, `text-ink`, `border-line`, … to
-   * rgb(var(--c-*-rgb) / <alpha-value>) so a single utility works in both
-   * themes and still accepts `/opacity` modifiers. Keep in sync with the hex
-   * values above — the hexes are for raw CSS, the triplets for Tailwind.      */
-  --c-canvas-rgb:   236 241 232;
-  --c-surface-rgb:  255 255 255;
-  --c-surface2-rgb: 246 249 242;
-  --c-ink-rgb:      28 43 34;
-  --c-muted-rgb:    94 114 100;
-  --c-faint-rgb:    87 112 95;
-  --c-line-rgb:     221 230 218;
-  --c-line2-rgb:    231 238 227;
-  --c-control-border-rgb: 130 146 127;
+  /* ── Neutrals · warm paper + evergreen ink ── */
+  --c-canvas:   #F3EFE4;
+  --c-surface:  #FBF9F3;
+  --c-surface2: #EAE5D6;
+  --c-ink:      #14241B;
+  --c-muted:    #4F6154;
+  --c-faint:    #586B5D;
+  --c-line:     #D8D2C1;
+  --c-line2:    #E4DFD0;
+  --c-control-border: #6F8273;
 
-  /* ── Type scale · modular ratio 1.25, base 16px ─────────────────────────── *
-   * // ui-ux-pro-max skill: 1.25 modular scale, §Typography                  *
-   * display .h1 .h2 .h3 .body .caption + .numeric-mono for timer/XP figures  */
-  --type-display:   clamp(2.4rem, 4.5vw, 3.125rem);   /* 38.4–50px (1.25^4) */
-  --type-h1:        clamp(1.875rem, 3vw, 2.5rem);     /* 30–40px (1.25^3)   */
-  --type-h2:        1.5rem;                            /* 24px  (1.25^2)    */
-  --type-h3:        1.2rem;                            /* 19.2px(1.25^1)    */
-  --type-body:      1rem;                              /* 16px  (base)      */
-  --type-caption:   0.825rem;                          /* 13.2px            */
-  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
-  --type-numeric-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --type-numeric-size: 1.25rem;                        /* monospace figures  */
+  /* Tailwind channel triplets — keep in sync with the hexes above */
+  --c-canvas-rgb:   243 239 228;
+  --c-surface-rgb:  251 249 243;
+  --c-surface2-rgb: 234 229 214;
+  --c-ink-rgb:      20 36 27;
+  --c-muted-rgb:    79 97 84;
+  --c-faint-rgb:    88 107 93;
+  --c-line-rgb:     216 210 193;
+  --c-line2-rgb:    228 223 208;
+  --c-control-border-rgb: 111 130 115;
 
-  /* ── Spacing · 8pt grid ────────────────────────────────────────────────── *
-   * // ui-ux-pro-max skill: 8pt spacing grid, §Spacing                       */
+  /* ── Action tokens (buttons flip in dark mode) ── */
+  --c-btn-bg: #1F4C35;
+  --c-btn-bg-hover: #173B29;
+  --c-btn-ink: #F7F3E7;
+
+  /* ── App rail (always deep forest) ── */
+  --c-rail: #0B1912;
+  --c-rail-ink: #F2EFE3;
+  --c-rail-muted: #A8BBA9;
+  --c-rail-line: rgba(242, 239, 227, 0.12);
+  --c-rail-active: rgba(191, 213, 155, 0.14);
+  --c-moss: #BFD59B;
+  --c-moss-ink: #0B1912;
+  --c-rail-w: 248px;
+
+  /* ── Type ── */
+  --type-display:   clamp(2.4rem, 4.5vw, 3.125rem);
+  --type-h1:        clamp(1.875rem, 3vw, 2.5rem);
+  --type-h2:        1.5rem;
+  --type-h3:        1.2rem;
+  --type-body:      1rem;
+  --type-caption:   0.825rem;
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', 'Trebuchet MS', sans-serif;
+  --font-body: 'Karla Variable', 'Karla', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --type-numeric-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --type-numeric-size: 1.25rem;
+
+  /* ── Spacing (8pt grid) ── */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -107,86 +137,73 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* ── Radius · ≤3 named ─────────────────────────────────────────────────── *
-   * // ui-ux-pro-max skill: 2–3 named radii, §Radius                         */
-  --radius-sm:  6px;   /* inputs, chips */
-  --radius-md:  10px;  /* cards, panels */
-  --radius-lg:  16px;  /* modals, hero */
+  /* ── Radius ── */
+  --radius-sm:  6px;
+  --radius-md:  10px;
+  --radius-lg:  18px;
+  --radius-xl:  22px;
 
-  /* ── Elevation · 3 named shadows ───────────────────────────────────────── *
-   * // ui-ux-pro-max skill: 3 elevation levels, §Elevation                   */
-  --shadow-1: 0 1px 2px rgba(21, 46, 32, 0.06);
-  --shadow-2: 0 4px 12px rgba(21, 46, 32, 0.08);
-  --shadow-3: 0 16px 40px rgba(21, 46, 32, 0.14);
+  /* ── Elevation (flat surfaces; overlay shadows only) ── */
+  --shadow-1: none;
+  --shadow-2: 0 10px 30px rgba(11, 25, 18, 0.12);
+  --shadow-3: 0 24px 64px rgba(11, 25, 18, 0.22);
 
-  /* ── Motion · exactly 3 tiers ──────────────────────────────────────────── *
-   * // framer-motion-react skill: transition + duration defaults, §Transitions
-   * Micro = hover/press; Transition = panel/page; Celebratory = reward.       */
-  --motion-micro:        150ms ease-out;   /* 120–180ms  */
-  --motion-transition:   300ms ease-in-out;/* 250–350ms  */
-  --motion-celebratory:  650ms cubic-bezier(0.22, 1, 0.36, 1); /* 500–800ms */
+  /* ── Motion tiers ── */
+  --motion-micro:        150ms ease-out;
+  --motion-transition:   300ms ease-in-out;
+  --motion-celebratory:  650ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* ── Breakpoints ───────────────────────────────────────────────────────── *
-   * // ui-ux-pro-max skill: responsive breakpoints, §Responsive              */
+  /* ── Breakpoints ── */
   --bp-sm: 640px;
   --bp-md: 768px;
   --bp-lg: 1024px;
   --bp-xl: 1280px;
 
-  /* ── Focus ring · one consistent, token-defined style ─────────────────── *
-   * // ui-ux-pro-max skill: visible focus, §Accessibility                    *
-   * 3.97:1 against canvas (≥3:1 non-text AA). Medium-thick, off-canvas.      */
+  /* ── Focus ring ── */
   --focus-ring-color: var(--c-focus);
   --focus-ring-width: 3px;
   --focus-ring-offset: 2px;
 }
 
-/* ═══ DARK MODE OVERRIDES ═══════════════════════════════════════════════════ */
-/* Activated by adding `.dark` to <html> — see State/themeStore.js applyTheme().
- * Contrast check on the final values (WCAG 2.2 AA, body text 4.5:1):
- *   ink   #E8EFE8 on surface #182419 → ≈13.0:1
- *   muted #A8BBA9 on surface #182419 → ≈8.4:1
- *   faint #839D85 on surface #182419 → ≈5.4:1
- *   focus #7FCA91 on canvas  #101A12 → ≈8.5:1 (non-text ≥3:1) */
+/* ═══ DARK MODE ═══════════════════════════════════════════════════════════════ */
 :root.dark {
-  /* Surface tokens — deep forest green, not pure black */
-  --c-canvas:   #101A12;
-  --c-surface:  #182419;
-  --c-surface2: #1C2C1E;
+  --c-canvas:   #07110B;
+  --c-surface:  #0C1A12;
+  --c-surface2: #11251A;
+  --c-ink:      #F1ECDD;
+  --c-muted:    #B3C5B6;
+  --c-faint:    #91A897;
+  --c-line:     #20362A;
+  --c-line2:    #182B20;
+  --c-control-border: #647C6B;
+  --c-success: #86D39A;
+  --c-danger:  #FF8C8C;
+  --c-success-rgb: 134 211 154;
+  --c-danger-rgb: 255 140 140;
 
-  /* Text — maintain AA contrast on dark surfaces */
-  --c-ink:      #E8EFE8;
-  --c-muted:    #A8BBA9;
-  --c-faint:    #839D85;
-  --c-line:     #2A3D2C;
-  --c-line2:    #243526;
-  --c-control-border: #5F7A63; /* >=3:1 on dark surfaces */
-  --c-success: #7FC891;
-  --c-danger:  #FF7373;
-  --c-success-rgb: 127 200 145;
-  --c-danger-rgb: 255 115 115;
+  --c-canvas-rgb:   7 17 11;
+  --c-surface-rgb:  12 26 18;
+  --c-surface2-rgb: 17 37 26;
+  --c-ink-rgb:      241 236 221;
+  --c-muted-rgb:    179 197 182;
+  --c-faint-rgb:    145 168 151;
+  --c-line-rgb:     32 54 42;
+  --c-line2-rgb:    24 43 32;
+  --c-control-border-rgb: 100 124 107;
 
-  /* Tailwind channel triplets — same values as the hexes above */
-  --c-canvas-rgb:   16 26 18;
-  --c-surface-rgb:  24 36 25;
-  --c-surface2-rgb: 28 44 30;
-  --c-ink-rgb:      232 239 232;
-  --c-muted-rgb:    168 187 169;
-  --c-faint-rgb:    131 157 133;
-  --c-line-rgb:     42 61 44;
-  --c-line2-rgb:    36 53 38;
-  --c-control-border-rgb: 95 122 99;
+  --c-btn-bg: #BFD59B;
+  --c-btn-bg-hover: #CFE2AE;
+  --c-btn-ink: #0B1912;
 
-  /* Elevation reads as a darker halo on dark surfaces */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.50);
-  --shadow-3: 0 18px 44px rgba(0, 0, 0, 0.60);
+  --shadow-1: none;
+  --shadow-2: 0 14px 36px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 26px 68px rgba(0, 0, 0, 0.65);
 
-  /* Focus ring */
-  --c-focus:    #7FCA91;
+  --c-focus: #A9C98B;
+  --c-eyebrow-rgb: 185 210 150;
 }
 
-/* Focus ring applied once, everywhere (not per-component). */
+/* Focus ring applied once, everywhere. */
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);

@@ -16,6 +16,7 @@ import { useServerStore } from '../State/serverStore.js'
 import { useUserStore } from '../State/userStore.js'
 import { useForestStore, SPECIES_CATALOG } from '../State/forestStore.js'
 import { useShopStore } from '../State/shopStore.js'
+import { cosmeticTitle } from '../State/cosmetics.js'
 import { useStatsStore } from '../State/statsStore.js'
 import { formatDuration, formatDate, DATE_LONG } from '../Utils/time.js'
 import ActivityHeatmap from '../Components/Account/ActivityHeatmap.jsx'
@@ -150,6 +151,8 @@ function ProfileSection() {
   const setDisplayName = useUserStore((s) => s.setDisplayName)
   const setAvatarInitial = useUserStore((s) => s.setAvatarInitial)
   const signOut = useUserStore((s) => s.signOut)
+  const equippedCosmetic = useShopStore((s) => s.equippedCosmetic) || null
+  const equippedTitle = cosmeticTitle(equippedCosmetic)
   const navigate = useNavigate()
 
   // Sign out for real: revoke the server session (best-effort), forget the
@@ -248,6 +251,9 @@ function ProfileSection() {
               <h1 className="text-3xl font-bold text-ink flex items-center gap-2">
                 {displayName || 'Traveler'}
               </h1>
+              {equippedTitle && (
+                <span className="chip chip--accent mt-1 inline-block text-[11px]">{equippedTitle}</span>
+              )}
               <p className="mt-1 text-sm text-muted">
                 {joinedAt ? `Joined ${formatDate(joinedAt, DATE_LONG)}` : 'New account'}
               </p>
@@ -304,6 +310,113 @@ function StatsOverview({ xp, streak, completedCount, totalMinutes, ownedSpeciesC
             <span className="metric__value">{s.value}</span>
           </div>
         ))}
+      </div>
+    </section>
+  )
+}
+
+/* ── Data & privacy: export or delete the account ─────────────────────────── */
+function DataPrivacySection() {
+  const navigate = useNavigate()
+  const signOut = useUserStore((s) => s.signOut)
+  const [busy, setBusy] = useState(null)
+  const [error, setError] = useState('')
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [confirmText, setConfirmText] = useState('')
+
+  const handleExport = useCallback(async () => {
+    if (busy) return
+    setBusy('export')
+    setError('')
+    try {
+      const r = await api.exportAccount()
+      if (!r.ok) {
+        setError(r.message || 'Could not export your data.')
+        return
+      }
+      const blob = new Blob([JSON.stringify(r.data, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `timberloop-export-${new Date().toISOString().slice(0, 10)}.json`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+    } catch {
+      setError('Could not export your data.')
+    } finally {
+      setBusy(null)
+    }
+  }, [busy])
+
+  const handleDelete = useCallback(async () => {
+    if (busy) return
+    if (confirmText.trim().toUpperCase() !== 'DELETE') {
+      setError('Type DELETE to confirm account deletion.')
+      return
+    }
+    setBusy('delete')
+    setError('')
+    try {
+      const r = await api.deleteAccount()
+      if (!r.ok) {
+        setError(r.message || 'Could not delete the account.')
+        return
+      }
+      unlinkServer()
+      signOut()
+      navigate('/login', { replace: true })
+    } catch {
+      setError('Could not delete the account.')
+    } finally {
+      setBusy(null)
+    }
+  }, [busy, confirmText, navigate, signOut])
+
+  return (
+    <section aria-label="Data and privacy">
+      <h2 className="eyebrow mb-4">Data &amp; privacy</h2>
+      <div className="panel panel--padded space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">Download my data</p>
+            <p className="text-xs text-muted">Get one JSON file with your sessions, forest, goals, chats and ranked history.</p>
+          </div>
+          <button type="button" onClick={handleExport} disabled={Boolean(busy)} className="btn btn--secondary btn--sm">
+            {busy === 'export' ? 'Preparing…' : 'Download JSON'}
+          </button>
+        </div>
+        <div className="hairline" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-semibold text-ink">Delete my account</p>
+            <p className="text-xs text-muted">This removes your account and all saved data. It cannot be undone.</p>
+          </div>
+          {!confirmOpen ? (
+            <button type="button" onClick={() => setConfirmOpen(true)} className="btn btn--ghost btn--sm text-danger">
+              Delete account…
+            </button>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                type="text"
+                value={confirmText}
+                onChange={(e) => { setConfirmText(e.target.value); setError('') }}
+                placeholder="Type DELETE"
+                aria-label="Type DELETE to confirm"
+                className="field w-36 text-sm"
+              />
+              <button type="button" onClick={handleDelete} disabled={Boolean(busy)} className="btn btn--primary btn--sm bg-danger">
+                {busy === 'delete' ? 'Deleting…' : 'Confirm delete'}
+              </button>
+              <button type="button" onClick={() => { setConfirmOpen(false); setConfirmText(''); setError('') }} className="btn btn--ghost btn--sm">
+                Cancel
+              </button>
+            </div>
+          )}
+        </div>
+        {error && <p role="alert" className="text-xs text-danger">{error}</p>}
       </div>
     </section>
   )
@@ -388,6 +501,10 @@ export default function AccountPage() {
 
         {/* ── Session History ── */}
         <SessionTimeline sessions={sessions} />
+        <div className="hairline my-8" />
+
+        {/* ── Data & privacy ── */}
+        <DataPrivacySection />
         <div className="hairline my-8" />
 
         {/* ── Achievements ── */}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildOllamaMessages, generateOllamaReply } from '../services/ollamaChat.js'
+import { buildOllamaMessages, generateOllamaReply, streamOllamaReply } from '../services/ollamaChat.js'
 import { COACH_SYSTEM } from '../services/coachPrompt.js'
 
 const jsonResponse = (body, status = 200) => ({
@@ -165,5 +165,36 @@ describe('Ollama chat request', () => {
       messages: [],
       fetchImpl,
     })).rejects.toThrow('Ollama request failed (404)')
+  })
+
+  it('streams newline-delimited Ollama chunks and asks for stream=true', async () => {
+    const lines = [
+      JSON.stringify({ message: { content: 'Start ' } }),
+      JSON.stringify({ message: { content: 'small.' } }),
+      JSON.stringify({ done: true }),
+    ].join('\n') + '\n'
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(lines.slice(0, 12)))
+        controller.enqueue(new TextEncoder().encode(lines.slice(12)))
+        controller.close()
+      },
+    })
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, status: 200, body })
+
+    const chunks = []
+    for await (const chunk of streamOllamaReply({
+      baseUrl: 'http://127.0.0.1:11434/',
+      model: 'lfm3-vl:latest',
+      messages: [{ role: 'user', content: 'How do I start?' }],
+      fetchImpl,
+    })) {
+      chunks.push(chunk)
+    }
+
+    expect(chunks.join('')).toBe('Start small.')
+    const [url, options] = fetchImpl.mock.calls[0]
+    expect(url).toBe('http://127.0.0.1:11434/api/chat')
+    expect(JSON.parse(options.body)).toMatchObject({ model: 'lfm3-vl:latest', stream: true })
   })
 })

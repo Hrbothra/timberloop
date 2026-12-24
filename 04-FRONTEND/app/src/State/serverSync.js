@@ -17,6 +17,7 @@ import { useShopStore } from './shopStore.js'
 import { useForestStore } from './forestStore.js'
 import { useServerStore } from './serverStore.js'
 import { useSessionStore } from './sessionStore.js'
+import { enqueueOffline, replayOfflineQueue } from './offlineQueue.js'
 
 /** Map a server tree row to the local forest-store shape. */
 function toLocalTree(t) {
@@ -72,12 +73,15 @@ export async function refreshShop() {
   if (!res.ok) return false
   const owned = res.data?.ownedSpecies || []
   const balances = res.data?.balances || {}
+  const cosmetics = res.data?.cosmetics || {}
   useServerStore.getState().setCatalog(res.data?.inventory)
   useShopStore.setState({
     // The free starter is always owned locally even before a purchase row exists.
     ownedSpecies: [...new Set(['oak', ...owned])],
     xp: Number(balances.xp) || 0,
     cosmetics: Number(balances.cosmeticCurrency) || 0,
+    ownedCosmetics: Array.isArray(cosmetics.owned) ? cosmetics.owned : [],
+    equippedCosmetic: cosmetics.equipped || null,
   })
   return true
 }
@@ -154,7 +158,11 @@ export async function registerServerSession(durationMinutes, extra = {}) {
 export async function syncCompleteSession({ sessionId, activeFocusSeconds }) {
   if (!sessionId) return null
   const res = await api.completeSession({ id: sessionId, activeFocusSeconds })
-  if (!res.ok) return null
+  if (!res.ok) {
+    // Offline: keep the completion and replay it when the network returns.
+    if (res.error === 'network') enqueueOffline('completeSession', { id: sessionId, activeFocusSeconds })
+    return null
+  }
   return res.data
 }
 
@@ -162,7 +170,10 @@ export async function syncCompleteSession({ sessionId, activeFocusSeconds }) {
 export async function syncPlantTree({ speciesId, outcome, focusMinutes, sessionId }) {
   if (!sessionId) return false
   const res = await api.plantTree({ speciesId, outcome, focusMinutes, sessionId })
-  if (!res.ok) return false
+  if (!res.ok) {
+    if (res.error === 'network') enqueueOffline('plantTree', { speciesId, outcome, focusMinutes, sessionId })
+    return false
+  }
   await refreshForest()
   return true
 }
@@ -182,6 +193,48 @@ export async function purchaseSpeciesOnServer(speciesId) {
   }
   await refreshShop()
   return { ok: true }
+}
+
+/** Buy a cosmetic title on the server (spends cosmetic currency). */
+export async function purchaseCosmeticOnServer(itemId) {
+  const res = await api.buyCosmetic(itemId)
+  if (!res.ok) return { ok: false, error: res.message || 'Purchase failed.' }
+  await refreshShop()
+  return { ok: true }
+}
+
+/** Equip (or unequip with null) a cosmetic title on the server. */
+export async function equipCosmeticOnServer(itemId) {
+  const res = await api.equipCosmetic(itemId)
+  if (!res.ok) return { ok: false, error: res.message || 'Could not equip this title.' }
+  await refreshShop()
+  return { ok: true }
+}
+
+/** Replay focus completions and tree plantings queued while offline. */
+export async function replayOfflineWork() {
+  const result = await replayOfflineQueue(async (action, payload) => {
+    if (action === 'completeSession') {
+      const res = await api.completeSession(payload)
+      return res.ok
+    }
+    if (action === 'plantTree') {
+      const res = await api.plantTree(payload)
+      if (res.ok) await refreshForest()
+      return res.ok
+    }
+    return true
+  })
+  if (result.replayed > 0) {
+    await Promise.allSettled([refreshBalances(), refreshStats()])
+  }
+  return result
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('online', () => {
+    replayOfflineWork().catch(() => {})
+  })
 }
 
 /** Forget all server-derived state (pairs with sign-out). */

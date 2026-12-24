@@ -14,7 +14,8 @@ import TreeArt from '../Components/TreeArt.jsx'
 import { useAppStore } from '../State/useAppStore.js'
 import { SHOP_ITEMS, useShopStore } from '../State/shopStore.js'
 import { useServerStore } from '../State/serverStore.js'
-import { purchaseSpeciesOnServer } from '../State/serverSync.js'
+import { purchaseSpeciesOnServer, purchaseCosmeticOnServer, equipCosmeticOnServer } from '../State/serverSync.js'
+import { COSMETIC_ITEMS, cosmeticTitle } from '../State/cosmetics.js'
 import { useToast } from '../Components/ui/Toast.jsx'
 
 /* Species for TreeArt thumbnails — SHOP_ITEMS ids already match TreeArt ids. */
@@ -38,7 +39,10 @@ export default function ShopPage() {
   const xp = useShopStore((s) => s.xp)
   const cosmetics = useShopStore((s) => s.cosmetics)
   const ownedSpecies = useShopStore((s) => s.ownedSpecies)
+  const ownedCosmetics = useShopStore((s) => s.ownedCosmetics) || []
+  const equippedCosmetic = useShopStore((s) => s.equippedCosmetic) || null
   const buySpecies = useShopStore((s) => s.buySpecies)
+  const [cosmeticBusy, setCosmeticBusy] = useState(null)
   const toast = useToast()
 
 const [justUnlocked, setJustUnlocked] = useState(null)
@@ -68,6 +72,43 @@ const [justUnlocked, setJustUnlocked] = useState(null)
   const total = SHOP_ITEMS.length
   const ownedCount = ownedSpecies.length
   const progress = Math.round((ownedCount / total) * 100)
+
+  const handleCosmeticBuy = async (item) => {
+    if (!linked) {
+      toast.error({ title: 'Sign in to buy', description: 'Cosmetic titles are saved on your account.' })
+      return
+    }
+    if (cosmeticBusy) return
+    setCosmeticBusy(item.id)
+    try {
+      const res = await purchaseCosmeticOnServer(item.id)
+      if (!res.ok) {
+        toast.error({ title: 'Purchase failed', description: res.error })
+        return
+      }
+      toast.success({ title: 'Title unlocked', description: `${item.name} is in your collection.` })
+    } finally {
+      setCosmeticBusy(null)
+    }
+  }
+
+  const handleCosmeticEquip = async (itemId) => {
+    if (cosmeticBusy) return
+    setCosmeticBusy(itemId || 'unequip')
+    try {
+      const res = await equipCosmeticOnServer(itemId)
+      if (!res.ok) {
+        toast.error({ title: 'Could not update title', description: res.error })
+        return
+      }
+      toast.success({
+        title: itemId ? 'Title equipped' : 'Title removed',
+        description: itemId ? `${cosmeticTitle(itemId) || 'Title'} now shows on your profile.` : 'Your profile shows no title now.',
+      })
+    } finally {
+      setCosmeticBusy(null)
+    }
+  }
 
   const handleUnlock = async (speciesId) => {
     // Double-purchase guard: ignore if already purchasing this species
@@ -253,6 +294,7 @@ const [justUnlocked, setJustUnlocked] = useState(null)
                     <TreeArt
                       species={item.speciesId}
                       stage="mature"
+                      seed={item.speciesId}
                       className="h-32 w-32"
                     />
                   </div>
@@ -287,7 +329,7 @@ const [justUnlocked, setJustUnlocked] = useState(null)
                             type="button"
                             disabled={!affordable || purchasing === item.speciesId}
                             onClick={() => handleUnlock(item.speciesId)}
-                            className={`btn w-full ${affordable && !purchasing ? 'btn--primary' : 'btn--secondary'} disabled:opacity-50`}
+                            className={`btn w-full ${affordable && !purchasing ? 'btn--primary' : 'btn--secondary'} disabled:opacity-60`}
                           >
                             {purchasing === item.speciesId
                               ? 'Unlocking…'
@@ -309,9 +351,77 @@ const [justUnlocked, setJustUnlocked] = useState(null)
         )}
       </section>
 
+      {/* Cosmetic titles (spend cosmetic points) */}
+      <section aria-label="Cosmetic titles" className="mt-10">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Cosmetics</p>
+          <h2 className="mt-1 font-display text-2xl font-semibold text-ink">Profile titles</h2>
+          <p className="mt-2 text-sm text-muted">
+            Spend cosmetic points from completed sessions on display titles for your profile and the leaderboard. You have {cosmetics.toLocaleString()} cosmetic points.
+          </p>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {COSMETIC_ITEMS.map((item) => {
+            const owned = ownedCosmetics.includes(item.id)
+            const equipped = equippedCosmetic === item.id
+            const affordable = cosmetics >= item.cost
+            return (
+              <article key={item.id} className="flex flex-col rounded-lg2 border border-line bg-surface p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-lg font-semibold text-ink">{item.name}</h3>
+                  {equipped ? (
+                    <span className="chip chip--success">Equipped</span>
+                  ) : owned ? (
+                    <span className="chip chip--muted">Owned</span>
+                  ) : null}
+                </div>
+                <p className="mt-2 flex-1 text-xs leading-relaxed text-muted">{item.blurb}</p>
+                <div className="mt-4 space-y-2">
+                  {!owned && (
+                    <button
+                      type="button"
+                      disabled={!affordable || Boolean(cosmeticBusy)}
+                      onClick={() => handleCosmeticBuy(item)}
+                      className={`btn w-full ${affordable ? 'btn--primary' : 'btn--secondary'} disabled:opacity-60`}
+                    >
+                      {cosmeticBusy === item.id ? 'Unlocking…' : `Unlock (${item.cost} cosmetic points)`}
+                    </button>
+                  )}
+                  {owned && !equipped && (
+                    <button
+                      type="button"
+                      disabled={Boolean(cosmeticBusy)}
+                      onClick={() => handleCosmeticEquip(item.id)}
+                      className="btn btn--secondary w-full"
+                    >
+                      Equip title
+                    </button>
+                  )}
+                  {equipped && (
+                    <button
+                      type="button"
+                      disabled={Boolean(cosmeticBusy)}
+                      onClick={() => handleCosmeticEquip(null)}
+                      className="btn btn--ghost w-full"
+                    >
+                      Remove title
+                    </button>
+                  )}
+                  {!owned && !affordable && (
+                    <p className="text-center text-xs text-muted">
+                      Need {(item.cost - cosmetics).toLocaleString()} more cosmetic points
+                    </p>
+                  )}
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="hairline mt-10 pt-6 text-center text-xs text-faint">
-        Earn XP by finishing focus sessions.
+        Earn XP and cosmetic points by finishing focus sessions.
       </footer>
 
       {/* Start session modal */}
@@ -390,7 +500,7 @@ const [justUnlocked, setJustUnlocked] = useState(null)
                     New tree unlocked!
                   </h2>
                   <div className="mx-auto mt-3 flex h-40 w-40 items-center justify-center rounded-full bg-brand-50">
-                    <TreeArt species={unlockReveal.speciesId} stage="fully" className="h-36 w-36" />
+                    <TreeArt species={unlockReveal.speciesId} stage="mature" seed={unlockReveal.speciesId} className="h-36 w-36" />
                   </div>
                   <h3 className="mt-3 font-display text-xl font-semibold text-ink">{unlockReveal.name}</h3>
                   <span className={`chip mt-2 ${RARITY_CHIP[unlockReveal.rarity] || 'chip--accent'}`}>

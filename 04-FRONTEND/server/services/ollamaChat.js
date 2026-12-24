@@ -93,3 +93,76 @@ export async function generateOllamaReply({
     clearTimeout(timeout)
   }
 }
+
+/**
+ * Stream an Ollama chat reply. Yields text chunks as they arrive.
+ * Ollama streams newline-delimited JSON objects with `message.content`.
+ */
+export async function* streamOllamaReply({
+  baseUrl,
+  model,
+  messages,
+  fetchImpl = fetch,
+  timeoutMs = 90_000,
+}) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), timeoutMs)
+
+  try {
+    const response = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        messages,
+        stream: true,
+        think: false,
+        options: { temperature: 0.4, num_predict: 256 },
+      }),
+      signal: controller.signal,
+    })
+
+    if (!response.ok) {
+      throw new Error(`Ollama request failed (${response.status})`)
+    }
+    if (!response.body) {
+      throw new Error('Ollama returned no response stream')
+    }
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let newline = buffer.indexOf('\n')
+      while (newline >= 0) {
+        const line = buffer.slice(0, newline).trim()
+        buffer = buffer.slice(newline + 1)
+        if (line) {
+          let json = null
+          try {
+            json = JSON.parse(line)
+          } catch {
+            json = null
+          }
+          const piece = json?.message?.content
+          if (typeof piece === 'string' && piece) yield piece
+        }
+        newline = buffer.indexOf('\n')
+      }
+    }
+    const tail = buffer.trim()
+    if (tail) {
+      try {
+        const piece = JSON.parse(tail)?.message?.content
+        if (typeof piece === 'string' && piece) yield piece
+      } catch {
+        // Ignore a partial JSON tail from a cut connection.
+      }
+    }
+  } finally {
+    clearTimeout(timeout)
+  }
+}

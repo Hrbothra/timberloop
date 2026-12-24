@@ -129,11 +129,38 @@ export function parseAiRoadmap(text) {
   return phases.length >= 2 ? phases : null
 }
 
+// Roadmap design rules distilled from goal-planning practice:
+// work backwards from the outcome, make each phase a verifiable milestone,
+// order phases so each unlocks the next, keep steps small, and estimate effort.
+const ROADMAP_SYSTEM_PROMPT = `You are a senior goal planner. Build one practical roadmap as JSON.
+
+How good roadmaps are built:
+1. Start from the finished outcome. A phase is a milestone you can prove you reached.
+2. Order phases so each one unlocks the next (foundation, practice, proof, sustain).
+3. Turn each phase into 2-3 concrete actions. Each action should fit 1-2 focus sessions.
+4. Make every title and description specific to the goal. No filler.
+5. Use realistic effort_minutes: phase 60-600, step 15-120.
+6. Always write 3 or 4 phases, with 2 or 3 steps in each phase.
+
+Example for "Learn to cook 5 weeknight meals":
+{"phases":[{"title":"Kitchen basics","description":"Set up tools and learn safe knife skills","effort_minutes":120,"steps":[{"title":"Pick 5 recipes","description":"Choose simple dishes you want to cook","effort_minutes":30},{"title":"Practice knife cuts","description":"Hold the knife correctly and cut onions and carrots","effort_minutes":45}]},{"title":"Cook with guidance","description":"Cook each recipe once while following every step","effort_minutes":180,"steps":[{"title":"Cook meals 1 and 2","description":"Follow the recipes and note what was hard","effort_minutes":60},{"title":"Cook meals 3 and 4","description":"Repeat with less looking at the recipe","effort_minutes":60}]},{"title":"Cook without notes","description":"Prepare all 5 meals from memory for friends","effort_minutes":180,"steps":[{"title":"Plan and shop","description":"Buy all ingredients for the five meals","effort_minutes":45},{"title":"Cook the full menu","description":"Serve all five dishes and collect feedback","effort_minutes":120}]}]}
+
+Reply with ONLY one JSON object in this exact shape: {"phases":[{"title":"...","description":"...","effort_minutes":90,"steps":[{"title":"...","description":"...","effort_minutes":30}]}]}`
+
+const TRACK_GUIDANCE = {
+  learning: 'Learning goal: map the fundamentals, guided practice, a small proof project, then review and sustain.',
+  fitness: 'Fitness goal: baseline, build a safe base, progressive overload, then test and maintain.',
+  career: 'Career goal: define the target, build proof of work, launch and outreach, then iterate.',
+  creative: 'Creative goal: choose craft and tools, daily drills, finish a portfolio piece, then share and refine.',
+  general: 'General goal: clarify the outcome, build habits, do the real work, then review and sustain.',
+}
+
 async function requestAiPhases(goal) {
   if (process.env.FF_ROADMAP_AI === 'off') return null
   const baseUrl = (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/+$/, '')
-  const model = process.env.OLLAMA_MODEL || 'lfm3-vl:latest'
+  const model = process.env.FF_ROADMAP_MODEL || process.env.OLLAMA_MODEL || 'lfm3-vl:latest'
   const timeoutMs = Number(process.env.FF_ROADMAP_AI_TIMEOUT_MS) || 30000
+  const track = inferTrack(goal)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
@@ -144,18 +171,24 @@ async function requestAiPhases(goal) {
       body: JSON.stringify({
         model,
         stream: false,
-        options: { temperature: 0.4, num_predict: 1200 },
+        // The local model thinks out loud by default. Disable that so it
+        // spends its time on the JSON answer instead of hidden reasoning.
+        think: false,
+        format: 'json',
+        // Give the reply enough room to finish: 8K context and no output cap
+        // (num_predict: -1 generates until the JSON object is complete).
+        options: { temperature: 0.2, top_p: 0.9, num_ctx: 8192, num_predict: -1 },
         messages: [
           {
             role: 'system',
-            content: 'You are a goal-planning coach. Reply with ONLY a JSON object, no prose. Shape: {"phases":[{"title":"...","description":"...","effort_minutes":60,"steps":[{"title":"...","description":"...","effort_minutes":45}]}]}. Give 3-4 ordered phases, each with 2-4 concrete, measurable steps specific to the goal. Phase titles are short (max 60 chars); step titles max 90 chars.',
+            content: `${ROADMAP_SYSTEM_PROMPT}\n\nGoal type guidance: ${TRACK_GUIDANCE[track]}`,
           },
           {
             role: 'user',
             content: JSON.stringify({
               goal: goal.title,
               details: goal.description || '',
-              category: goal.category || '',
+              category: goal.category || track,
               targetDate: goal.target_date || null,
               priority: goal.priority,
             }),

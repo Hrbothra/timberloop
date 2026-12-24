@@ -5,6 +5,18 @@ Date format: YYYY-MM-DD.
 
 ---
 
+## 2026-12-23 (verification pass) — Working-features audit verification
+
+Verification status at the end of this pass:
+
+- Server Vitest with PostgreSQL: **17 files, 114 passed, 0 skipped** (`.qa-run/verify-server-tests-pg2.log`)
+- Frontend lint/unit tests: **0 problems, 80 passed**; production build: exit 0 (`.qa-run/verify-build.log`)
+- Live API/browser pass: SMTP register/resend/verify/forgot/reset, real AI with local Ollama (`lfm3-vl:latest`), 5-minute sessions and duel join/settle, settings, goals, roadmap graph, shop Unlock, PWA offline shell, extension blocking, synthetic camera cases
+
+Key results and limits are recorded in `../Codebase-Guide/13-working-features-audit.md`.
+
+---
+
 ## 2026-10-21 (pass 2) — Blank-site hardening, tree detail + animations
 
 Verification status at the end of this pass:

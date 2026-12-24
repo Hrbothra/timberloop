@@ -45,39 +45,37 @@ Beyond the core timer, Focus Forge adds:
 
 ### Prerequisites
 
-- Node.js **v26+** (uses built-in `node:sqlite`)
+- Node.js **22.12+** (uses built-in `node:sqlite`)
+- Vite 8 is installed with the web app dependencies
 - npm
 - Python 3 (for AI retrieval; optional)
 - An OmniRoute / OpenAI-compatible model server for live AI coaching (optional)
 
 ### Install & Run
 
+**Easiest start:** on Windows, double-click `Start-Timberloop.cmd` in the project root. On any system, run from the project folder:
+
 ```bash
-# 1. Frontend dependencies
-cd 04-FRONTEND
-npm install
-
-# 2. Backend dependencies
-cd server
-npm install
-
-# 3. (Optional) Configure the AI coach
-cat > server/.env << EOF
-OMNIROUTE_API_KEY=your_key_here
-OMNIROUTE_BASE_URL=http://localhost:20128/v1
-OMNIROUTE_MODEL=auto
-EOF
-
-# 4. Start the backend (port 3001) — terminal A
-node server/index.js
-
-# 5. Start the frontend (port 5173) — terminal B
-npx vite
+node 04-FRONTEND/app/scripts/launch.mjs
 ```
 
-Open **http://localhost:5173**. Register an account and start your first focus session.
+It starts Ollama when it is installed, the API (port 3001) and the web app (port 5173) on the SQLite database, then opens the browser.
 
-> **Note:** `package.json` has no `dev` script (its scripts are stale Postgres-era); use `npx vite` directly.
+**First-time setup (fresh clone only):** install the dependencies once. On Windows, use Command Prompt or PowerShell, not Git Bash: in Git Bash, npm opens many short cmd windows while it runs install scripts.
+
+```bat
+cd 04-FRONTEND\app\config
+npm ci
+move node_modules ..\node_modules
+cd ..\..\server
+npm ci
+```
+
+On macOS or Linux use `mv node_modules ../node_modules`. The first `npm ci` installs the web app dependencies in `04-FRONTEND/app/config`; the `move` puts them in `04-FRONTEND/app/node_modules`, where the start scripts expect them. You can copy `server/.env.example` to `server/.env` to set the AI coach options. The local start uses SQLite even when `server/.env` says `USE_POSTGRES=true`.
+
+**Manual start without the browser:** `node 04-FRONTEND/app/scripts/dev.mjs` from the project folder. `npm run dev` in `04-FRONTEND/app/config` runs the same script.
+
+Open **http://localhost:5173**. Register an account and start your first focus session.
 
 ---
 
@@ -159,8 +157,8 @@ See the Product Decisions folder for detailed feature roadmap and open questions
 
 ## FAQ / Troubleshooting
 
-**Q: The Vite build fails (`npm run build`).**
-A: The `package.json` scripts are stale; use `npx vite build` directly or fix the scripts.
+**Q: The app does not start.**
+A: Install the dependencies once from the project root, then run `node 04-FRONTEND/app/scripts/launch.mjs`. Run the npm scripts (`npm run build`, `npm test`, `npm run lint`) in `04-FRONTEND/app/config`.
 
 **Q: The AI coach returns "model unavailable".**
 A: Ensure you have an OmniRoute/OpenAI‑compatible server running at the URL in `server/.env`, or set `OMNIROUTE_MODEL` to a valid model. The coach will fall back to retrieval‑only answers.
@@ -169,7 +167,7 @@ A: Ensure you have an OmniRoute/OpenAI‑compatible server running at the URL in
 A: This is a known issue in `State/forestStore.js` that causes the smoke test to fail; it does not affect runtime functionality.
 
 **Q: How do I reset my data?**
-A: Delete the SQLite file at `04-FRONTEND/server/data/focusforge.db` and clear `localStorage` (or register a new account).
+A: Delete the SQLite file at `04-FRONTEND/server/data/timberloop.db` and clear `localStorage` (or register a new account).
 
 **Q: Where can I find the source of truth for feature status?**
 A: Refer to the SRS document, which labels every claim with CONFIRMED, PARTIAL, UI ONLY, etc., based on the current runnable codebase.

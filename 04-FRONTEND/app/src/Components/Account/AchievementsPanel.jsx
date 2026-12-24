@@ -62,7 +62,7 @@ export default function AchievementsPanel({ sessions = [], trees = [], xp = 0, o
   const progress = Math.round((unlockedCount / ACHIEVEMENT_DEFS.length) * 100)
 
   return (
-    <section aria-label="Achievements" className={className}>
+    <section id="achievements" aria-label="Achievements" className={className}>
       <div className="mb-4 flex items-end justify-between">
         <div>
           <h2 className="eyebrow">Achievements</h2>

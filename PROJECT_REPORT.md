@@ -498,3 +498,919 @@ Still kept as reference docs (not reports): `14-DOCUMENTATION/API-Docs/REST.md`,
 3. After code changes, run `node 00-SCRIPTS/update-report-metrics.mjs` to refresh the auto-generated metrics blocks (lines of code, file counts, sizes, endpoints, tests, species stats).
 4. Re-run the affected test suites and update section 6 and section 7 with the new results and date.
 5. Keep this report factual: show measured numbers and label anything not checked as not checked.
+
+---
+
+## Part 1 — Preliminary pages and separate lists
+
+These are the sections that generally appear before Chapter 1 in an academic project report.
+No.    Section    What it contains
+1    Cover Page    Project title, student details, institution, department, academic year
+2    Title Page    Formal project title and submission details
+3    Certificate    Project completion certificate format
+4    Declaration    Student declaration of originality
+5    Approval Page    Approval/signature page, if required
+6    Acknowledgement    Thanks to guides, faculty, institution, contributors
+7    Abstract    Complete summary of Timberloop, its purpose, implementation, and outcomes
+8    Executive Summary    Expanded overview of the entire project
+9    Table of Contents    All chapters, sections, and subsections with page numbers
+10    List of Figures    Every figure, diagram, screenshot, and illustration
+11    List of Tables    Every table used in the report
+12    List of Flowcharts    All process and algorithm flowcharts, if separately required
+13    List of Abbreviations    Technical abbreviations and their full forms
+14    List of Symbols    Mathematical and technical symbols used
+15    List of Algorithms    Algorithms and pseudocode included in the report
+16    List of Code Listings    Important code snippets, if included
+17    Glossary    Definitions of important project-specific and technical terms
+Important: The table of contents, lists of figures, tables, etc. should be generated or updated after the document structure is finalized. Page numbers can be added during final formatting.
+
+### A. Abbreviations list
+
+We should collect every abbreviation used in the document, with its full form and context.
+
+Examples to investigate and include where relevant:
+Abbreviation    Full form
+AI    Artificial Intelligence
+API    Application Programming Interface
+CSS    Cascading Style Sheets
+DB    Database
+DOM    Document Object Model
+ER    Entity-Relationship
+HTML    HyperText Markup Language
+HTTP    HyperText Transfer Protocol
+HTTPS    HyperText Transfer Protocol Secure
+IDE    Integrated Development Environment
+JSON    JavaScript Object Notation
+JWT    JSON Web Token
+NLP    Natural Language Processing
+RAG    Retrieval-Augmented Generation
+REST    Representational State Transfer
+SQL    Structured Query Language
+UI    User Interface
+UX    User Experience
+URL    Uniform Resource Locator
+XP    Experience Points
+This is an initial list, not a claim that every abbreviation is used in the code.
+
+### B. Glossary of terms
+
+We should define project-specific terminology, such as:
+- Focus Session
+- Focus Timer
+- Virtual Forest
+- Tree Growth
+- Species
+- Virtual Currency
+- Experience Points
+- Gamification
+- AI Coach
+- Knowledge Base
+- Retrieval-Augmented Generation
+- Ranked Mode
+- Monk Mode
+- Session Persistence
+- Local Storage
+- API Endpoint
+- Authentication
+- State Management
+- Component
+- Middleware
+- Database Schema
+- Fallback Mechanism
+
+### C. List of diagrams to create later
+
+These are planned diagram specifications, not images that need to be created now.
+No.    Diagram
+1    Overall system architecture
+2    Application workflow
+3    Use case diagram
+4    Activity diagram
+5    Data Flow Diagram — Level 0
+6    Data Flow Diagram — Level 1
+7    Entity Relationship Diagram
+8    Class diagram, where applicable
+9    Component diagram
+10    Sequence diagram — authentication
+11    Sequence diagram — focus session
+12    Sequence diagram — AI Coach
+13    Focus timer state diagram
+14    Tree growth flowchart
+15    Gamification and reward flowchart
+16    Shop purchase flowchart
+17    AI retrieval workflow
+18    Database architecture
+19    Frontend/backend communication
+20    Deployment architecture
+
+### D. List of screenshots to capture later
+
+- Login page
+- Registration page
+- Main dashboard
+- Focus timer before starting
+- Active focus session
+- Paused focus session
+- Completed focus session
+- Session results
+- Forest view
+- Tree growth
+- Species catalogue
+- Shop page
+- Purchase interaction
+- AI Coach chat
+- Settings
+- Statistics
+- User profile
+- Ranked mode
+- Webcam permission interface
+- Empty forest state
+
+Only actual application screenshots should be used. If a feature is incomplete, its screenshot should not be presented as proof of a completed feature.
+
+### E. List of tables
+
+We should maintain a separate inventory of tables, including:
+1. Existing system comparison
+2. Proposed system advantages
+3. Hardware requirements
+4. Software requirements
+5. Functional requirements
+6. Non-functional requirements
+7. Technology stack
+8. Technology comparison
+9. Module descriptions
+10. Frontend component inventory
+11. Backend API inventory
+12. Database table descriptions
+13. Database field descriptions
+14. User roles and permissions
+15. Focus session states
+16. Reward and XP rules
+17. Species catalogue
+18. Shop and currency rules
+19. AI Coach architecture
+20. Test cases
+21. Test results
+22. Feature completion matrix
+23. Requirements traceability matrix
+24. Known limitations
+25. Future enhancements
+
+### F. List of algorithms and pseudocode
+
+We should document the actual algorithms wherever they exist.
+
+Potential entries:
+- Timer initialization
+- Timer countdown
+- Session completion
+- Session state management
+- Focus session recording
+- XP calculation
+- Reward calculation
+- Tree growth calculation
+- Species unlocking
+- Shop purchase
+- Statistics calculation
+- AI knowledge retrieval
+- Text similarity or TF-IDF retrieval
+- Authentication workflow
+- Webcam verification workflow
+
+Each algorithm should include its purpose, inputs, outputs, step-by-step explanation, pseudocode, implementation reference, and complexity analysis where appropriate.
+
+---
+
+## Part 2 — Main chapters
+
+This is the proposed comprehensive chapter inventory for the Timberloop master document. These are documentation chapters, not a requirement to use exactly the same chapter numbering in your final report. We can map them to your existing report format later.
+
+Chapter 1 — Introduction
+- Introduction to the project
+- Background of the project
+- Overview of productivity and focus-management applications
+- Introduction to Timberloop
+- Motivation behind the project
+- Purpose of the application
+- Project vision
+- Project goals
+- Scope of the project
+- Target users
+- Key features overview
+- Expected outcomes
+- Organization of the report
+
+Chapter 2 — Problem Definition and Objectives
+- Problem statement
+- Description of the existing problem
+- Problems with conventional productivity methods
+- Limitations of traditional focus timers
+- Challenges with maintaining consistency
+- Lack of engagement in productivity applications
+- Need for gamification
+- Need for progress visualization
+- Need for personalized assistance
+- Proposed solution
+- Primary objectives
+- Secondary objectives
+- Functional objectives
+- Technical objectives
+- Expected benefits
+- Project boundaries
+
+Chapter 3 — Background Study and Literature Review
+- Productivity management concepts
+- Focus and concentration
+- Time-management techniques
+- Pomodoro technique
+- Time blocking
+- Habit formation
+- Gamification in applications
+- Reward systems and motivation
+- Progress tracking
+- Digital gardens and virtual environments
+- AI-based productivity assistance
+- Retrieval-Augmented Generation
+- Knowledge retrieval techniques
+- Existing research and related studies
+- Review of existing productivity applications
+- Comparison of existing systems
+- Research gaps
+- How Timberloop addresses identified gaps
+
+Chapter 4 — Existing System and Proposed System
+- Overview of existing systems
+- Conventional productivity applications
+- Traditional focus timers
+- Gamified productivity applications
+- Existing system limitations
+- Comparative analysis
+- Proposed Timberloop system
+- Proposed system workflow
+- Major modules
+- Feature comparison
+- Advantages of the proposed system
+- Limitations and boundaries of the proposed system
+
+Chapter 5 — Feasibility Study and Requirements Analysis
+- Technical feasibility
+- Operational feasibility
+- Economic feasibility
+- Schedule feasibility
+- Hardware requirements
+- Software requirements
+- Development environment
+- Functional requirements
+- Non-functional requirements
+- User requirements
+- System requirements
+- Performance requirements
+- Security requirements
+- Compatibility requirements
+- Usability requirements
+- Constraints and assumptions
+- Requirement traceability
+
+Chapter 6 — Technology Stack and Tools Used
+- Frontend technologies
+- React
+- JavaScript
+- Vite
+- Tailwind CSS
+- State management with Zustand
+- Backend technologies
+- Node.js
+- API technologies
+- Database technologies
+- SQLite
+- PostgreSQL-related architecture or scaffolding
+- AI technologies
+- Retrieval and knowledge-base technologies
+- External AI API dependencies
+- Development tools
+- Version control
+- Testing tools
+- Build and deployment tools
+- Explanation of why each technology was selected
+- Technology comparison
+- Advantages and limitations of the stack
+
+Chapter 7 — System Architecture and Overall Design
+- Overall system architecture
+- High-level system design
+- Frontend architecture
+- Backend architecture
+- Database architecture
+- AI architecture
+- Client-server communication
+- Data flow
+- Module interaction
+- Application lifecycle
+- Component relationships
+- System boundaries
+- Architecture decisions
+- Design limitations
+- Architecture-related implementation discrepancies
+
+Chapter 8 — Frontend Design and Implementation
+- Frontend structure
+- Application entry point
+- Component organization
+- Routing
+- Page structure
+- Reusable components
+- State management
+- UI rendering
+- Styling system
+- Responsive design
+- Navigation
+- User interaction
+- Error handling
+- Local storage usage
+- Frontend data management
+- Individual page and component explanations
+- Important implementation details
+
+Chapter 9 — Backend Design and Implementation
+- Backend architecture
+- Server setup
+- Node.js implementation
+- API structure
+- Route organization
+- Controllers and services
+- Middleware
+- Request and response handling
+- Error handling
+- Database connectivity
+- Authentication-related endpoints
+- Focus-related endpoints
+- Statistics-related endpoints
+- Forest and shop-related endpoints
+- AI-related endpoints
+- Webcam verification endpoints
+- Backend limitations
+- Frontend/backend integration status
+
+Chapter 10 — Database Design and Data Management
+- Database overview
+- Database selection
+- Database architecture
+- Database schema
+- Tables and fields
+- Primary keys
+- Foreign keys
+- Relationships
+- Entity descriptions
+- Data types
+- Data storage
+- Data retrieval
+- Data updates
+- Data deletion
+- User data management
+- Focus session records
+- Forest data
+- Species data
+- Shop and purchase data
+- Statistics data
+- AI knowledge-base data
+- Local storage versus database persistence
+- Database limitations
+- Unused or planned database structures
+
+Chapter 11 — User Authentication and Security
+- Authentication overview
+- User registration
+- User login
+- Session management
+- Authentication flow
+- Cookie and token handling
+- Authorization
+- Password handling
+- Data protection
+- API security
+- Input validation
+- Error handling
+- Security considerations
+- Privacy considerations
+- Current security limitations
+- Planned security improvements
+
+Chapter 12 — Focus Timer and Session Management
+- Focus timer overview
+- Purpose of focus sessions
+- Session creation
+- Timer initialization
+- Timer states
+- Start functionality
+- Pause functionality
+- Resume functionality
+- Stop functionality
+- Session completion
+- Session duration
+- Break management
+- Focus session tracking
+- Session data
+- Timer algorithms
+- State transitions
+- Edge cases
+- Session persistence
+- Testing considerations
+
+Chapter 13 — Gamification and Reward System
+- Gamification overview
+- Purpose of gamification
+- Experience points
+- Reward mechanisms
+- Progression system
+- Levels
+- Achievements
+- Milestones
+- Reward calculations
+- User motivation
+- Relationship between focus sessions and rewards
+- Reward balancing
+- Current implementation
+- Planned improvements
+
+Chapter 14 — Forest and Tree Growth System
+- Forest concept
+- Purpose of the virtual forest
+- Tree growth mechanics
+- Focus-to-growth relationship
+- Tree lifecycle
+- Tree states
+- Growth calculations
+- Forest rendering
+- Forest management
+- Tree persistence
+- Empty forest behaviour
+- Forest interaction
+- 2D and 3D implementation details, where applicable
+- Current implementation limitations
+
+Chapter 15 — Shop, Species and Virtual Economy
+- Shop overview
+- Virtual currency
+- Currency earning mechanisms
+- Purchasing system
+- Species catalogue
+- Species categories
+- Starter species
+- Common species
+- Rare species
+- Legendary species
+- Unlocking mechanisms
+- Purchase workflow
+- Inventory management
+- Species data structures
+- Economy balancing
+- Current catalogue discrepancies
+- Implementation status
+
+Chapter 16 — AI Coach and Intelligent Assistance
+- Introduction to AI Coach
+- Purpose of AI assistance
+- AI architecture
+- AI interaction workflow
+- Chat interface
+- Backend communication
+- Knowledge base
+- Retrieval-Augmented Generation
+- Retrieval process
+- Text processing
+- TF-IDF or other documented retrieval methods
+- Context construction
+- Model integration
+- External API requirements
+- Response generation
+- Fallback behaviour
+- Error handling
+- Privacy considerations
+- Current implementation
+- Limitations
+- Future improvements
+
+Chapter 17 — Webcam Verification and Integrity Features
+- Overview of webcam verification
+- Purpose of verification
+- User permission workflow
+- Webcam access
+- Verification workflow
+- Backend communication
+- Verification response handling
+- Current verification implementation
+- Mock versus actual computer vision
+- Reliability limitations
+- Privacy and ethical considerations
+- Potential future implementation
+
+Chapter 18 — Additional Features and Application Modules
+This chapter documents features that do not fit naturally into the previous modules.
+- Dashboard
+- Statistics
+- User profile
+- Settings
+- Ranked mode
+- Monk Mode
+- Offline functionality
+- Synchronization
+- Spotify-related functionality
+- Notifications, if implemented
+- Other secondary modules
+- Feature dependencies
+- Current status of each module
+- Planned and incomplete features
+
+Chapter 19 — UI/UX Design and User Interaction
+- UI design philosophy
+- User experience principles
+- Design goals
+- Colour system
+- Typography
+- Layout
+- Navigation design
+- Dashboard design
+- Timer interface
+- Forest interface
+- Shop interface
+- AI Coach interface
+- Settings interface
+- Accessibility
+- Responsive behaviour
+- User interaction patterns
+- Usability considerations
+- Interface limitations
+
+Chapter 20 — Code Structure and Important Implementation Details
+- Repository overview
+- Directory structure
+- Important frontend files
+- Important backend files
+- Configuration files
+- Component explanations
+- Function explanations
+- State management logic
+- API integration logic
+- Database implementation
+- Core algorithms
+- Important code snippets
+- Data structures
+- Dependencies
+- Configuration requirements
+- Build process
+- Code organization
+- Technical decisions
+- Code-level limitations
+
+Chapter 21 — Testing and Quality Assurance
+- Testing introduction
+- Testing objectives
+- Testing strategy
+- Unit testing
+- Integration testing
+- Functional testing
+- UI testing
+- API testing
+- Database testing
+- Authentication testing
+- Timer testing
+- Gamification testing
+- Forest testing
+- Shop testing
+- AI Coach testing
+- Error handling tests
+- Compatibility testing
+- Performance testing
+- Security testing
+- Test environment
+- Test cases
+- Expected results
+- Actual results
+- Test status
+- Known defects
+- Testing limitations
+
+Chapter 22 — Results and Evaluation
+- Project implementation results
+- Feature completion analysis
+- Functional evaluation
+- Technical evaluation
+- User interface evaluation
+- Performance observations
+- Test result analysis
+- Feature-wise evaluation
+- Comparison with objectives
+- Requirement fulfilment
+- Evaluation tables
+- Available measurements
+- Demonstration results
+- Areas requiring further evaluation
+- Evidence limitations
+
+Chapter 23 — Limitations and Challenges
+- Technical challenges
+- Frontend/backend integration challenges
+- Database challenges
+- Authentication challenges
+- AI integration challenges
+- External API dependency
+- Data persistence limitations
+- Incomplete features
+- Testing limitations
+- Documentation inconsistencies
+- Performance constraints
+- Security and privacy limitations
+- Development challenges
+- Lessons learned
+
+Chapter 24 — Future Scope and Enhancements
+- Improved authentication
+- Complete backend integration
+- Reliable multi-device synchronization
+- Improved database architecture
+- Real webcam verification
+- Improved AI Coach
+- Enhanced retrieval system
+- Improved ranked mode
+- Monk Mode implementation
+- Offline synchronization
+- Improved forest mechanics
+- Additional species
+- New achievements
+- Improved statistics
+- Better accessibility
+- Performance optimization
+- Deployment improvements
+- Potential integrations
+- Future research possibilities
+
+Chapter 25 — Conclusion
+- Project summary
+- Problem addressed
+- Proposed solution
+- Work completed
+- Technologies used
+- Major achievements
+- Evaluation summary
+- Project contribution
+- Limitations
+- Final conclusion
+
+Chapter 26 — References and Bibliography
+- Academic research papers
+- Books
+- Research publications
+- Technical documentation
+- Framework documentation
+- Library documentation
+- API documentation
+- Official technology websites
+- Articles and relevant online resources
+- Citation details
+- Access dates, where required
+
+Chapter 27 — Appendices and Supplementary Documentation
+- Additional technical information
+- Extended code snippets
+- Additional algorithms
+- API endpoint documentation
+- Database schema details
+- Configuration examples
+- Environment variable descriptions
+- Installation instructions
+- Setup instructions
+- Execution instructions
+- Build instructions
+- Deployment instructions
+- Additional test cases
+- Extended tables
+- Supporting research
+- Additional technical notes
+
+---
+
+## Part 3 — Separate technical lists and inventories
+
+These are not ordinary chapters. They are independent collections of information that support the entire report.
+
+A. Abbreviations list
+
+We should collect every abbreviation used in the document, with its full form and context.
+
+Examples to investigate and include where relevant:
+Abbreviation    Full form
+AI    Artificial Intelligence
+API    Application Programming Interface
+CSS    Cascading Style Sheets
+DB    Database
+DOM    Document Object Model
+ER    Entity-Relationship
+HTML    HyperText Markup Language
+HTTP    HyperText Transfer Protocol
+HTTPS    HyperText Transfer Protocol Secure
+IDE    Integrated Development Environment
+JSON    JavaScript Object Notation
+JWT    JSON Web Token
+NLP    Natural Language Processing
+RAG    Retrieval-Augmented Generation
+REST    Representational State Transfer
+SQL    Structured Query Language
+UI    User Interface
+UX    User Experience
+URL    Uniform Resource Locator
+XP    Experience Points
+This is an initial list, not a claim that every abbreviation is used in the code.
+
+B. Glossary of terms
+
+We should define project-specific terminology, such as:
+- Focus Session
+- Focus Timer
+- Virtual Forest
+- Tree Growth
+- Species
+- Virtual Currency
+- Experience Points
+- Gamification
+- AI Coach
+- Knowledge Base
+- Retrieval-Augmented Generation
+- Ranked Mode
+- Monk Mode
+- Session Persistence
+- Local Storage
+- API Endpoint
+- Authentication
+- State Management
+- Component
+- Middleware
+- Database Schema
+- Fallback Mechanism
+
+C. List of diagrams to create later
+
+These are planned diagram specifications, not images that need to be created now.
+No.    Diagram
+1    Overall system architecture
+2    Application workflow
+3    Use case diagram
+4    Activity diagram
+5    Data Flow Diagram — Level 0
+6    Data Flow Diagram — Level 1
+7    Entity Relationship Diagram
+8    Class diagram, where applicable
+9    Component diagram
+10    Sequence diagram — authentication
+11    Sequence diagram — focus session
+12    Sequence diagram — AI Coach
+13    Focus timer state diagram
+14    Tree growth flowchart
+15    Gamification and reward flowchart
+16    Shop purchase flowchart
+17    AI retrieval workflow
+18    Database architecture
+19    Frontend/backend communication
+20    Deployment architecture
+
+D. List of screenshots to capture later
+
+- Login page
+- Registration page
+- Main dashboard
+- Focus timer before starting
+- Active focus session
+- Paused focus session
+- Completed focus session
+- Session results
+- Forest view
+- Tree growth
+- Species catalogue
+- Shop page
+- Purchase interaction
+- AI Coach chat
+- Settings
+- Statistics
+- User profile
+- Ranked mode
+- Webcam permission interface
+- Empty forest state
+
+Only actual application screenshots should be used. If a feature is incomplete, its screenshot should not be presented as proof of a completed feature.
+
+E. List of tables
+
+We should maintain a separate inventory of tables, including:
+1. Existing system comparison
+2. Proposed system advantages
+3. Hardware requirements
+4. Software requirements
+5. Functional requirements
+6. Non-functional requirements
+7. Technology stack
+8. Technology comparison
+9. Module descriptions
+10. Frontend component inventory
+11. Backend API inventory
+12. Database table descriptions
+13. Database field descriptions
+14. User roles and permissions
+15. Focus session states
+16. Reward and XP rules
+17. Species catalogue
+18. Shop and currency rules
+19. AI Coach architecture
+20. Test cases
+21. Test results
+22. Feature completion matrix
+23. Requirements traceability matrix
+24. Known limitations
+25. Future enhancements
+
+F. List of algorithms and pseudocode
+
+We should document the actual algorithms wherever they exist.
+
+Potential entries:
+- Timer initialization
+- Timer countdown
+- Session completion
+- Session state management
+- Focus session recording
+- XP calculation
+- Reward calculation
+- Tree growth calculation
+- Species unlocking
+- Shop purchase
+- Statistics calculation
+- AI knowledge retrieval
+- Text similarity or TF-IDF retrieval
+- Authentication workflow
+- Webcam verification workflow
+
+Each algorithm should include its purpose, inputs, outputs, step-by-step explanation, pseudocode, implementation reference, and complexity analysis where appropriate.
+
+---
+
+## Part 4 — Evidence and verification material
+
+This is especially important for Timberloop because some documentation describes planned features, some describes partial implementations, and some describes features that may not be connected to the active application.
+
+We need a separate evidence collection containing:
+No.    Evidence collection    Purpose
+1    Feature status register    Confirmed, partial, planned, deprecated, or unverified
+2    Source-code references    Identify the files that implement each feature
+3    API verification register    Record which endpoints exist and which are connected
+4    Database verification register    Identify actual database usage and schema
+5    Frontend/backend integration register    Show which modules communicate with the backend
+6    Test evidence register    Record actual test execution and results
+7    Documentation discrepancy register    Preserve conflicting documentation claims
+8    External dependency register    Record required APIs, services, and configuration
+9    Security and privacy register    Record verified protections and outstanding concerns
+10    Evaluation evidence register    Separate measured results from observations and assumptions
+
+We should also maintain a source-of-truth record for important claims. Every major technical statement should ideally have a supporting file, code location, test result, or other evidence.
+
+---
+
+## Part 5 — Final master-document organization
+
+Here is how I suggest we organize the actual document:
+
+TIMBERLOOP — MASTER PROJECT DOCUMENT
+Single comprehensive document
+Section A — Preliminary pages
+
+Cover, certificate, declaration, acknowledgement, abstract, executive summary, contents and separate lists.
+
+Section B — Main chapters
+
+Chapters 1–27, containing all project, research, design, implementation, testing, evaluation and conclusion material.
+
+Section C — Technical inventories
+
+Abbreviations, glossary, diagrams, screenshots, tables, algorithms and code listings.
+
+Section D — Evidence and verification
+
+Source references, implementation status, test evidence, discrepancies and limitations.
+
+Section E — References and appendices
+
+Bibliography, technical references, supplementary explanations, code, API documentation and setup instructions.
+
+---
+
+## Part 6 — Rules for creating the master document
+
+To make sure the document is useful rather than simply enormous, we should follow these rules:
+1. Maximum detail: Explain concepts, modules, workflows, decisions, implementation and technical reasoning thoroughly.
+2. No invented implementation: Never describe a planned or mocked feature as fully implemented.
+3. Preserve conflicting information: Record discrepancies and investigate them against the actual code.
+4. Source traceability: Link technical explanations to relevant source files, documentation or test evidence.
+5. Academic depth: Include background theory, literature review, comparisons, technical reasoning and appropriate citations.
+6. No artificial line padding: The target is comprehensive coverage, not meaningless repetition.
+7. Visuals later: Include placeholders and descriptions rather than spending time creating images now.
+8. Consistent terminology: Use the same feature names, technical terms and definitions throughout.
+9. Detailed tables: Include structured information wherever it improves clarity.
+10. Complete references: Distinguish external research and documentation from information derived directly from the project.
