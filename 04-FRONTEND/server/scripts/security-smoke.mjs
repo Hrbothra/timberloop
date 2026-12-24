@@ -30,6 +30,9 @@ const child = spawn(process.execPath, ['index.js'], {
     ...process.env,
     NODE_ENV: 'test',
     PORT: String(PORT),
+    // Always run these checks on the throwaway SQLite database, even when
+    // server/.env has USE_POSTGRES=true for local PostgreSQL development.
+    USE_POSTGRES: 'false',
     FF_DB_PATH: DB_PATH,
     FF_EXPOSE_BEARER: 'off',
     FF_CSRF: 'on',
@@ -272,7 +275,7 @@ try {
 
     const inventory = await a.request('/api/shop/inventory')
     assert.equal(inventory.res.status, 200)
-    const item = inventory.data.inventory.find((i) => i.cost > 0 && i.cost <= 100)
+    const item = inventory.data.inventory.find((i) => i.cost > 0 && i.cost <= 500)
     assert.ok(item, 'no affordable paid species in catalog')
 
     const buyA = await a.request('/api/shop/buy', {
@@ -289,6 +292,212 @@ try {
     assert.equal(buyB.res.status, 200, JSON.stringify(buyB.data))
     assert.equal(buyB.data.purchase.user_id, userB.id)
     assert.notEqual(buyB.data.purchase.id, buyA.data.purchase.id)
+  })
+
+  await check('forest tree planting requires species ownership', async () => {
+    const inventory = await a.request('/api/shop/inventory')
+    assert.equal(inventory.res.status, 200)
+    const unowned = inventory.data.inventory.find((i) => i.cost > 0 && !i.unlocked)
+    assert.ok(unowned, 'no unowned paid species in catalog')
+
+    const blocked = await a.request('/api/forest/tree', {
+      method: 'POST',
+      body: { speciesId: unowned.id, outcome: 'completed', focusMinutes: 25 },
+    })
+    assert.equal(blocked.res.status, 403, JSON.stringify(blocked.data))
+    assert.equal(blocked.data.error, 'species_not_owned')
+
+    const oak = await a.request('/api/forest/tree', {
+      method: 'POST',
+      body: { speciesId: 'oak', outcome: 'completed', focusMinutes: 25 },
+    })
+    assert.equal(oak.res.status, 201, JSON.stringify(oak.data))
+    assert.equal(oak.data.tree.speciesId, 'oak')
+  })
+
+  await check('one tree per session and the server decides the tree stage', async () => {
+    const start = await a.request('/api/session/start', { method: 'POST', body: { durationMinutes: 25 } })
+    assert.equal(start.res.status, 201, JSON.stringify(start.data))
+    const sessionId = start.data.session.id
+    const complete = await a.request('/api/session/complete', {
+      method: 'POST',
+      body: { id: sessionId, activeFocusSeconds: 5 },
+    })
+    assert.equal(complete.res.status, 200, JSON.stringify(complete.data))
+
+    // The server recorded outcome 'completed'; the client claims 'failed'.
+    const first = await a.request('/api/forest/tree', {
+      method: 'POST',
+      body: { speciesId: 'oak', outcome: 'failed', focusMinutes: 25, sessionId },
+    })
+    assert.equal(first.res.status, 201, JSON.stringify(first.data))
+    assert.equal(first.data.tree.alive, true, 'client outcome must not override the completed session')
+    assert.equal(first.data.tree.stage, 'small')
+
+    const retry = await a.request('/api/forest/tree', {
+      method: 'POST',
+      body: { speciesId: 'oak', outcome: 'completed', focusMinutes: 25, sessionId },
+    })
+    assert.equal(retry.res.status, 200, JSON.stringify(retry.data))
+    assert.equal(retry.data.alreadyPlanted, true)
+    assert.equal(retry.data.tree.id, first.data.tree.id)
+  })
+
+  await check('self-reported ranked results earn no XP or rating', async () => {
+    const before = await a.request('/api/user/me')
+    const boardBefore = await a.request('/api/ranked/leaderboard')
+    assert.equal(boardBefore.res.status, 200)
+
+    const result = await a.request('/api/ranked/match', {
+      method: 'POST',
+      body: { outcome: 'win' },
+    })
+    assert.equal(result.res.status, 201, JSON.stringify(result.data))
+    assert.equal(result.data.verified, false)
+    assert.equal(result.data.match.xpDelta, 0)
+    assert.equal(result.data.rating.old, result.data.rating.new)
+
+    const after = await a.request('/api/user/me')
+    assert.equal(after.data.account.xp, before.data.account.xp)
+    const boardAfter = await a.request('/api/ranked/leaderboard')
+    assert.equal(boardAfter.data.myRating, boardBefore.data.myRating)
+  })
+
+  await check('cosmetic titles spend cosmetic currency and can be equipped', async () => {
+    const db = new DatabaseSync(DB_PATH)
+    db.prepare('UPDATE accounts SET cosmetic_currency = 100 WHERE user_id = ?').run(userA.id)
+    db.prepare('UPDATE accounts SET cosmetic_currency = 0 WHERE user_id = ?').run(userB.id)
+    db.close()
+
+    const inventory = await a.request('/api/shop/inventory')
+    assert.equal(inventory.res.status, 200)
+    const catalog = inventory.data.cosmetics?.catalog
+    assert.ok(Array.isArray(catalog) && catalog.length >= 1, 'cosmetics catalog missing')
+    const cheap = catalog.find((item) => item.cost <= 100)
+    assert.ok(cheap, 'no affordable cosmetic item')
+
+    const buy = await a.request('/api/shop/cosmetics/buy', { method: 'POST', body: { itemId: cheap.id } })
+    assert.equal(buy.res.status, 201, JSON.stringify(buy.data))
+    assert.equal(buy.data.balances.cosmeticCurrency, 100 - cheap.cost)
+
+    const repeat = await a.request('/api/shop/cosmetics/buy', { method: 'POST', body: { itemId: cheap.id } })
+    assert.equal(repeat.res.status, 200, JSON.stringify(repeat.data))
+    assert.equal(repeat.data.alreadyOwned, true)
+    assert.equal(repeat.data.balances.cosmeticCurrency, 100 - cheap.cost)
+
+    const equip = await a.request('/api/shop/cosmetics/equip', { method: 'POST', body: { itemId: cheap.id } })
+    assert.equal(equip.res.status, 200, JSON.stringify(equip.data))
+    assert.equal(equip.data.equipped, cheap.id)
+    const me = await a.request('/api/user/me')
+    assert.equal(me.data.account.equippedCosmetic, cheap.id)
+
+    const notOwned = await b.request('/api/shop/cosmetics/equip', { method: 'POST', body: { itemId: cheap.id } })
+    assert.equal(notOwned.res.status, 403, JSON.stringify(notOwned.data))
+    assert.equal(notOwned.data.error, 'item_not_owned')
+
+    const broke = await b.request('/api/shop/cosmetics/buy', { method: 'POST', body: { itemId: cheap.id } })
+    assert.equal(broke.res.status, 400, JSON.stringify(broke.data))
+    assert.equal(broke.data.error, 'insufficient_funds')
+  })
+
+  await check('verified duel needs a real focus session and pays rating + XP once', async () => {
+    const created = await a.request('/api/ranked/duels', { method: 'POST', body: { durationMinutes: 5 } })
+    assert.equal(created.res.status, 201, JSON.stringify(created.data))
+    const duel = created.data.duel
+    assert.equal(duel.status, 'open')
+
+    const joined = await b.request(`/api/ranked/duels/${duel.id}/join`, { method: 'POST', body: {} })
+    assert.equal(joined.res.status, 200, JSON.stringify(joined.data))
+    assert.equal(joined.data.duel.status, 'active')
+
+    // No completed focus session yet -> the server refuses the claim.
+    const tooEarly = await a.request(`/api/ranked/duels/${duel.id}/complete`, { method: 'POST', body: {} })
+    assert.equal(tooEarly.res.status, 409, JSON.stringify(tooEarly.data))
+    assert.equal(tooEarly.data.error, 'session_not_eligible')
+
+    // Seed a completed 5-minute session inside the duel window (server-side proof).
+    const active = joined.data.duel
+    const startedAt = new Date(new Date(active.startedAt).getTime() + 1000).toISOString()
+    const endedAt = new Date(new Date(active.endsAt).getTime() - 500).toISOString()
+    const db = new DatabaseSync(DB_PATH)
+    db.prepare(`INSERT INTO focus_sessions
+      (id, user_id, mode, status, outcome, started_at, ended_at, active_focus_seconds, requested_focus_seconds, reward_eligible, xp_awarded, cosmetic_awarded, created_at, updated_at, last_active_at)
+      VALUES (?, ?, 'pomodoro', 'completed', 'completed', ?, ?, 300, 300, 1, 30, 10, ?, ?, ?)`)
+      .run('duel-proof-session-a', userA.id, startedAt, endedAt, startedAt, endedAt, endedAt)
+    db.close()
+
+    const before = await a.request('/api/user/me')
+    const result = await a.request(`/api/ranked/duels/${duel.id}/complete`, { method: 'POST', body: {} })
+    assert.equal(result.res.status, 200, JSON.stringify(result.data))
+    assert.equal(result.data.verified, true)
+    assert.equal(result.data.outcome, 'win')
+    assert.equal(result.data.xpDelta, 15)
+    assert.ok(result.data.rating.new > result.data.rating.old, 'winner rating must rise')
+    const after = await a.request('/api/user/me')
+    assert.equal(after.data.account.xp, before.data.account.xp + 15)
+
+    const board = await a.request('/api/ranked/leaderboard')
+    assert.equal(board.data.myRating, result.data.rating.new)
+    const loserRow = board.data.leaderboard.find((row) => row.userId === userB.id)
+    assert.ok(loserRow && loserRow.rating < 1000, 'loser rating must fall')
+
+    // Repeating the submit must not pay twice.
+    const again = await a.request(`/api/ranked/duels/${duel.id}/complete`, { method: 'POST', body: {} })
+    assert.equal(again.res.status, 200, JSON.stringify(again.data))
+    assert.equal(again.data.alreadySettled, true)
+    const afterAgain = await a.request('/api/user/me')
+    assert.equal(afterAgain.data.account.xp, after.data.account.xp)
+
+    // Forfeit path: the abandoning player loses rating and the opponent wins.
+    const duel2 = (await a.request('/api/ranked/duels', { method: 'POST', body: { durationMinutes: 5 } })).data.duel
+    await b.request(`/api/ranked/duels/${duel2.id}/join`, { method: 'POST', body: {} })
+    const forfeit = await b.request(`/api/ranked/duels/${duel2.id}/abandon`, { method: 'POST', body: {} })
+    assert.equal(forfeit.res.status, 200, JSON.stringify(forfeit.data))
+    assert.equal(forfeit.data.outcome, 'loss')
+    assert.ok(forfeit.data.rating.new < forfeit.data.rating.old, 'forfeit must lower rating')
+  })
+
+  await check('account export returns only the caller data', async () => {
+    const exportA = await a.request('/api/account/export')
+    assert.equal(exportA.res.status, 200, JSON.stringify(exportA.data).slice(0, 200))
+    assert.equal(exportA.data.format, 'timberloop-export-v1')
+    assert.equal(exportA.data.user.email, 'security-a@example.test')
+    assert.ok(Array.isArray(exportA.data.focusSessions))
+    assert.ok(Array.isArray(exportA.data.rankedMatches))
+
+    const exportB = await b.request('/api/account/export')
+    assert.equal(exportB.res.status, 200, JSON.stringify(exportB.data).slice(0, 200))
+    assert.equal(exportB.data.user.email, 'security-b@example.test')
+    assert.ok(!JSON.stringify(exportB.data).includes('security-a@example.test'), 'export leaked another user')
+  })
+
+  await check('account deletion needs confirmation and revokes the session', async () => {
+    const c = new HttpClient()
+    const reg = await c.request('/api/auth/register', {
+      method: 'POST',
+      body: { email: 'security-c@example.test', password: 'correct-horse-battery-staple', username: 'Security C' },
+    })
+    assert.equal(reg.res.status, 201, JSON.stringify(reg.data))
+    const userId = reg.data.user.id
+
+    const noConfirm = await c.request('/api/account', { method: 'DELETE', body: {} })
+    assert.equal(noConfirm.res.status, 400, JSON.stringify(noConfirm.data))
+    assert.equal(noConfirm.data.error, 'confirmation_required')
+
+    const deleted = await c.request('/api/account', { method: 'DELETE', body: { confirm: 'DELETE' } })
+    assert.equal(deleted.res.status, 200, JSON.stringify(deleted.data))
+    assert.equal(deleted.data.deleted, true)
+    assert.equal((await c.request('/api/user/me')).res.status, 401)
+
+    const db = new DatabaseSync(DB_PATH)
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users WHERE id = ?').get(userId).c, 0)
+    assert.equal(db.prepare('SELECT COUNT(*) AS c FROM accounts WHERE user_id = ?').get(userId).c, 0)
+    db.close()
+  })
+
+  await check('admin system monitoring is admin-only', async () => {
+    const res = await a.request('/api/admin/system')
+    assert.equal(res.res.status, 403, JSON.stringify(res.data))
   })
 
   await check('session failure rejects non-string ids safely', async () => {
@@ -358,6 +567,32 @@ try {
     })
     assert.equal(res.status, 400)
     assert.equal(data.error, 'message_too_long')
+  })
+
+  await check('chat replies stream over server-sent events', async () => {
+    const headers = {
+      Accept: 'text/event-stream',
+      'Content-Type': 'application/json',
+      Cookie: [...a.cookies].map(([k, v]) => `${k}=${v}`).join('; '),
+      'x-csrf-token': a.cookies.get('timberloop-csrf'),
+    }
+    const res = await fetch(`${BASE}/api/chat/message/stream`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ conversationId: convA, content: 'Give me one short focus tip.' }),
+      signal: AbortSignal.timeout(30_000),
+    })
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-type') || '', /text\/event-stream/)
+    const text = await res.text()
+    assert.match(text, /event: delta/)
+    const doneBlock = text.split('\n\n').find((block) => block.includes('event: done'))
+    assert.ok(doneBlock, 'stream did not send a done event')
+    const dataLine = doneBlock.split('\n').find((line) => line.startsWith('data:'))
+    const done = JSON.parse(dataLine.slice(5).trim())
+    assert.equal(done.userMessage.role, 'user')
+    assert.equal(done.assistantMessage.role, 'assistant')
+    assert.ok(done.assistantMessage.content.length > 0, 'assistant reply is empty')
   })
 
   await check('logout revokes the session', async () => {

@@ -102,7 +102,7 @@ export default function GoalsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 bg-canvas min-h-screen">
+    <div className="mx-auto w-[90vw] max-w-none py-8 bg-canvas min-h-screen">
       {/* Header section with Action Button */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
         <PageHeader

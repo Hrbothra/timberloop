@@ -6,15 +6,19 @@
  * Switching between the two modes is a deliberate, labelled toggle — the
  * primary action changes to match ("Create account" vs "Sign in").
  *
- * Presentation: an editorial split layout. The left panel states what the
- * product is and shows the forest motif; the right panel is the form. Logic
- * below is unchanged from the previous implementation.
+ * Presentation: deep-forest stage on the left, warm paper form on the right.
+ * Account logic below is unchanged.
  */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { Link } from 'react-router-dom'
+import { ArrowUpRight, Eye, EyeOff, Lock, Mail, ShieldCheck, User } from 'lucide-react'
 import TreeArt from '../Components/TreeArt.jsx'
 import BrandMark from '../Components/BrandMark.jsx'
+import TurnstileWidget, { TURNSTILE_SITE_KEY } from '../Components/TurnstileWidget.jsx'
+import AnimateTabs from '../Components/ui/animate-tabs.jsx'
+import { Button } from '../Components/ui/button.jsx'
+import { Checkbox } from '../Components/ui/checkbox.jsx'
 import { useAccountsStore } from '../State/accountsStore.js'
 import { useUserStore } from '../State/userStore.js'
 import { useForestStore } from '../State/forestStore.js'
@@ -48,6 +52,11 @@ async function establishBackendSession({ email, password, displayName, isRegiste
   }
 }
 
+const MODE_OPTIONS = [
+  { value: 'login', label: 'Sign in' },
+  { value: 'register', label: 'Create account' },
+]
+
 export default function AuthPage() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -63,6 +72,11 @@ export default function AuthPage() {
   const [busy, setBusy] = useState(false)
   const [remember, setRemember] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [mfaRequired, setMfaRequired] = useState(false)
+  const [mfaCode, setMfaCode] = useState('')
+  const [useRecovery, setUseRecovery] = useState(false)
+  const turnstileRef = useRef(null)
 
   const register = useAccountsStore((s) => s.register)
   const verify = useAccountsStore((s) => s.verify)
@@ -92,16 +106,25 @@ export default function AuthPage() {
     setBusy(true)
     try {
       if (isRegister) {
+        if (TURNSTILE_SITE_KEY && !turnstileToken) {
+          setError('Please complete the human verification check.')
+          return
+        }
         // Backend first: if reachable, the server-side account is authoritative.
         let backendOk = false
         try {
-          const res = await api.register({ email, password, displayName })
+          const res = await api.register({ email, password, displayName, turnstileToken })
+          turnstileRef.current?.reset()
           if (res.ok && res.data?.verificationRequired) {
             setVerificationPending(true)
             setNotice('If the address can be registered, we will email a verification link.')
             return
           }
           if (res.ok) backendOk = true
+          else if (res.status === 403) {
+            setError(res.message || 'Human verification failed. Please retry.')
+            return
+          }
         } catch { backendOk = false }
 
         // Local registry keeps offline capability. If the backend is up, mirror
@@ -133,12 +156,36 @@ export default function AuthPage() {
           await establishBackendSession({ email, password, displayName, isRegister: true })
         }
       } else {
+        if (TURNSTILE_SITE_KEY && !turnstileToken && !mfaRequired) {
+          setError('Please complete the human verification check.')
+          return
+        }
         // Login: backend is the source of truth when reachable.
         let backendUser = null
+        let mfaError = ''
         try {
-          const res = await api.login({ email, password })
+          const loginBody = { email, password, turnstileToken }
+          if (mfaRequired) {
+            if (useRecovery) loginBody.recoveryCode = mfaCode.trim()
+            else loginBody.totpCode = mfaCode.trim()
+          }
+          const res = await api.login(loginBody)
+          turnstileRef.current?.reset()
+          if (res.ok && res.data?.mfaRequired) {
+            setMfaRequired(true)
+            setNotice('Enter the 6-digit code from your authenticator app (or use a recovery code).')
+            return
+          }
           if (res.ok) backendUser = res.data?.user || null
+          else if (res.status === 403 || mfaRequired) {
+            mfaError = res.message || 'Verification failed. Please check your code and try again.'
+          }
         } catch { backendUser = null }
+
+        if (mfaError) {
+          setError(mfaError)
+          return
+        }
 
         if (backendUser) {
           // Backend authenticated — the server is authoritative.
@@ -187,233 +234,263 @@ export default function AuthPage() {
       : 'Verification email is temporarily unavailable. Try again later.')
   }
 
+  function switchMode(next) {
+    setMode(next)
+    setError('')
+    setNotice('')
+    setVerificationPending(false)
+    setMfaRequired(false)
+    setMfaCode('')
+    setUseRecovery(false)
+    turnstileRef.current?.reset()
+  }
+
   return (
-    <main className="min-h-screen bg-canvas">
-      <div className="mx-auto grid min-h-screen max-w-6xl lg:grid-cols-[1.05fr_1fr]">
-        {/* ── Editorial panel ── */}
-        <section className="relative hidden flex-col justify-between overflow-hidden border-r border-line px-10 py-10 lg:flex xl:px-14">
-          <Link to="/home" className="flex items-center gap-2.5" aria-label="Timberloop home">
-            <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-brand-600 text-white" aria-hidden="true">
-              <BrandMark className="h-[24px] w-[24px]" />
-            </span>
-            <span className="font-display text-[20px] font-semibold tracking-[-0.015em] text-ink">Timberloop</span>
-          </Link>
+    <div className="tl-auth">
+      {/* ── Deep-forest stage ── */}
+      <section className="tl-auth__stage" aria-label="About Timberloop">
+        <svg className="tl-auth__contours" viewBox="0 0 600 600" fill="none" aria-hidden="true">
+          <g stroke="currentColor" strokeWidth="1.2">
+            <circle cx="420" cy="210" r="90" />
+            <circle cx="420" cy="210" r="150" />
+            <circle cx="420" cy="210" r="215" />
+            <circle cx="420" cy="210" r="285" />
+            <circle cx="420" cy="210" r="360" />
+          </g>
+        </svg>
 
-          <div className="max-w-lg">
-            <p className="eyebrow">A quieter way to focus</p>
-            <h1 className="mt-3 font-display text-[3rem] font-semibold leading-[1.02] tracking-[-0.025em] text-ink xl:text-[3.4rem]">
-              Grow a forest, one focused session at a time.
-            </h1>
-            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-muted">
-              Every session you finish plants a tree that stays. Over weeks, your
-              concentration becomes something you can actually walk through.
-            </p>
+        <Link to="/home" className="tl-auth__brand" aria-label="Timberloop home">
+          <span className="tl-auth__mark" aria-hidden="true">
+            <BrandMark className="h-[24px] w-[24px]" />
+          </span>
+          <span className="tl-auth__word">Timberloop</span>
+        </Link>
 
-            <div className="mt-8 flex items-end gap-6">
-              <TreeArt species="oak" stage="mature" className="h-40 w-40 shrink-0" />
-              <div className="space-y-3 pb-2 text-sm">
-                <p className="flex items-center gap-2 text-muted">
-                  <span className="h-1 w-1 rounded-full bg-brand-600" aria-hidden="true" />
-                  5 minutes to 2 hours per session
-                </p>
-                <p className="flex items-center gap-2 text-muted">
-                  <span className="h-1 w-1 rounded-full bg-accent-500" aria-hidden="true" />
-                  Five growth stages per tree
-                </p>
-                <p className="flex items-center gap-2 text-muted">
-                  <span className="h-1 w-1 rounded-full bg-brand-600" aria-hidden="true" />
-                  One living record of your effort
-                </p>
-              </div>
+        <div className="tl-auth__stage-inner">
+          <h1 className="tl-auth__title">
+            Grow a forest, <span className="tl-auth__accent">one focused session</span> at a time.
+          </h1>
+          <p className="tl-auth__lead">
+            Every session you finish plants a tree that stays. Over weeks, your
+            concentration becomes something you can actually walk through.
+          </p>
+
+          <div className="tl-auth__specimen">
+            <div className="tl-auth__ring">
+              <TreeArt species="oak" stage="mature" className="h-36 w-36" />
             </div>
+            <ul className="tl-auth__facts">
+              <li>5 minutes to 2 hours per session</li>
+              <li>Five growth stages per tree</li>
+              <li>One living record of your effort</li>
+            </ul>
+          </div>
+        </div>
+
+        <p className="tl-auth__foot">
+          Timberloop — distraction-free productivity that grows with you.
+        </p>
+      </section>
+
+      {/* ── Paper form panel ── */}
+      <section className="tl-auth__panel" aria-label={mode === 'login' ? 'Sign in' : 'Create account'}>
+        <Link to="/home" className="tl-auth__home">
+          Back to home
+          <ArrowUpRight size={13} aria-hidden="true" />
+        </Link>
+
+        <div className="tl-auth__panel-inner">
+          <AnimateTabs
+            ariaLabel="Account mode"
+            idPrefix="auth-mode"
+            className="tl-auth__toggle"
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={switchMode}
+          />
+
+          <div className="tl-auth__heading">
+            <h2 className="tl-auth__h2">
+              {mode === 'login' ? 'Welcome back' : 'Start your forest'}
+            </h2>
+            <p className="tl-auth__sub">
+              {mode === 'login'
+                ? 'Sign in to see your trees and progress.'
+                : 'New users start fresh — an empty forest ready to grow.'}
+            </p>
           </div>
 
-          <p className="text-xs text-faint">
-            Timberloop — distraction-free productivity that grows with you.
-          </p>
-        </section>
-
-        {/* ── Form panel ── */}
-        <section className="flex items-center justify-center px-4 py-10 sm:px-8">
-          <div className="w-full max-w-md">
-            {/* Compact brand for small screens */}
-            <div className="mb-8 flex flex-col items-center text-center lg:hidden">
-              <Link to="/home" className="mb-3 grid h-12 w-12 place-items-center rounded-xl bg-brand-600 text-white" aria-label="Timberloop home">
-                <BrandMark className="h-8 w-8" />
-              </Link>
-              <h1 className="font-display text-2xl font-semibold text-ink">Timberloop</h1>
-              <p className="mt-1 text-sm text-muted">Your forest grows while you work.</p>
-            </div>
-
-            <div className="mb-6 hidden lg:block">
-              <h2 className="font-display text-2xl font-semibold tracking-[-0.01em] text-ink">
-                {mode === 'login' ? 'Welcome back' : 'Start your forest'}
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                {mode === 'login'
-                  ? 'Sign in to see your trees and progress.'
-                  : 'New users start fresh — an empty forest ready to grow.'}
-              </p>
-            </div>
-
-            {/* Mode toggle */}
-            <div className="mb-6 grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface p-1">
-              {(['login', 'register']).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => { setMode(m); setError(''); setNotice(''); setVerificationPending(false); }}
-                  aria-pressed={mode === m}
-                  className={`rounded-md px-4 py-2 text-sm font-semibold transition-colors ${
-                    mode === m
-                      ? 'bg-brand-600 text-white'
-                      : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {m === 'login' ? 'Sign in' : 'Create account'}
-                </button>
-              ))}
-            </div>
-
-            <div className="rounded-xl border border-line bg-surface p-6 shadow-card sm:p-7">
-              <h2 className="text-base font-semibold text-ink lg:sr-only">
-                {mode === 'login' ? 'Welcome back' : 'Start your forest'}
-              </h2>
-              <p className="mt-1 text-sm text-muted lg:sr-only">
-                {mode === 'login'
-                  ? 'Sign in to see your trees and progress.'
-                  : 'New users start fresh — no trees, no XP, an empty forest ready to grow.'}
-              </p>
-
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4 lg:mt-0 mt-5" noValidate>
-                {mode === 'register' && (
-                  <label className="block">
-                    <span className="field-label">Display name</span>
-                    <input
-                      type="text"
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="How should we know you?"
-                      autoComplete="name"
-                      maxLength={40}
-                      className="field"
-                    />
-                  </label>
-                )}
-
-                <label className="block">
-                  <span className="field-label">Email</span>
+          <form onSubmit={handleSubmit} className="tl-auth__form" noValidate>
+            {mode === 'register' && (
+              <label className="block">
+                <span className="field-label">Display name</span>
+                <div className="tl-field-icon">
+                  <User size={16} aria-hidden="true" />
                   <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@example.com"
-                    autoComplete="email"
-                    inputMode="email"
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="How should we know you?"
+                    autoComplete="name"
+                    maxLength={40}
                     className="field"
                   />
-                </label>
+                </div>
+              </label>
+            )}
 
+            <label className="block">
+              <span className="field-label">Email</span>
+              <div className="tl-field-icon">
+                <Mail size={16} aria-hidden="true" />
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  inputMode="email"
+                  className="field"
+                />
+              </div>
+            </label>
+
+            <label className="block">
+              <span className="field-label">Password</span>
+              <div className="tl-field-icon tl-field-icon--password">
+                <Lock size={16} aria-hidden="true" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={mode === 'register' ? 'At least 8 characters' : 'Your password'}
+                  minLength={mode === 'register' ? 8 : undefined}
+                  autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  className="field"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="tl-password-toggle"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? (
+                    <Eye size={17} aria-hidden="true" />
+                  ) : (
+                    <EyeOff size={17} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </label>
+
+            {mode === 'login' && mfaRequired && (
+              <div className="space-y-2 rounded-lg border border-line bg-surface2/60 p-3">
                 <label className="block">
-                  <span className="field-label">Password</span>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={mode === 'register' ? 'At least 8 characters' : 'Your password'}
-                      minLength={mode === 'register' ? 8 : undefined}
-                      autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-                      className="field pr-12"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="btn-icon absolute right-1.5 top-1/2 h-11 w-11 -translate-y-1/2 p-0"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      aria-pressed={showPassword}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        {showPassword ? (
-                          <>
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                            <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.4" />
-                            <path d="M18.8 9.4c-1.7-2-4.7-2.4-7.4-1.1M15.3 16.6c1.7 2 4.7 2.4 7.4 1.1" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                          </>
-                        ) : (
-                          <>
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                            <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="1.4" />
-                            <line x1="1" y1="1" x2="23" y2="23" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                          </>
-                        )}
-                      </svg>
-                    </button>
-                  </div>
+                  <span className="field-label flex items-center gap-1.5">
+                    <ShieldCheck size={14} aria-hidden="true" />
+                    {useRecovery ? 'Recovery code' : 'Authenticator code (6 digits)'}
+                  </span>
+                  <input
+                    type="text"
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value)}
+                    placeholder={useRecovery ? 'XXXXX-XXXXX' : '123456'}
+                    autoComplete="one-time-code"
+                    inputMode={useRecovery ? 'text' : 'numeric'}
+                    maxLength={useRecovery ? 16 : 6}
+                    className="field mt-1 tracking-widest"
+                  />
                 </label>
+                <button
+                  type="button"
+                  onClick={() => { setUseRecovery((v) => !v); setMfaCode('') }}
+                  className="tl-auth__link text-xs"
+                >
+                  {useRecovery ? 'Use 6-digit authenticator code instead' : 'Use a recovery code instead'}
+                </button>
+              </div>
+            )}
 
-                {mode === 'login' && (
-                  <button type="button" className="self-start text-sm font-semibold text-brand-700 hover:underline" onClick={requestPasswordReset} disabled={busy}>
-                    Forgot password?
+            <TurnstileWidget
+              ref={turnstileRef}
+              action={mode === 'register' ? 'signup' : 'login'}
+              onToken={setTurnstileToken}
+              onError={setError}
+            />
+
+            {error && (
+              <p className="tl-auth__alert tl-auth__alert--error" role="alert">
+                {error}
+              </p>
+            )}
+            {notice && (
+              <p className="tl-auth__alert tl-auth__alert--notice" role="status">
+                {notice}
+                {verificationPending && (
+                  <button
+                    type="button"
+                    onClick={resendVerification}
+                    disabled={busy}
+                    className="tl-auth__link ml-2"
+                  >
+                    Resend link
                   </button>
                 )}
+              </p>
+            )}
 
-                {error && (
-                  <p className="rounded-md bg-danger/10 px-3 py-2 text-sm font-medium text-danger" role="alert">
-                    {error}
-                  </p>
-                )}
-                {notice && (
-                  <p className="rounded-md bg-success/10 px-3 py-2 text-sm font-medium text-ink" role="status">
-                    {notice}
-                    {verificationPending && (
-                      <button type="button" onClick={resendVerification} disabled={busy} className="ml-2 font-semibold text-brand-700 underline">
-                        Resend link
-                      </button>
-                    )}
-                  </p>
-                )}
-
-                <label className="flex items-center gap-2 text-sm text-muted">
-                  <input
-                    type="checkbox"
-                    checked={remember}
-                    onChange={(e) => setRemember(e.target.checked)}
-                    className="h-4 w-4 rounded border-control-border bg-surface text-brand-600 focus:ring-2 focus:ring-brand-500/20"
-                  />
-                  <span>Remember me</span>
-                </label>
-
-                <button type="submit" disabled={busy} className="btn btn--primary btn--lg w-full">
-                  {busy
-                    ? 'Please wait…'
-                    : mode === 'login'
-                      ? 'Sign in'
-                      : 'Create account & start focusing'}
+            <div className="tl-auth__row">
+              <label className="tl-check-row">
+                <Checkbox
+                  checked={remember}
+                  onCheckedChange={(checked) => setRemember(checked === true)}
+                />
+                <span>Remember me</span>
+              </label>
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  className="tl-auth__link"
+                  onClick={requestPasswordReset}
+                  disabled={busy}
+                >
+                  Forgot password?
                 </button>
-              </form>
+              )}
             </div>
 
-            <p className="mt-6 text-center text-xs text-muted">
-              {mode === 'login' ? (
-                <>
-                  New to Timberloop?{' '}
-                  <button type="button" onClick={() => { setMode('register'); setError(''); setNotice(''); }} className="font-semibold text-brand-700 underline-offset-2 hover:underline">
-                    Create an account
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already have an account?{' '}
-                  <button type="button" onClick={() => { setMode('login'); setError(''); setNotice(''); }} className="font-semibold text-brand-700 underline-offset-2 hover:underline">
-                    Sign in
-                  </button>
-                </>
-              )}
-            </p>
-          </div>
-        </section>
-      </div>
-    </main>
+            <Button type="submit" size="lg" disabled={busy} className="w-full">
+              {busy
+                ? 'Please wait…'
+                : mode === 'login'
+                  ? 'Sign in'
+                  : 'Create account & start focusing'}
+            </Button>
+          </form>
+
+          <p className="tl-auth__switch">
+            {mode === 'login' ? (
+              <>
+                New to Timberloop?{' '}
+                <button type="button" onClick={() => switchMode('register')} className="tl-auth__link">
+                  Create an account
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{' '}
+                <button type="button" onClick={() => switchMode('login')} className="tl-auth__link">
+                  Sign in
+                </button>
+              </>
+            )}
+          </p>
+          <p className="tl-auth__secure">
+            Your forest is tied to your account. Progress syncs when the server is reachable.
+          </p>
+        </div>
+      </section>
+    </div>
   )
 }

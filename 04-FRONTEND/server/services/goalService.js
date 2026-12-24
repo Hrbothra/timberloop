@@ -27,14 +27,18 @@ function now() {
 
 export function validateGoalInput({ title, description, category, target_date, priority }) {
   const errors = []
-  const t = (title ?? '').trim()
+  const t = typeof title === 'string' ? title.trim() : ''
   if (!t || t.length > 120) errors.push('title must be 1–120 characters')
-  if (description !== undefined && description !== null && String(description).length > 2000)
-    errors.push('description must be <= 2000 characters')
-  if (category !== undefined && category !== null && String(category).length > 40)
-    errors.push('category must be <= 40 characters')
+  if (description !== undefined && description !== null) {
+    if (typeof description !== 'string') errors.push('description must be text')
+    else if (description.length > 2000) errors.push('description must be <= 2000 characters')
+  }
+  if (category !== undefined && category !== null) {
+    if (typeof category !== 'string') errors.push('category must be text')
+    else if (category.length > 40) errors.push('category must be <= 40 characters')
+  }
   if (target_date !== undefined && target_date !== null && target_date !== '') {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(target_date)) {
+    if (typeof target_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(target_date)) {
       errors.push('target_date must be YYYY-MM-DD')
     }
   }
@@ -46,7 +50,7 @@ export function validateGoalInput({ title, description, category, target_date, p
 }
 
 export async function createGoal(userId, { title, description, category, target_date, priority }) {
-  const t = (title ?? '').trim()
+  const t = typeof title === 'string' ? title.trim() : ''
   const id = randomUUID()
   const ts = now()
 

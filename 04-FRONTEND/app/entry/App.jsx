@@ -4,8 +4,11 @@ import Navbar from '../src/Components/Navbar.jsx'
 import FloatingMiniTimer from '../src/Components/FloatingMiniTimer.jsx'
 import CommandPalette from '../src/Components/CommandPalette.jsx'
 import ErrorBoundary from '../src/Components/ErrorBoundary.jsx'
+import RoadmapGenerationBanner from '../src/Components/goals/RoadmapGenerationBanner.jsx'
+import CookieNotice from '../src/Components/CookieNotice.jsx'
 import { ToastProvider } from '../src/Components/ui/Toast.jsx'
 import { useUserStore } from '../src/State/userStore.js'
+import { useSessionStore } from '../src/State/sessionStore.js'
 import { api } from '../src/State/api.js'
 import { reconcileProgression, recoverActiveSession } from '../src/State/serverSync.js'
 import { useThemeStore, applyTheme, applyAccent } from '../src/State/themeStore.js'
@@ -19,6 +22,7 @@ import AuthPage from '../src/Pages/AuthPage.jsx'
 const HomePage = lazy(() => import('../src/Pages/HomePage.jsx'))
 const DashboardPage = lazy(() => import('../src/Pages/DashboardPage.jsx'))
 const SessionPage = lazy(() => import('../src/Pages/SessionPage.jsx'))
+const MiniSessionPage = lazy(() => import('../src/Pages/MiniSessionPage.jsx'))
 const ForestPage = lazy(() => import('../src/Pages/ForestPage.jsx'))
 const ShopPage = lazy(() => import('../src/Pages/ShopPage.jsx'))
 const StatisticsPage = lazy(() => import('../src/Pages/StatisticsPage.jsx'))
@@ -34,18 +38,21 @@ const NotFoundPage = lazy(() => import('../src/Pages/NotFoundPage.jsx'))
 const GoalsPage = lazy(() => import('../src/Pages/GoalsPage.jsx'))
 const RoadmapPage = lazy(() => import('../src/Pages/RoadmapPage.jsx'))
 const AdminPage = lazy(() => import('../src/Pages/AdminPage.jsx'))
+const MeditationPage = lazy(() => import('../src/Pages/MeditationPage.jsx'))
+const MindGamesPage = lazy(() => import('../src/Pages/MindGamesPage.jsx'))
+const LearnPage = lazy(() => import('../src/Pages/LearnPage.jsx'))
 
 
 // The root redirects by auth state — the app opens on the Login page for new
 // users (login-first), and straight to the Dashboard for signed-in users. The
 // landing page lives at /home (accessible from Login/About) rather than as the
 // default entry.
-const NO_NAV = ['/login', '/home', '/auth/email-action']
+const NO_NAV = ['/login', '/home', '/auth/email-action', '/session/mini']
 
 function PageFallback() {
   return (
     <div className="grid min-h-[60vh] place-items-center">
-      <div className="h-28 w-72 animate-pulse rounded-lg2 bg-surface2" />
+      <div className="h-24 w-64 animate-pulse rounded-[18px] bg-surface2" />
     </div>
   )
 }
@@ -70,6 +77,8 @@ function RootRedirect() {
 function Shell() {
   const location = useLocation()
   const showNavbar = !NO_NAV.includes(location.pathname)
+  const sessionStatus = useSessionStore((s) => s.status)
+  const miniTimerVisible = (sessionStatus === 'running' || sessionStatus === 'paused') && !location.pathname.startsWith('/session') && location.pathname !== '/dashboard'
   const resolvedMode = useThemeStore((s) => s.resolvedMode)
   const accentHex = useThemeStore((s) => s.accentHex)
   const initTheme = useThemeStore((s) => s.initTheme)    // Initialize theme on mount + listen for OS dark mode changes.
@@ -121,8 +130,9 @@ function Shell() {
             take the whole document down, so it gets its own boundary and the
             rest of the shell keeps rendering. */}
         <a href="#main-content" className="skip-link">Skip to content</a>
+        <div className={showNavbar ? 'tl-shell' : undefined}>
         {showNavbar && <ErrorBoundary><Navbar /></ErrorBoundary>}
-        <main id="main-content" tabIndex={-1} key={location.pathname} className="route-enter">
+        <main id="main-content" tabIndex={-1} key={location.pathname} className={`tl-shell__main route-enter${miniTimerVisible ? ' pb-28' : ''}`}>
         <Suspense fallback={<PageFallback />}>
                   <ErrorBoundary>
                     <Routes>
@@ -138,6 +148,7 @@ function Shell() {
             {/* Protected — user must be authenticated */}
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/session" element={<ProtectedRoute><SessionPage /></ProtectedRoute>} />
+            <Route path="/session/mini" element={<ProtectedRoute><MiniSessionPage /></ProtectedRoute>} />
             <Route path="/forest" element={<ProtectedRoute><ForestPage /></ProtectedRoute>} />
             <Route path="/shop" element={<ProtectedRoute><ShopPage /></ProtectedRoute>} />
             <Route path="/statistics" element={<ProtectedRoute><StatisticsPage /></ProtectedRoute>} />
@@ -147,6 +158,9 @@ function Shell() {
             <Route path="/chat" element={<ProtectedRoute><ChatbotPage /></ProtectedRoute>} />
             <Route path="/goals" element={<ProtectedRoute><GoalsPage /></ProtectedRoute>} />
             <Route path="/roadmap/:goalId" element={<ProtectedRoute><RoadmapPage /></ProtectedRoute>} />
+            <Route path="/meditation" element={<ProtectedRoute><MeditationPage /></ProtectedRoute>} />
+            <Route path="/games" element={<ProtectedRoute><MindGamesPage /></ProtectedRoute>} />
+            <Route path="/learn" element={<LearnPage />} />
             <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
 
 
@@ -155,9 +169,12 @@ function Shell() {
                       </ErrorBoundary>
                     </Suspense>
       </main>
+        </div>
       {/* Global "mini popup" focus timer — visible on every page during a session */}
       <FloatingMiniTimer />
       <CommandPalette />
+      <RoadmapGenerationBanner />
+      <CookieNotice />
       </div>
       </ToastProvider>
   )

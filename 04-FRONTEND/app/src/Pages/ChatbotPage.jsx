@@ -83,8 +83,12 @@ function MessageBubble({ message, sending, onQueueTask }) {
             : 'border border-line bg-surface text-ink shadow-sm'
         }`}
       >
-        <p className="whitespace-pre-wrap">{message.content}</p>
-        {!isUser && onQueueTask && (
+        {message.content ? (
+          <p className="whitespace-pre-wrap">{message.content}</p>
+        ) : message.streaming ? (
+          <span className="inline-block h-3 w-16 animate-pulse rounded bg-current opacity-30" aria-label="Coach is typing" />
+        ) : null}
+        {!isUser && onQueueTask && message.content && !message.streaming && (
           <button
             type="button"
             className="mt-3 rounded-md border border-line px-2.5 py-1 text-xs font-semibold text-muted hover:text-ink"
@@ -94,7 +98,7 @@ function MessageBubble({ message, sending, onQueueTask }) {
             + Queue as task
           </button>
         )}
-        {sending && (
+        {sending && !message.streaming && (
           <span className="mt-2 inline-block h-3 w-3 animate-pulse rounded-full bg-current opacity-60" aria-hidden="true" />
         )}
       </div>
@@ -236,7 +240,7 @@ export default function ChatbotPage() {
   return (
     <div className="page">
       <header className="mb-8">
-        <span className="eyebrow block text-xs font-medium text-brand-600">Coach</span>
+        <span className="eyebrow block text-xs font-medium">Coach</span>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-[-0.02em] text-ink">AI Focus Coach</h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
           A study-and-focus coach grounded in your conversation. Ask about
@@ -317,7 +321,7 @@ export default function ChatbotPage() {
             </div>
 
             {/* Messages */}
-            <div className="flex-1 space-y-4 overflow-y-auto p-6">
+            <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
               {loading ? (
                 <>
                   <div className="flex items-center gap-3 text-sm text-faint">
@@ -332,7 +336,7 @@ export default function ChatbotPage() {
                   </div>
                 </>
               ) : messages.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center text-center">
+                <div className="flex min-h-full flex-col items-center justify-center py-2 text-center">
                   <div className="space-y-4">
                     <p className="text-sm font-medium text-ink">Start a new conversation</p>
                     <p className="text-xs text-muted">
@@ -357,7 +361,7 @@ export default function ChatbotPage() {
                   <MessageBubble
                     key={i}
                     message={m}
-                    sending={sending && i === messages.length - 1 && m.role === 'user'}
+                    sending={sending && i === messages.length - 1}
                     onQueueTask={queueSuggestion}
                   />
                 ))

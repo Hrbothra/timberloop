@@ -19,6 +19,8 @@ const ROUTE_ACTIONS = [
   { id: 'statistics', label: 'Insights', hint: 'Focus statistics', to: '/statistics', keywords: 'stats statistics progress' },
   { id: 'ranked', label: 'Ranked', hint: 'Competitive focus ladder', to: '/ranked', keywords: 'leaderboard compete' },
   { id: 'chat', label: 'Coach', hint: 'AI study and focus coach', to: '/chat', keywords: 'chat ai help' },
+  { id: 'meditation', label: 'Meditation Space', hint: 'Breathing & focus soundscapes', to: '/meditation', keywords: 'breath calm audio sound rain binaural' },
+  { id: 'games', label: 'Mind Games', hint: 'Memory grid, Stroop & digit span', to: '/games', keywords: 'memory brain focus warm up games' },
   { id: 'account', label: 'Account', hint: 'Profile and joined date', to: '/account', keywords: 'profile user' },
   { id: 'settings', label: 'Settings', hint: 'Appearance, data, defaults', to: '/settings', keywords: 'theme preferences data export' },
   { id: 'home', label: 'Landing page', hint: 'The public overview', to: '/home', keywords: 'about marketing' },
@@ -33,19 +35,28 @@ export default function CommandPalette() {
   const [index, setIndex] = useState(0)
   const inputRef = useRef(null)
   const restoreRef = useRef(null)
+  const keyboardOpenRef = useRef(false)
   const navigate = useNavigate()
   const toggleDarkMode = useThemeStore((s) => s.toggleDarkMode)
 
   const close = useCallback(() => {
+    const target = restoreRef.current
+    restoreRef.current = null
     setOpen(false)
     setQuery('')
     setIndex(0)
-    restoreRef.current?.focus?.()
-    restoreRef.current = null
+    if (!target) return
+    if (keyboardOpenRef.current) {
+      target.focus?.()
+    } else if (document.activeElement === target) {
+      // Pointer-opened palette: drop the focus ring from the trigger.
+      target.blur?.()
+    }
   }, [])
 
-  const openPalette = useCallback(() => {
+  const openPalette = useCallback((byKeyboard = false) => {
     restoreRef.current = document.activeElement
+    keyboardOpenRef.current = byKeyboard
     setOpen(true)
   }, [])
 
@@ -55,12 +66,12 @@ export default function CommandPalette() {
       if ((event.metaKey || event.ctrlKey) && String(event.key).toLowerCase() === 'k') {
         event.preventDefault()
         if (open) close()
-        else openPalette()
+        else openPalette(true)
         return
       }
       if (event.key === 'Escape' && open) close()
     }
-    const onCommand = () => openPalette()
+    const onCommand = () => openPalette(false)
     window.addEventListener('keydown', onKey)
     window.addEventListener('timberloop:command', onCommand)
     return () => {

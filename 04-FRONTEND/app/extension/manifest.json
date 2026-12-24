@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Timberloop Focus Guard",
+  "version": "1.0.0",
+  "description": "Applies Timberloop blocked and allowed website rules across browser tabs.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["guard.js"],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["blocked.html"], "matches": ["<all_urls>"] }
+  ]
+}

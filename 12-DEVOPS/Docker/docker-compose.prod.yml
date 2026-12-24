@@ -48,6 +48,7 @@ services:
       - DB_PASS=${POSTGRES_PASSWORD}
       - APP_BASE_URL=${APP_BASE_URL:?APP_BASE_URL must be configured}
       - FF_CORS=${FF_CORS:-}
+      - FF_RATE_LIMIT_STORE=${FF_RATE_LIMIT_STORE:-postgres}
       - FF_SMTP_HOST=${FF_SMTP_HOST:?FF_SMTP_HOST must be configured}
       - FF_SMTP_PORT=${FF_SMTP_PORT:-587}
       - FF_SMTP_USER=${FF_SMTP_USER:?FF_SMTP_USER must be configured}

@@ -10,7 +10,7 @@ import { BUILTIN_TRACKS, useMusicStore } from '../State/musicStore.js'
 
 const formatName = (name) => name.replace(/[_-]+/g, ' ').replace(/\.(mp3|m4a|ogg|wav|webm)$/i, '')
 
-export default function MusicPlayer({ className = '' }) {
+export default function MusicPlayer({ className = '', showSpotify = true }) {
   const selectedId = useMusicStore((s) => s.selectedId)
   const volume = useMusicStore((s) => s.volume)
   const customTracks = useMusicStore((s) => s.customTracks)
@@ -34,6 +34,36 @@ export default function MusicPlayer({ className = '' }) {
   const ctxRef = useRef(null)
   const gainRef = useRef(null)
   const noiseNodesRef = useRef([])
+  const lastPreviewAtRef = useRef(0)
+
+  // Brief soft tone when dragging volume while paused/stopped so users feel the exact loudness level.
+  const previewVolumeLevel = useCallback((nextVolume) => {
+    if (playing) return
+    const nowMs = Date.now()
+    if (nowMs - lastPreviewAtRef.current < 160) return
+    lastPreviewAtRef.current = nowMs
+    const AudioCtx = window.AudioContext || window.webkitAudioContext
+    if (!AudioCtx) return
+    try {
+      if (!ctxRef.current) ctxRef.current = new AudioCtx()
+      const ctx = ctxRef.current
+      if (ctx.state === 'suspended') ctx.resume()
+      const t = ctx.currentTime
+      const osc = ctx.createOscillator()
+      const g = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(392, t)
+      const peak = Math.max(0.001, Math.min(0.28, Number(nextVolume) * 0.24))
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.018)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14)
+      osc.connect(g).connect(ctx.destination)
+      osc.start(t)
+      osc.stop(t + 0.15)
+    } catch {
+      /* ignore autoplay restrictions */
+    }
+  }, [playing])
 
   const tracks = useMemo(() => [...BUILTIN_TRACKS, ...customTracks, ...fileTracks], [customTracks, fileTracks])
   const selected = tracks.find((t) => t.id === selectedId) || BUILTIN_TRACKS[0]
@@ -83,6 +113,45 @@ export default function MusicPlayer({ className = '' }) {
 
       const preset = track?.preset || 'brown'
 
+      if (preset === 'binaural-alpha' || preset === 'binaural-theta') {
+        const baseFreq = preset === 'binaural-alpha' ? 200 : 180
+        const beatFreq = preset === 'binaural-alpha' ? 10 : 6
+        const nodes = []
+        if (typeof ctx.createStereoPanner === 'function') {
+          const leftOsc = ctx.createOscillator()
+          const leftGain = ctx.createGain()
+          const leftPan = ctx.createStereoPanner()
+          leftOsc.type = 'sine'
+          leftOsc.frequency.value = baseFreq
+          leftGain.gain.value = 0.22
+          leftPan.pan.value = -1
+          leftOsc.connect(leftGain).connect(leftPan).connect(gain)
+          leftOsc.start()
+
+          const rightOsc = ctx.createOscillator()
+          const rightGain = ctx.createGain()
+          const rightPan = ctx.createStereoPanner()
+          rightOsc.type = 'sine'
+          rightOsc.frequency.value = baseFreq + beatFreq
+          rightGain.gain.value = 0.22
+          rightPan.pan.value = 1
+          rightOsc.connect(rightGain).connect(rightPan).connect(gain)
+          rightOsc.start()
+          nodes.push(leftOsc, leftGain, leftPan, rightOsc, rightGain, rightPan)
+        } else {
+          const osc = ctx.createOscillator()
+          const oscGain = ctx.createGain()
+          osc.type = 'sine'
+          osc.frequency.value = baseFreq
+          oscGain.gain.value = 0.2
+          osc.connect(oscGain).connect(gain)
+          osc.start()
+          nodes.push(osc, oscGain)
+        }
+        noiseNodesRef.current = nodes
+        return true
+      }
+
       if (preset === 'drone') {
         const filter = ctx.createBiquadFilter()
         filter.type = 'lowpass'
@@ -109,6 +178,70 @@ export default function MusicPlayer({ className = '' }) {
       const seconds = 4
       const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate)
       const data = buffer.getChannelData(0)
+
+      if (preset === 'wind') {
+        let b0 = 0
+        let b1 = 0
+        for (let i = 0; i < data.length; i += 1) {
+          const white = Math.random() * 2 - 1
+          b0 = 0.992 * b0 + white * 0.08
+          b1 = 0.96 * b1 + white * 0.14
+          data[i] = (b0 + b1) * 0.35
+        }
+        const source = ctx.createBufferSource()
+        source.buffer = buffer
+        source.loop = true
+        const filter = ctx.createBiquadFilter()
+        filter.type = 'bandpass'
+        filter.frequency.value = 420
+        filter.Q.value = 1.2
+        const lfo = ctx.createOscillator()
+        const lfoGain = ctx.createGain()
+        lfo.frequency.value = 0.12
+        lfoGain.gain.value = 180
+        lfo.connect(lfoGain).connect(filter.frequency)
+        lfo.start()
+        source.connect(filter).connect(gain)
+        source.start()
+        noiseNodesRef.current = [source, filter, lfo, lfoGain]
+        return true
+      }
+
+      if (preset === 'fireplace') {
+        let last = 0
+        for (let i = 0; i < data.length; i += 1) {
+          const white = Math.random() * 2 - 1
+          last = (last + 0.025 * white) / 1.025
+          const crackle = Math.random() > 0.9992 ? (Math.random() * 0.9 + 0.3) * (Math.random() > 0.5 ? 1 : -1) : 0
+          data[i] = last * 2.2 + crackle * 0.55
+        }
+        const source = ctx.createBufferSource()
+        source.buffer = buffer
+        source.loop = true
+        const filter = ctx.createBiquadFilter()
+        filter.type = 'lowpass'
+        filter.frequency.value = 1400
+        source.connect(filter).connect(gain)
+        source.start()
+        noiseNodesRef.current = [source, filter]
+        return true
+      }
+
+      if (preset === 'white') {
+        for (let i = 0; i < data.length; i += 1) {
+          data[i] = (Math.random() * 2 - 1) * 0.18
+        }
+        const source = ctx.createBufferSource()
+        source.buffer = buffer
+        source.loop = true
+        const filter = ctx.createBiquadFilter()
+        filter.type = 'lowpass'
+        filter.frequency.value = 3200
+        source.connect(filter).connect(gain)
+        source.start()
+        noiseNodesRef.current = [source, filter]
+        return true
+      }
 
       if (preset === 'rain') {
         let b0 = 0
@@ -369,14 +502,19 @@ export default function MusicPlayer({ className = '' }) {
           max="1"
           step="0.05"
           value={volume}
-          onChange={(e) => setVolume(e.target.value)}
+          onChange={(e) => {
+            const val = e.target.value
+            setVolume(val)
+            previewVolumeLevel(val)
+          }}
           className="h-1.5 flex-1 cursor-pointer accent-primary-600"
           aria-label="Focus sound volume"
         />
         <span className="w-9 text-right tabular-nums">{Math.round(volume * 100)}%</span>
       </label>
 
-      {/* Spotify — official embed; content is chosen by the user. */}
+      {/* Spotify — official embed; shown only in Focus Session when enabled. */}
+      {showSpotify && (
       <div className="mt-4 border-t border-line pt-3">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-xs font-semibold text-ink">Spotify</h3>
@@ -393,22 +531,32 @@ export default function MusicPlayer({ className = '' }) {
 
         {spotify ? (
           <div className="mt-2">
-            <iframe
-              src={spotify.embedUrl}
-              title="Spotify player"
-              height="152"
-              loading="lazy"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              className="w-full rounded-lg border border-line"
-            />
-            <a
-              href={spotify.url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 inline-block text-[11px] text-muted underline-offset-2 hover:text-ink hover:underline"
-            >
-              Open in Spotify ↗
-            </a>
+            {/* Compact 80px container eliminates Spotify's empty white footer box
+                and keeps only track artwork, song/artist, and playback controls. */}
+            <div className="overflow-hidden rounded-xl bg-[#121212] ring-1 ring-line/60" style={{ height: 80 }}>
+              <iframe
+                src={spotify.embedUrl}
+                title="Spotify compact player"
+                width="100%"
+                height="80"
+                frameBorder="0"
+                loading="lazy"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                className="block w-full border-0"
+                style={{ background: 'transparent' }}
+              />
+            </div>
+            <p className="mt-1.5 flex items-center justify-between text-[11px] text-muted">
+              <span>Compact Spotify bar (DRM requires official playback)</span>
+              <a
+                href={spotify.url}
+                target="_blank"
+                rel="noreferrer"
+                className="underline-offset-2 hover:text-ink hover:underline"
+              >
+                Open ↗
+              </a>
+            </p>
           </div>
         ) : (
           <form onSubmit={handleSpotify} className="mt-2 space-y-2">
@@ -437,6 +585,7 @@ export default function MusicPlayer({ className = '' }) {
           </form>
         )}
       </div>
+      )}
 
       <details className="mt-3 rounded-lg border border-line bg-surface2/30 px-3 py-2">
         <summary className="cursor-pointer text-xs font-medium text-ink">Attach your own audio</summary>

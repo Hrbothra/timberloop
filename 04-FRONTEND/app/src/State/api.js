@@ -57,7 +57,7 @@ function fail(error, message, extra = {}) {
 }
 
 async function performRequest(path, { method = 'GET', body, timeout = 12000, _csrfRetry = true } = {}) {
-  if (IS_DEV) console.log('[API] Request:', BASE_URL + path, { method, timeout })
+  if (IS_DEV) console.debug('[API] Request:', BASE_URL + path, { method, timeout })
 
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeout)
@@ -114,7 +114,8 @@ async function performRequest(path, { method = 'GET', body, timeout = 12000, _cs
   }
 
   if (!res.ok) {
-    if (IS_DEV) console.error('[API] HTTP error:', res.status, path, data)
+    if (res.status >= 500) console.error('[API] Server error:', res.status, path, data)
+    else if (IS_DEV) console.debug('[API] HTTP', res.status, path, data)
     return fail(
       res.status === 401 ? 'unauthorized' : res.status === 403 ? 'forbidden' : 'error',
       data?.message || data?.error || (res.status === 401 ? 'Please sign in again.' : 'The server returned an error.'),
@@ -122,7 +123,7 @@ async function performRequest(path, { method = 'GET', body, timeout = 12000, _cs
     )
   }
 
-  if (IS_DEV) console.log('[API] Success:', path)
+  if (IS_DEV) console.debug('[API] Success:', path)
   return { ok: true, data }
 }
 
@@ -144,6 +145,90 @@ async function request(path, opts = {}) {
   return promise
 }
 
+/**
+ * POST a JSON body and consume a Server-Sent Events reply (chat streaming).
+ * Events: delta { text }, replace { text }, done { assistantMessage }, error.
+ * Returns the same { ok, data } shape as the other API methods.
+ */
+async function performStream(path, payload, onEvent, _csrfRetry = true) {
+  const headers = { 'Content-Type': 'application/json', Accept: 'text/event-stream' }
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+  const csrf = readCookie('timberloop-csrf')
+  if (csrf) headers['x-csrf-token'] = csrf
+  let body
+  try {
+    body = JSON.stringify(payload ?? {})
+  } catch {
+    return fail('serialization', 'The request could not be encoded.')
+  }
+
+  let res
+  try {
+    res = await fetch(`${BASE_URL}${path}`, { method: 'POST', headers, body, credentials: 'include' })
+  } catch {
+    return fail('network', 'Cannot reach the Timberloop server.')
+  }
+
+  if (res.status === 403 && _csrfRetry) {
+    try {
+      await fetch(`${BASE_URL}/api/health`, { credentials: 'include' })
+    } catch { /* retry below reports the real error */ }
+    return performStream(path, payload, onEvent, false)
+  }
+
+  if (!res.ok) {
+    let data = null
+    try { data = await res.json() } catch { data = null }
+    return fail(
+      res.status === 401 ? 'unauthorized' : res.status === 403 ? 'forbidden' : 'error',
+      data?.message || data?.error || 'The server returned an error.',
+      { status: res.status },
+    )
+  }
+  if (!res.body) return fail('stream', 'Streaming is not supported by this browser.')
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let doneData = null
+  let streamError = null
+
+  const dispatch = (block) => {
+    let event = 'message'
+    const dataLines = []
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) event = line.slice(6).trim()
+      else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim())
+    }
+    if (!dataLines.length) return
+    let data = null
+    try { data = JSON.parse(dataLines.join('\n')) } catch { return }
+    if (event === 'done') doneData = data
+    if (event === 'error') streamError = data?.message || 'The reply could not be completed.'
+    if (typeof onEvent === 'function') onEvent(event, data)
+  }
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let boundary = buffer.indexOf('\n\n')
+      while (boundary >= 0) {
+        dispatch(buffer.slice(0, boundary))
+        buffer = buffer.slice(boundary + 2)
+        boundary = buffer.indexOf('\n\n')
+      }
+    }
+    if (buffer.trim()) dispatch(buffer)
+  } catch {
+    return fail('network', 'The reply stream was interrupted.')
+  }
+
+  if (streamError) return fail('stream', streamError)
+  return { ok: true, data: doneData }
+}
+
 export const api = {
   health: () => request('/api/health'),
 
@@ -159,8 +244,17 @@ export const api = {
   resendVerification: (email) => request('/api/auth/resend-verification', { method: 'POST', body: { email } }),
   forgotPassword: (email) => request('/api/auth/forgot-password', { method: 'POST', body: { email } }),
   resetPassword: (token, password) => request('/api/auth/reset-password', { method: 'POST', body: { token, password } }),
+  mfaStatus: () => request('/api/auth/2fa/status'),
+  setup2fa: () => request('/api/auth/2fa/setup', { method: 'POST', body: {} }),
+  enable2fa: (code) => request('/api/auth/2fa/enable', { method: 'POST', body: { code } }),
+  disable2fa: (payload) => request('/api/auth/2fa/disable', { method: 'POST', body: payload }),
+  sendPhoneOtp: (phone) => request('/api/auth/phone/send-otp', { method: 'POST', body: { phone } }),
+  verifyPhoneOtp: (code) => request('/api/auth/phone/verify-otp', { method: 'POST', body: { code } }),
+  removePhone: () => request('/api/auth/phone', { method: 'DELETE' }),
   me: () => request('/api/user/me'),
   account: () => request('/api/account'),
+  exportAccount: () => request('/api/account/export', { timeout: 30000 }),
+  deleteAccount: () => request('/api/account', { method: 'DELETE', body: { confirm: 'DELETE' } }),
 
   // ── Sessions ──────────────────────────────────────────────────────────
   createSession: (payload) => request('/api/session/start', { method: 'POST', body: payload }),
@@ -177,12 +271,26 @@ export const api = {
   dailyStats: (days = 30) => request(`/api/stats/daily?days=${encodeURIComponent(days)}`),
 
   // ── Ranked ────────────────────────────────────────────────────────────
-  leaderboard: () => request('/api/ranked/leaderboard'),
+  leaderboard: (params = {}) => {
+    const q = new window.URLSearchParams()
+    if (params.orderBy) q.set('orderBy', params.orderBy)
+    if (params.limit) q.set('limit', String(params.limit))
+    const qs = q.toString()
+    return request('/api/ranked/leaderboard' + (qs ? '?' + qs : ''))
+  },
+  duels: () => request('/api/ranked/duels'),
+  createDuel: (durationMinutes = 25) => request('/api/ranked/duels', { method: 'POST', body: { durationMinutes } }),
+  joinDuel: (id) => request(`/api/ranked/duels/${encodeURIComponent(id)}/join`, { method: 'POST', body: {} }),
+  cancelDuel: (id) => request(`/api/ranked/duels/${encodeURIComponent(id)}/cancel`, { method: 'POST', body: {} }),
+  completeDuel: (id) => request(`/api/ranked/duels/${encodeURIComponent(id)}/complete`, { method: 'POST', body: {} }),
+  abandonDuel: (id) => request(`/api/ranked/duels/${encodeURIComponent(id)}/abandon`, { method: 'POST', body: {} }),
 
   // ── Shop / sync / Monk Mode ──────────────────────────────────────────
   catalog: () => request('/api/shop/inventory'),
   inventory: () => request('/api/shop/inventory'),
   purchase: (payload) => request('/api/shop/buy', { method: 'POST', body: payload }),
+  buyCosmetic: (itemId) => request('/api/shop/cosmetics/buy', { method: 'POST', body: { itemId } }),
+  equipCosmetic: (itemId) => request('/api/shop/cosmetics/equip', { method: 'POST', body: { itemId } }),
   syncOfflineSession: (payload) => request('/api/sync/offline-session', { method: 'POST', body: payload }),
   monkMode: () => request('/api/monk-mode/config'),
   updateMonkMode: (payload) => request('/api/monk-mode/config', { method: 'PUT', body: payload }),
@@ -192,6 +300,7 @@ export const api = {
   conversations: () => request('/api/chat/conversations'),
   conversation: (id) => request(`/api/chat/conversation/${encodeURIComponent(id)}`),
   sendMessage: (payload) => request('/api/chat/message', { method: 'POST', body: payload, timeout: 120000 }),
+  streamMessage: (payload, onEvent) => performStream('/api/chat/message/stream', payload, onEvent),
   coachContext: () => request('/api/coach/context'),
 
   // ── Goals ─────────────────────────────────────────────────────────────

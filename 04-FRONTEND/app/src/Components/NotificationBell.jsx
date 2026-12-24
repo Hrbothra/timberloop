@@ -36,10 +36,12 @@ export default function NotificationBell() {
   const unread = notifications.filter((n) => !n.read).length
   const [open, setOpen] = useState(false)
   const panelRef = useRef(null)
+  const triggerRef = useRef(null)
   const firstItemRef = useRef(null)
-  const reopenFocusRef = useRef(null)
+  const keyboardOpenRef = useRef(false)
 
-  // Move focus into the panel on open; return to trigger on close.
+  // Move focus into the panel on open. On close, return focus to the bell only
+  // for keyboard users; a pointer-opened panel should not leave a focus ring.
   useEffect(() => {
     if (open) {
       // Focus the first actionable item after a paint.
@@ -48,25 +50,24 @@ export default function NotificationBell() {
       }, 30)
       return () => clearTimeout(t)
     }
-    if (reopenFocusRef.current) {
-      reopenFocusRef.current.focus()
-      reopenFocusRef.current = null
+    const trigger = triggerRef.current
+    if (!trigger) return undefined
+    if (keyboardOpenRef.current) {
+      trigger.focus()
+    } else if (document.activeElement === trigger) {
+      trigger.blur()
     }
     return undefined
   }, [open])
 
-  // Close on Escape or outside click; keep the trigger as the return target.
+  // Close on Escape or outside click.
   useEffect(() => {
     if (!open) return undefined
     const onKey = (e) => {
-      if (e.key === 'Escape') {
-        reopenFocusRef.current = document.querySelector('[aria-label^="Notifications"]')
-        setOpen(false)
-      }
+      if (e.key === 'Escape') setOpen(false)
     }
     const onDoc = (e) => {
       if (panelRef.current && !panelRef.current.contains(e.target)) {
-        reopenFocusRef.current = document.querySelector('[aria-label^="Notifications"]')
         setOpen(false)
       }
     }
@@ -84,8 +85,12 @@ export default function NotificationBell() {
   return (
     <div className="relative" ref={panelRef}>
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={(event) => {
+          if (!open) keyboardOpenRef.current = event.detail === 0
+          setOpen((o) => !o)
+        }}
         className="relative inline-flex h-11 w-11 items-center justify-center rounded-md2 text-muted hover:bg-surface2 hover:text-ink"
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         aria-expanded={open}

@@ -1,6 +1,6 @@
 import React from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import MiniTimerHud from '../Components/session/MiniTimerHud.jsx'
 import MiniSessionPage from '../Pages/MiniSessionPage.jsx'
@@ -18,8 +18,14 @@ vi.mock('../Hooks/useFocusIntegrity.js', () => ({
   default: () => ({ snapshot: { visibility: 'visible', windowFocus: 'focused', fullscreen: 'inactive' }, events: [] }),
 }))
 
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
 afterEach(() => {
+  cleanup()
   useSessionStore.getState().resetSession()
+  vi.useRealTimers()
 })
 
 describe('MiniTimerHud & MiniSessionPage', () => {
@@ -53,7 +59,9 @@ describe('MiniTimerHud & MiniSessionPage', () => {
       secondsRemaining: 900,
     })
 
-    render(<MiniSessionPage />)
+    act(() => {
+      render(<MiniSessionPage />)
+    })
     expect(screen.getByText('Paused')).toBeTruthy()
     expect(screen.getByText('15:00')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy()
@@ -66,13 +74,15 @@ describe('MiniTimerHud & MiniSessionPage', () => {
       secondsRemaining: 1200,
     })
 
-    render(
-      <MemoryRouter>
-        <ToastProvider>
-          <SessionPage />
-        </ToastProvider>
-      </MemoryRouter>,
-    )
+    act(() => {
+      render(
+        <MemoryRouter>
+          <ToastProvider>
+            <SessionPage />
+          </ToastProvider>
+        </MemoryRouter>,
+      )
+    })
 
     expect(screen.getByRole('button', { name: /Pop-out mini window/i })).toBeTruthy()
     const zenBtn = screen.getByRole('button', { name: 'Zen view' })

@@ -97,8 +97,8 @@
    - Then log in again to reset session state
 
 3. **Restart the Application**
-   - Stop both frontend and backend servers
-   - Restart: `npx vite` + `node index.js`
+   - Stop both frontend and backend servers (press `Ctrl+C` in the launcher window)
+   - Restart: double-click `Start-Timberloop.cmd`, or run `node 04-FRONTEND/app/scripts/launch.mjs` from the project root
 
 4. **Check Console for Errors**
    - Open Developer Tools (F12)
@@ -106,7 +106,7 @@
    - Note the error and search for solutions
 
 5. **Reset Your Data** (Last Resort)
-   - Delete `server/data/focusforge.db`
+   - Delete `04-FRONTEND/server/data/timberloop.db`
    - Clear browser `localStorage`
    - Register a new account
    - Note: This resets all progress and settings
@@ -114,7 +114,7 @@
 ### FAQ Quick Answers
 
 **Q: How do I reset my progress?**
-A: Delete the SQLite file at `server/data/focusforge.db` and clear `localStorage` (or register a new account).
+A: Delete the SQLite file at `04-FRONTEND/server/data/timberloop.db` and clear `localStorage` (or register a new account).
 
 **Q: The AI coach isn't working. What can I do?**
 A: The coach falls back to retrieval-only answers if no model server is configured. Check your `server/.env` configuration or use the retrieval-only mode.
@@ -169,23 +169,25 @@ If the application behaves unexpectedly:
 
 ### Development Commands Cheat Sheet
 
+All commands run from the project root, except the npm commands, which run in `04-FRONTEND/app/config` (or `04-FRONTEND/server`).
+
 | Action | Command |
 |---|---|
-| Install frontend deps | `npm install` |
-| Install backend deps | `cd server && npm install` |
-| Start frontend | `npx vite` |
-| Start backend | `node index.js` |
-| Build production | `npx vite build` |
-| Run tests | `npx vitest` |
-| Run lint | `npx eslint .` |
-| Reset data | Delete `server/data/focusforge.db` + clear `localStorage` |
+| Start the app (API + web, opens the browser) | `node 04-FRONTEND/app/scripts/launch.mjs` (or double-click `Start-Timberloop.cmd` on Windows) |
+| Start without the browser | `node 04-FRONTEND/app/scripts/dev.mjs` |
+| Install frontend deps (fresh clone only) | `cd 04-FRONTEND\app\config`, then `npm ci`, then `move node_modules ..\node_modules` |
+| Install backend deps (fresh clone only) | `cd 04-FRONTEND\server`, then `npm ci` |
+| Build production | `cd 04-FRONTEND/app/config`, then `npm run build` |
+| Run tests | `cd 04-FRONTEND/app/config`, then `npm test` |
+| Run lint | `cd 04-FRONTEND/app/config`, then `npm run lint` |
+| Reset data | Delete `04-FRONTEND/server/data/timberloop.db` + clear `localStorage` |
 
 ### Environment Variables Cheat Sheet
 
 | Variable | Required? | Default | Description |
 |---|---|---|---|
 | `PORT` | No | `3001` | Backend port |
-| `FF_DB_PATH` | No | `server/data/focusforge.db` | SQLite path |
+| `FF_DB_PATH` | No | `04-FRONTEND/server/data/timberloop.db` | SQLite path |
 | `FF_CORS` | No | `http://localhost:5199` | CORS origins |
 | `OMNIROUTE_API_KEY` | No (AI optional) | - | AI API key |
 | `OMNIROUTE_BASE_URL` | No (AI optional) | `http://localhost:20128/v1` | AI base URL |

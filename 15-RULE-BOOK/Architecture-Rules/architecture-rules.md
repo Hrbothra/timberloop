@@ -23,11 +23,14 @@
     env/                   Frontend env files (git-ignored)
     scripts/               dev.mjs, launch.mjs, QA scripts
   server/                  Express API on port 3001
-    index.js               App setup, middleware and inline routes
-    routes/                auth.js, goals.js, roadmaps.js, admin.js
+    index.js               App setup and middleware wiring only
+    routes/                auth, goals, roadmaps, admin, sessions, forest, shop,
+                           ranked, chat, stats, account, misc
+    scripts/               seed.js, security-smoke.mjs, phase-tests.mjs, backup-restore-test.mjs
     services/              goalService, roadmapService, roadmapAi, coachFallback,
                            coachContext, ollamaChat, coachPrompt, emailService,
-                           authTokens, duelHub
+                           authTokens, duelHub, rankedService, accountView,
+                           auditLog, modelProvider, monitoring, http
     security.js            CSRF, headers, rate limits, logging
     retriever.js           Knowledge retrieval (pgvector → Python → local lexical)
     databaseService.js     SQLite/PostgreSQL abstraction (SQLite is the default)
@@ -88,4 +91,4 @@ Pages → Components → State stores (Zustand) → State/api.js
 
 ## 5. Known Hotspot (handle carefully)
 
-`04-FRONTEND/server/index.js` still contains several inline route groups plus app wiring. It is the main coupling point in the backend. Treat it as read-mostly: add new domains as route modules, and extract existing groups one at a time with tests, in separate changes.
+`04-FRONTEND/server/index.js` is now app wiring only (2026-12-21 pass 2 extracted the inline route groups into `routes/` modules). Keep it that way: add new domains as route modules. Shared helpers used by two or more routes live in `server/services/` (`accountView`, `auditLog`, `http`, `modelProvider`, `monitoring`).

@@ -140,7 +140,13 @@ export function createDuelHub() {
     return { duel, outcomeForCaller: 'win', opponentId }
   }
 
+  function get(duelId) {
+    prune()
+    return duels.get(duelId) || null
+  }
+
   return {
+    get,
     list: snapshot,
     subscribe,
     broadcast,

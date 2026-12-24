@@ -36,7 +36,9 @@ export default defineConfig({
   build: {
     outDir: path.resolve(__dirname, '../dist'),
     emptyOutDir: true,
-    sourcemap: true,
+    // Source maps expose the original source code. Keep them off in the
+    // production build; set VITE_SOURCEMAP=true only for a private debug build.
+    sourcemap: process.env.VITE_SOURCEMAP === 'true',
     chunkSizeWarningLimit: 1000,
     rolldownOptions: {
       output: {

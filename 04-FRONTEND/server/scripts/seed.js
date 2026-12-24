@@ -11,8 +11,17 @@
  */
 import bcrypt from 'bcryptjs'
 import { randomUUID } from 'node:crypto'
-import { db } from '../db.js'
-import { migrate } from '../migrate.js'
+
+// The seed creates fixed demo/admin logins. Never run it in production by
+// accident; a controlled setup can opt in explicitly with the env flag.
+// Stop before loading the database module so no database file is opened.
+if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PRODUCTION_SEED !== 'true') {
+  console.error('[seed] Refusing to seed demo accounts while NODE_ENV=production. Set ALLOW_PRODUCTION_SEED=true only for a controlled setup.')
+  process.exit(1)
+}
+
+const { db } = await import('../db.js')
+const { migrate } = await import('../migrate.js')
 
 migrate()
 
@@ -147,8 +156,8 @@ function seedAdminData(userId) {
 
   // A few shop purchases so the shop history is not empty.
   const purchases = [
-    { item: 'banyan', name: 'Banyan', cost: 70, daysAgo: 9 },
-    { item: 'gulmohar', name: 'Flame Tree', cost: 75, daysAgo: 4 },
+    { item: 'banyan', name: 'Banyan', cost: 350, daysAgo: 9 },
+    { item: 'gulmohar', name: 'Flame Tree', cost: 375, daysAgo: 4 },
   ]
   let spentXp = 0
   for (const p of purchases) {
@@ -298,7 +307,7 @@ function seedAdminData(userId) {
   const events = [
     ['register', 30], ['login', 20], ['session.complete', 14], ['goal.create', 16],
     ['roadmap.generate', 16], ['session.complete', 9], ['login', 5], ['session.complete', 2],
-    ['ship.portfolio' === 'x' ? 'x' : 'login', 1], ['session.complete', 0],
+    ['login', 1], ['session.complete', 0],
   ]
   for (const [type, daysAgo] of events) {
     db.prepare('INSERT INTO audit_events (id, user_id, event_type, ip, meta, created_at) VALUES (?, ?, ?, ?, ?, ?)')
@@ -308,12 +317,56 @@ function seedAdminData(userId) {
   return true
 }
 
+// ── Ranked leaderboard demo competitors (idempotent) ───────────────────────
+const RANKED_BOTS = [
+  { username: 'CanopyQueen', email: 'canopyqueen@demo.timberloop', rating: 1480, xp: 6420, wins: 34, losses: 8, draws: 3, cosmetic: 'title_elder' },
+  { username: 'RedwoodRunner', email: 'redwoodrunner@demo.timberloop', rating: 1410, xp: 5890, wins: 29, losses: 10, draws: 4, cosmetic: 'title_keeper' },
+  { username: 'CedarSprint', email: 'cedarsprint@demo.timberloop', rating: 1355, xp: 5110, wins: 26, losses: 11, draws: 2, cosmetic: null },
+  { username: 'FernFocus', email: 'fernfocus@demo.timberloop', rating: 1295, xp: 4540, wins: 22, losses: 10, draws: 5, cosmetic: null },
+  { username: 'MossMind', email: 'mossmind@demo.timberloop', rating: 1240, xp: 3980, wins: 19, losses: 12, draws: 3, cosmetic: null },
+  { username: 'WillowWork', email: 'willowwork@demo.timberloop', rating: 1185, xp: 3420, wins: 16, losses: 11, draws: 2, cosmetic: null },
+  { username: 'PinePulse', email: 'pinepulse@demo.timberloop', rating: 1135, xp: 2890, wins: 14, losses: 12, draws: 4, cosmetic: null },
+  { username: 'BirchBuilder', email: 'birchbuilder@demo.timberloop', rating: 1090, xp: 2410, wins: 11, losses: 9, draws: 2, cosmetic: null },
+  { username: 'AcornArc', email: 'acornarc@demo.timberloop', rating: 1045, xp: 1980, wins: 9, losses: 10, draws: 1, cosmetic: null },
+  { username: 'SproutScout', email: 'sproutscout@demo.timberloop', rating: 1010, xp: 1520, wins: 7, losses: 8, draws: 2, cosmetic: null },
+  { username: 'TimberTide', email: 'timbertide@demo.timberloop', rating: 965, xp: 1140, wins: 5, losses: 9, draws: 2, cosmetic: null },
+  { username: 'LeafLoom', email: 'leafloom@demo.timberloop', rating: 925, xp: 790, wins: 4, losses: 11, draws: 1, cosmetic: null },
+]
+
+function seedRankedCompetitors() {
+  const dummyHash = bcrypt.hashSync(uid() + '-bot-disabled', 10)
+  const created = dayIso(25, 10)
+  let added = 0
+  for (const bot of RANKED_BOTS) {
+    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(bot.email)
+    const userId = existing ? existing.id : uid()
+    if (!existing) {
+      db.prepare(`INSERT INTO users (id, email, password_hash, username, email_verified_at, created_at, updated_at, role)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'user')`)
+        .run(userId, bot.email, dummyHash, bot.username, created, created, created)
+      db.prepare(`INSERT INTO accounts (id, user_id, email, username, xp, cosmetic_currency, wither, daily_xp, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, 40, 0, 0, ?, ?)`)
+        .run(uid(), userId, bot.email, bot.username, bot.xp, created, created)
+      added++
+    } else {
+      db.prepare('UPDATE accounts SET xp = ?, updated_at = ? WHERE user_id = ?').run(bot.xp, nowIso(), userId)
+    }
+    db.prepare(`INSERT INTO ratings (user_id, rating, wins, losses, draws, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(user_id) DO UPDATE SET rating = excluded.rating, wins = excluded.wins, losses = excluded.losses, draws = excluded.draws, updated_at = excluded.updated_at`)
+      .run(userId, bot.rating, bot.wins, bot.losses, bot.draws, nowIso())
+  }
+  return added
+}
+
 // ── Run ─────────────────────────────────────────────────────────────────────
 const admin = ensureUser(ADMIN)
 const seeded = admin.created ? seedAdminData(admin.id) : false
 const demo = ensureUser(DEMO)
+const botsAdded = seedRankedCompetitors()
 
 console.log(`[seed] admin: ${ADMIN.email} / ${ADMIN.password} (${admin.created ? 'created with demo history' : 'already existed'})`)
 if (admin.created && !seeded) console.log('[seed] admin showcase data skipped (existing sessions found)')
 console.log(`[seed] demo:  ${DEMO.email} / ${DEMO.password} (${demo.created ? 'created' : 'already existed'})`)
+console.log(`[seed] ranked competitors: ${RANKED_BOTS.length} synced (${botsAdded} newly added)`)
 console.log('[seed] done')

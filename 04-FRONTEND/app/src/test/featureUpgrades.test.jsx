@@ -1,6 +1,6 @@
 import React from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import MusicPlayer from '../Components/MusicPlayer.jsx'
 import ForestPage from '../Pages/ForestPage.jsx'
@@ -48,12 +48,14 @@ describe('ForestPage explorer filters and grid view', () => {
     })
   })
 
-  it('switches to Field Grid and filters between living and withered trees', () => {
-    render(
-      <MemoryRouter>
-        <ForestPage />
-      </MemoryRouter>,
-    )
+  it('switches to Field Grid and filters between living and withered trees', async () => {
+    await act(async () => {
+      render(
+        <MemoryRouter>
+          <ForestPage />
+        </MemoryRouter>,
+      )
+    })
 
     fireEvent.click(screen.getByRole('button', { name: 'Field Grid' }))
     const grid = screen.getByLabelText('Forest grid')

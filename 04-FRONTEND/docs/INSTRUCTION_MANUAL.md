@@ -4,8 +4,8 @@
 
 ### Prerequisites
 
-1. **Node.js v26+** - Required for built-in `node:sqlite` support
-2. **npm** - Node package manager
+1. **Node.js 22.12 or newer** - Required for Vite 8 and the built-in `node:sqlite` support
+2. **npm** - Node package manager (bundled with Node.js)
 3. **Text Editor** - VS Code or similar for code inspection (optional)
 
 ### Installation
@@ -14,59 +14,46 @@
 
 ```bash
 git clone <repository-url>
-cd 04-FRONTEND
+cd FOCUS-FORGE-WEB-APP
 ```
 
-#### Step 2: Install Frontend Dependencies
+#### Step 2: Start the App (easiest)
+
+On Windows, double-click `Start-Timberloop.cmd` in the project root. On any system, run from the project folder:
 
 ```bash
-npm install
+node 04-FRONTEND/app/scripts/launch.mjs
 ```
 
-This will install all React, Vite, Tailwind, and other frontend dependencies listed in package.json.
+The launcher starts Ollama when it is installed, the API (port 3001) and the web app (port 5173) on the SQLite database, then opens the browser. If it reports that dependencies are missing, do Step 3 once.
 
-#### Step 3: Install Backend Dependencies
+#### Step 3: Install Dependencies (fresh clone only)
+
+On Windows, use Command Prompt or PowerShell, not Git Bash: in Git Bash, npm opens many short cmd windows while it runs install scripts.
+
+```bat
+cd 04-FRONTEND\app\config
+npm ci
+move node_modules ..\node_modules
+cd ..\..\server
+npm ci
+```
+
+On macOS or Linux use `mv node_modules ../node_modules`. The first `npm ci` installs the web app dependencies in `04-FRONTEND/app/config`; the `move` puts them in `04-FRONTEND/app/node_modules`, where the start scripts expect them. The second `npm ci` installs Express and the backend dependencies.
+
+#### Step 4: Configure Environment Variables (optional)
+
+Copy `04-FRONTEND/server/.env.example` to `04-FRONTEND/server/.env` to change the settings. The local start uses SQLite even when `server/.env` says `USE_POSTGRES=true`; set `TIMBERLOOP_USE_POSTGRES=true` only to use PostgreSQL.
+
+> **Note:** The AI coach features require an OmniRoute or OpenAI-compatible model server. Without configuration, the coach falls back to the coach replies built into the app.
+
+#### Step 5: Manual Start Without the Browser
 
 ```bash
-cd server
-npm install
+node 04-FRONTEND/app/scripts/dev.mjs
 ```
 
-This installs Express and backend dependencies.
-
-#### Step 4: Configure Environment Variables
-
-Create a `.env` file in the server directory:
-
-```bash
-cat > server/.env << 'EOF'
-OMNIROUTE_API_KEY=your_key_here
-OMNIROUTE_BASE_URL=http://localhost:20128/v1
-OMNIROUTE_MODEL=auto
-EOF
-```
-
-> **Note:** The AI coach features require an OmniRoute or OpenAI-compatible model server. Without configuration, the coach falls back to retrieval-only answers from the 70-entry knowledge base.
-
-#### Step 5: Start the Backend Server
-
-```bash
-# Terminal A
-cd server
-node index.js
-```
-
-The backend will run on `http://localhost:3001` by default.
-
-#### Step 6: Start the Frontend Development Server
-
-```bash
-# Terminal B
-cd ../04-FRONTEND
-npx vite
-```
-
-The frontend will be available at `http://localhost:5173`.
+This starts the API on `http://localhost:3001` (SQLite) and the web app on `http://localhost:5173`. Press `Ctrl+C` to stop both. The npm script `npm run dev` in `04-FRONTEND/app/config` runs the same script.
 
 ---
 
@@ -110,32 +97,30 @@ The frontend will be available at `http://localhost:5173`.
 | Variable | Location | Default | Description |
 |---|---|---|---|
 | `PORT` | `server/.env` | `3001` | Backend listen port |
-| `FF_DB_PATH` | `server/.env` | `server/data/focusforge.db` | SQLite database path |
-| `FF_CORS` | `server/.env` | `http://localhost:5199` | Allowed CORS origins |
+| `USE_POSTGRES` | `server/.env` | `false` | Set to `true` to use PostgreSQL (the local launchers force `false`) |
+| `FF_DB_PATH` | `server/.env` | `04-FRONTEND/server/data/timberloop.db` | SQLite database path |
+| `FF_CORS` | `server/.env` | `http://localhost:5173,http://127.0.0.1:5173` in development | Allowed CORS origins |
 | `OMNIROUTE_API_KEY` | `server/.env` | - | AI model API key |
 | `OMNIROUTE_BASE_URL` | `server/.env` | `http://localhost:20128/v1` | AI model base URL |
 | `OMNIROUTE_MODEL` | `server/.env` | `auto` | AI model identifier |
-| `VITE_PROXY_TARGET` | `vite.config.js` | `http://localhost:3079` | Vite proxy target (obsolete) |
+| `VITE_PROXY_TARGET` | `04-FRONTEND/app/env/.env` | `http://127.0.0.1:3001` | Vite `/api` proxy target |
 
 #### Development Commands
 
+Run npm commands from `04-FRONTEND/app/config`. Start commands run from the project root.
+
 ```bash
-# Install dependencies
-npm install          # Frontend
-cd server && npm install  # Backend
+# Start API (3001) and web app (5173)
+node 04-FRONTEND/app/scripts/dev.mjs
 
-# Start servers
-npx vite           # Frontend (port 5173)
-node index.js      # Backend (port 3001)
+# Same, and open the browser
+node 04-FRONTEND/app/scripts/launch.mjs
 
-# Build for production
-npx vite build     # Frontend build
-
-# Run tests
-npx vitest         # Run test suite
-
-# Lint
-npx eslint .       # Run ESLint
+# Build, test and lint (run from 04-FRONTEND/app/config)
+cd 04-FRONTEND/app/config
+npm run build
+npm test
+npm run lint
 ```
 
 ---
@@ -195,9 +180,9 @@ npx eslint .       # Run ESLint
 
 #### Common Issues
 
-1. **Vite Build Fails**
-   - **Cause**: `package.json` scripts are stale
-   - **Solution**: Use `npx vite build` directly instead of `npm run build`
+1. **The App Does Not Start**
+   - **Cause**: Dependencies are missing, or the start command ran in the wrong folder
+   - **Solution**: Do the install step once from the project root, then run `node 04-FRONTEND/app/scripts/launch.mjs`. For build, test and lint, run the npm command in `04-FRONTEND/app/config`.
 
 2. **AI Coach Returns "Model Unavailable"**
    - **Cause**: No model server configured
@@ -212,7 +197,7 @@ npx eslint .       # Run ESLint
    - **Solution**: Ensure stable connection, try again
 
 5. **Data Reset Needed**
-   - **Solution**: Delete SQLite file at `server/data/focusforge.db` and clear `localStorage` (or register new account)
+   - **Solution**: Delete SQLite file at `04-FRONTEND/server/data/timberloop.db` and clear `localStorage` (or register new account)
 
 #### Error Messages & Solutions
 
@@ -268,7 +253,7 @@ If the application behaves unexpectedly:
 ### FAQ Quick Answers
 
 **Q: How do I reset my progress?**
-A: Delete the SQLite file at `server/data/focusforge.db` and clear `localStorage` (or register a new account).
+A: Delete the SQLite file at `04-FRONTEND/server/data/timberloop.db` and clear `localStorage` (or register a new account).
 
 **Q: The AI coach isn't working. What can I do?**
 A: The coach falls back to retrieval-only answers if no model server is configured. Check your `server/.env` configuration or use the retrieval-only mode.

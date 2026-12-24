@@ -10,8 +10,9 @@
  * completed/failed) and the reward/consequence model (rewards.js). The Navbar
  * is shown on this page (per product direction).
  *
- * Now includes an integrated todo list beneath the timer to capture the user's
- * immediate focus intention.
+ * Layout: the whole page is locked to the viewport height below the Navbar.
+ * Desktop shows two columns (tree + timer on the left, tools on the right) so
+ * nothing needs page scrolling; narrow screens scroll inside the page area.
  */
 import { useEffect, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -42,11 +43,15 @@ const INTENT_TIPS = {
 const STAGE_FOR_PROGRESS = (p, failed) =>
   failed ? 'sapling' : p < 0.1 ? 'sapling' : p < 0.3 ? 'bush' : p < 0.5 ? 'shrub' : p < 0.82 ? 'small' : 'mature'
 
+const PANEL = 'rounded-xl border border-line bg-surface/85 text-left shadow-sm'
+
 export default function SessionPage() {
   const navigate = useNavigate()
 
   const status = useSessionStore((s) => s.status)
   const durationMinutes = useSessionStore((s) => s.durationMinutes)
+  const shortBreakMinutes = useSessionStore((s) => s.shortBreakMinutes)
+  const longBreakMinutes = useSessionStore((s) => s.longBreakMinutes)
   const secondsRemaining = useSessionStore((s) => s.secondsRemaining)
   const setSecondsRemaining = useSessionStore((s) => s.setSecondsRemaining)
   const setDuration = useSessionStore((s) => s.setDuration)
@@ -55,6 +60,8 @@ export default function SessionPage() {
   const resumeSession = useSessionStore((s) => s.resumeSession)
   const failSession = useSessionStore((s) => s.failSession)
   const resetSession = useSessionStore((s) => s.resetSession)
+  const startBreak = useSessionStore((s) => s.startBreak)
+  const skipBreak = useSessionStore((s) => s.skipBreak)
   const sessionSpecies = useSessionStore((s) => s.sessionSpecies)
   const setSessionSpecies = useSessionStore((s) => s.setSessionSpecies)
   const intent = useSessionStore((s) => s.intent)
@@ -71,6 +78,7 @@ export default function SessionPage() {
   const [customInput, setCustomInput] = useState('')
   const [justCompleted, setJustCompleted] = useState(false)
   const [zenMode, setZenMode] = useState(false)
+  const [presenceWarning, setPresenceWarning] = useState('')
 
   // Task store
   const { tasks, addTask, toggleTask, removeTask, clearCompleted } = useTaskStore()
@@ -79,9 +87,10 @@ export default function SessionPage() {
   const isIdle = status === SESSION_STATUS.IDLE
   const isRunning = status === SESSION_STATUS.RUNNING
   const isPaused = status === SESSION_STATUS.PAUSED
+  const isBreak = status === SESSION_STATUS.BREAK_SHORT || status === SESSION_STATUS.BREAK_LONG
   const isCompleted = status === SESSION_STATUS.COMPLETED
   const isFailed = status === SESSION_STATUS.FAILED
-  const isActive = isRunning || isPaused
+  const isActive = isRunning || isPaused || isBreak
   const { snapshot: integrity, events: integrityEvents } = useFocusIntegrity(isActive)
   // Dark text vs light text: derive from the actual background luminance so a
   // custom dark colour stays readable (charcoal preset + any dark custom hex).
@@ -99,6 +108,19 @@ export default function SessionPage() {
   useEffect(() => {
     if (status === SESSION_STATUS.IDLE && justCompleted) setJustCompleted(false)
   }, [status, justCompleted])
+
+  // Clear a stale webcam notice when a new focus session starts or resets.
+  useEffect(() => {
+    if (status === SESSION_STATUS.IDLE || status === SESSION_STATUS.RUNNING) setPresenceWarning('')
+  }, [status])
+
+  const handlePresenceWarning = (reason) => {
+    setPresenceWarning(reason === 'multiple'
+      ? 'Another face is visible. Please make sure you are focusing alone.'
+      : reason === 'noface'
+        ? 'We can’t see your face right now. Return when you’re ready.'
+        : 'Quick reminder: bring your attention back when you’re ready.')
+  }
 
   // ── Timestamp-based timer accuracy ──
   // The store's own setInterval runs at 1s and drifts once the tab is
@@ -176,187 +198,231 @@ export default function SessionPage() {
   const progress = Math.max(0, Math.min(1, 1 - secondsRemaining / Math.max(1, durationMinutes * 60)))
   const growthStage = STAGE_FOR_PROGRESS(progress, isFailed)
 
-  // Shared text colors based on background darkness.
-  const ink = dark ? 'text-white' : 'text-ink'
-  const muted = dark ? 'text-white/55' : 'text-muted'
-  const faint = dark ? 'text-white/35' : 'text-faint'
+  // The session page follows the chosen background colour, not the app theme.
+  // Override the surface/text tokens for this subtree so contrast stays correct
+  // even when the charcoal background is used in light theme (or cream in dark).
+  const sessionTokens = dark
+    ? {
+        '--c-ink-rgb': '232 239 232',
+        '--c-muted-rgb': '180 199 182',
+        '--c-faint-rgb': '160 182 163',
+        '--c-eyebrow-rgb': '147 198 139',
+        '--c-surface-rgb': '24 36 25',
+        '--c-surface2-rgb': '28 44 30',
+        '--c-line-rgb': '42 61 44',
+        '--c-line2-rgb': '52 70 54',
+        '--c-control-border-rgb': '120 145 124',
+        '--c-success-rgb': '127 200 145',
+        '--c-danger-rgb': '255 115 115',
+      }
+    : {
+        '--c-ink-rgb': '28 43 34',
+        '--c-muted-rgb': '55 74 62',
+        '--c-faint-rgb': '63 83 70',
+        '--c-eyebrow-rgb': '47 108 65',
+        '--c-surface-rgb': '255 255 255',
+        '--c-surface2-rgb': '246 249 242',
+        '--c-line-rgb': '221 230 218',
+        '--c-line2-rgb': '231 238 227',
+        '--c-control-border-rgb': '120 138 119',
+        '--c-success-rgb': '33 110 55',
+        '--c-danger-rgb': '198 40 40',
+      }
+  const ink = 'text-ink'
+  const muted = 'text-muted'
+  const faint = 'text-faint'
+
+  const isCustomBackground =
+    /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(background) &&
+    !BACKGROUND_OPTIONS.some((o) => o.id === background)
+
+  const backgroundSwatches = (small = false) => (
+    <div className="flex flex-wrap items-center gap-2">
+      {BACKGROUND_OPTIONS.map((opt) => (
+        <button
+          key={opt.id}
+          type="button"
+          onClick={() => setBackground(opt.id)}
+          aria-pressed={background === opt.id}
+          aria-label={`${opt.label} background`}
+          title={opt.label}
+          className={`${small ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 rounded-full border transition-transform ${
+            background === opt.id ? 'ring-2 ring-brand-500 ring-offset-2 scale-110' : 'hover:scale-105'
+          } ${dark ? 'ring-offset-[#232a24]' : 'ring-offset-white'}`}
+          style={{ background: opt.bg }}
+        />
+      ))}
+      {/* Custom colour */}
+      <label
+        className={`relative flex ${small ? 'h-8 w-8' : 'h-9 w-9'} shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border transition-transform hover:scale-105 ${
+          isCustomBackground ? 'ring-2 ring-brand-500 ring-offset-2' : ''
+        } border-control-border`}
+        title="Custom background colour"
+        aria-label="Custom background colour"
+        style={{ background: isCustomBackground ? background : '#ffffff' }}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-[#5f7264]" aria-hidden="true">
+          <path d="M12 3a7 7 0 0 1 7 7c0 2.5-1.2 4-2.5 4H13v3l-3 3v-2.5A7 7 0 0 1 12 3z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        </svg>
+        <input
+          type="color"
+          value={isCustomBackground ? background : '#f7f2e3'}
+          onChange={(e) => setCustomBackground(e.target.value)}
+          className="absolute inset-0 cursor-pointer opacity-0"
+          aria-label="Choose a custom background colour"
+        />
+      </label>
+    </div>
+  )
 
   return (
     <main
-      className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center px-4 py-10"
-      style={{ background: bgColor, transition: 'background 0.4s ease' }}
+      className={`session-surface min-h-[calc(100dvh-4rem)] px-3 py-3 sm:h-[calc(100dvh-4rem)] sm:overflow-hidden sm:px-4${dark ? ' session-surface--dark' : ''}`}
+      style={{ background: bgColor, transition: 'background 0.4s ease', ...sessionTokens }}
     >
       {/* ── Idle / setup ── */}
       {isIdle && (
-        <section className="w-full max-w-lg flex flex-col items-center" aria-label="Session setup">
-          <div className="text-center mb-6">
-            <p className={`eyebrow ${dark ? 'text-brand-300' : ''} mb-2`}>Plant a seed</p>
-            <h1 className={`font-display text-4xl font-semibold tracking-[-0.02em] ${ink}`}>What will you grow today?</h1>
-            <p className={`${muted} text-sm mt-2`}>
-              Choose a focus duration. Your tree grows while you work; browser interruptions are shown without guessing your intent.
+        <section
+          className="mx-auto grid min-h-full w-full max-w-7xl grid-cols-1 gap-5 overflow-y-auto sm:h-full lg:grid-cols-[minmax(0,0.9fr)_minmax(22rem,1.1fr)] lg:overflow-hidden"
+          aria-label="Session setup"
+        >
+          {/* Left: tree preview + start */}
+          <div className="flex min-h-0 flex-col items-center justify-center gap-2 text-center">
+            <p className={`eyebrow ${dark ? 'text-brand-300' : ''} mb-0.5`}>Plant a seed</p>
+            <h1 className={`font-display text-2xl font-semibold tracking-[-0.02em] sm:text-3xl ${ink}`}>
+              What will you grow today?
+            </h1>
+            <p className={`${muted} hidden max-w-md text-xs sm:block`}>
+              Choose a focus duration. Your tree grows while you work.
+            </p>
+
+            <div className="flex h-[min(42vh,320px)] w-[min(42vh,320px)] max-w-full shrink-0 items-center justify-center">
+              <Terrarium
+                species={sessionSpecies}
+                stage={growthStage}
+                progress={0}
+                status="idle"
+                size={320}
+                arboretum={background}
+                className="terrarium-fill"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => { startSession(); window.scrollTo({ top: 0, left: 0 }) }}
+              className="btn btn--primary btn--lg w-full max-w-xs"
+            >
+              Start — {durationMinutes} min
+            </button>
+            <p className={`text-xs ${faint}`}>
+              {(() => {
+                const next = JOURNEY_MILESTONES.find((m) => m.at > completedCount) || null
+                return next
+                  ? `Journey: ${completedCount} session${completedCount === 1 ? '' : 's'} · ${next.at - completedCount} more to ${next.name} (${next.reward})`
+                  : `Journey: ${completedCount} sessions · all milestones reached`
+              })()}
             </p>
           </div>
 
-          {/* Terrarium preview + timer around it */}
-          <div className="mb-8">
-            <Terrarium
-              species={sessionSpecies}
-              stage={growthStage}
-              progress={0}
-              status="idle"
-              size={248}
-              arboretum={background}
-            />
-          </div>
+          {/* Right: compact setup card */}
+          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto lg:pr-1">
+            <div className={`${PANEL} space-y-5 p-5 sm:p-6`}>
+              {/* Focus intent */}
+              <fieldset aria-label="Focus intent">
+                <legend className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Focus intent</legend>
+                <div className="flex flex-wrap gap-2">
+                  {INTENT_OPTIONS.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setIntent(item)}
+                      aria-pressed={intent === item}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                        intent === item
+                          ? 'bg-brand-600 text-white shadow-sm'
+                          : 'bg-surface2/70 text-muted hover:bg-surface2 hover:text-ink'
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+                <p className={`mt-2.5 text-xs ${muted}`}>{INTENT_TIPS[intent] || INTENT_TIPS['Deep work']}</p>
+              </fieldset>
 
-          {/* Focus intent */}
-          <fieldset className="w-full mb-5" aria-label="Focus intent">
-            <legend className="sr-only">Focus intent</legend>
-            <div className="flex flex-wrap justify-center gap-2">
-              {INTENT_OPTIONS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => setIntent(item)}
-                  aria-pressed={intent === item}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                    intent === item
-                      ? 'bg-brand-600 text-white'
-                      : 'border ' + (dark ? 'border-control-border text-white/75 hover:bg-white/10' : 'border-control-border bg-surface text-ink hover:border-brand-300')
-                  }`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" aria-hidden="true" />
-                  {item}
-                </button>
-              ))}
-            </div>
-            <p className={`mt-2 text-center text-xs ${faint}`}>{INTENT_TIPS[intent] || INTENT_TIPS['Deep work']}</p>
-          </fieldset>
+              {/* Duration */}
+              <div role="group" className="border-t border-line/70 pt-5" aria-label="Session duration">
+                <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Duration</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {QUICK_DURATIONS.map((mins) => (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => { setDuration(mins); setCustomInput('') }}
+                      aria-pressed={durationMinutes === mins}
+                      className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${
+                        durationMinutes === mins
+                          ? 'bg-brand-600 text-white shadow-sm'
+                          : 'bg-surface2/70 text-muted hover:bg-surface2 hover:text-ink'
+                      }`}
+                    >
+                      {mins}m
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-3 flex items-center gap-2.5">
+                  <label htmlFor="custom-duration" className={`text-xs ${muted}`}>Custom</label>
+                  <input
+                    id="custom-duration"
+                    type="number"
+                    min={MIN_DURATION_MIN}
+                    max={MAX_DURATION_MIN}
+                    value={customInput}
+                    onChange={handleCustom}
+                    placeholder={String(durationMinutes)}
+                    className={`w-16 rounded-lg border border-line bg-surface2/60 px-2 py-1.5 text-center text-xs ${ink} placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-brand-500`}
+                  />
+                  <span className={`text-xs ${faint}`}>min · {MIN_DURATION_MIN}–{MAX_DURATION_MIN}</span>
+                </div>
+              </div>
 
-          {/* Duration */}
-          <fieldset className="w-full mb-6" aria-label="Session duration">
-            <legend className={`sr-only`}>Duration</legend>
-            <div className="flex flex-wrap justify-center gap-2">
-              {QUICK_DURATIONS.map((mins) => (
-                <button
-                  key={mins}
-                  type="button"
-                  onClick={() => { setDuration(mins); setCustomInput('') }}
-                  aria-pressed={durationMinutes === mins}
-className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm font-semibold transition-colors ${
-  durationMinutes === mins
-    ? 'bg-brand-600 text-white shadow-[0_0_0_2px_rgba(47,108,65,0.25)]'
-    : 'border ' + (dark ? 'border-control-border text-white/80 hover:bg-white/10' : 'border-control-border bg-surface text-ink hover:border-brand-300')
-}`}
->
-                    {mins}m
-                  </button>
-              ))}
-            </div>
-            <div className="flex items-center justify-center gap-3 mt-4">
-              <label htmlFor="custom-duration" className={`text-sm ${muted}`}>Custom</label>
-              <input
-                id="custom-duration"
-                type="number"
-                min={MIN_DURATION_MIN}
-                max={MAX_DURATION_MIN}
-                value={customInput}
-                onChange={handleCustom}
-                placeholder={String(durationMinutes)}
-                className={`w-20 rounded-full border px-3 py-2 text-center text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 ${
-                  dark ? 'bg-white/5 border-control-border text-white placeholder:text-white/50' : 'bg-surface border-control-border text-ink'
-                }`}
-              />
-              <span className={`text-xs ${faint}`}>min ({MIN_DURATION_MIN}–{MAX_DURATION_MIN})</span>
-            </div>
-          </fieldset>
+              {/* Species selector */}
+              <div className="border-t border-line/70 pt-5">
+                <label htmlFor="session-species" className="mb-2.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">
+                  Tree to grow
+                </label>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface2/70 p-1.5">
+                    <TreeArt species={sessionSpecies} stage="mature" className="h-full w-full" />
+                  </span>
+                  <div className="relative min-w-0 flex-1">
+                    <select
+                      id="session-species"
+                      value={sessionSpecies}
+                      onChange={(e) => setSessionSpecies(e.target.value)}
+                      className={`w-full appearance-none rounded-lg border border-line bg-surface2/60 py-2 pl-3 pr-9 text-sm font-medium ${ink} focus:outline-none focus:ring-2 focus:ring-brand-500`}
+                    >
+                      {ownedSpecies.map((id) => {
+                        const vis = speciesVisual(id)
+                        return <option key={id} value={id}>{vis.name}</option>
+                      })}
+                    </select>
+                    <svg
+                      width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"
+                      className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${muted}`}
+                    >
+                      <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
 
-          {/* Species picker */}
-          <div className="w-full mb-6">
-            <p className={`text-center text-sm ${muted} mb-3`}>Which tree will you grow?</p>
-            <div className="flex flex-wrap justify-center gap-2.5">
-              {ownedSpecies.map((id) => {
-                const vis = speciesVisual(id)
-                const active = sessionSpecies === id
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setSessionSpecies(id)}
-                    aria-pressed={active}
-                    className={`flex flex-col items-center gap-1 rounded-lg border p-2.5 transition-colors ${
-                      active
-                        ? 'border-brand-400 bg-surface'
-                        : dark
-                          ? 'border-control-border hover:border-brand-400'
-                          : 'border-control-border bg-surface/50 hover:border-brand-300 hover:bg-surface'}`}
-                    title={vis.name}
-                    aria-label={`Grow a ${vis.name}`}>
-                    <span className="h-10 w-10"><TreeArt species={id} stage="small" className="h-full w-full" /></span>
-                    <span className={`text-xs font-medium ${active ? 'text-brand-700' : dark ? 'text-white/50' : 'text-muted'}`}>{vis.name}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Start */}
-          <button
-            type="button"
-            onClick={startSession}
-            className="btn btn--primary btn--lg w-full max-w-xs"
-          >
-            Start — {durationMinutes} min
-          </button>
-          <p className={`mt-3 text-xs ${faint}`}>
-            {(() => {
-              const next = JOURNEY_MILESTONES.find((m) => m.at > completedCount) || null
-              return next
-                ? `Journey: ${completedCount} session${completedCount === 1 ? '' : 's'} · ${next.at - completedCount} more to ${next.name} (${next.reward})`
-                : `Journey: ${completedCount} sessions · all milestones reached`
-            })()}
-          </p>
-
-          {/* Background picker */}
-          <div className="w-full max-w-sm mt-8 pt-6 hairline">
-            <p className={`text-center text-xs ${faint} mb-3`}>Background</p>
-            <div className="flex justify-center gap-2.5">
-              {BACKGROUND_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setBackground(opt.id)}
-                  aria-pressed={background === opt.id}
-                  aria-label={`${opt.label} background`}
-                  title={opt.label}
-                  className={`h-11 w-11 rounded-full border transition-transform ${
-                    background === opt.id ? 'ring-2 ring-brand-500 ring-offset-2 scale-110' : 'hover:scale-105'
-                  } ${dark ? 'ring-offset-[#232a24]' : 'ring-offset-white'}`}
-                  style={{ background: opt.bg }}
-                />
-              ))}
-              {/* Custom colour */}
-              <label
-                className={`relative flex h-11 w-11 cursor-pointer items-center justify-center overflow-hidden rounded-full border transition-transform hover:scale-105 ${
-                  /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(background) && !BACKGROUND_OPTIONS.some((o) => o.id === background)
-                    ? 'ring-2 ring-brand-500 ring-offset-2'
-                    : ''
-                } ${dark ? 'border-white/40' : 'border-line2'}`}
-                title="Custom background colour"
-                aria-label="Custom background colour"
-                style={{ background: /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(background) && !BACKGROUND_OPTIONS.some((o) => o.id === background) ? background : '#ffffff' }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-ink/50" aria-hidden="true">
-                  <path d="M12 3a7 7 0 0 1 7 7c0 2.5-1.2 4-2.5 4H13v3l-3 3v-2.5A7 7 0 0 1 12 3z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-                </svg>
-                <input
-                  type="color"
-                  value={/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(background) && !BACKGROUND_OPTIONS.some((o) => o.id === background) ? background : '#f7f2e3'}
-                  onChange={(e) => setCustomBackground(e.target.value)}
-                  className="absolute inset-0 cursor-pointer opacity-0"
-                  aria-label="Choose a custom background colour"
-                />
-              </label>
+              {/* Background */}
+              <div className="flex items-center justify-between gap-4 border-t border-line/70 pt-5">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">Background</span>
+                {backgroundSwatches(true)}
+              </div>
             </div>
           </div>
         </section>
@@ -365,281 +431,263 @@ className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm fo
       {/* ── Active / paused / completed / failed ── */}
       {!isIdle && (
         <section
-          aria-label={isRunning ? 'Focus session in progress' : isPaused ? 'Session paused' : isCompleted ? 'Session complete' : 'Session ended'}
-          className="w-full max-w-md flex flex-col items-center"
+          aria-label={isRunning ? 'Focus session in progress' : isPaused ? 'Session paused' : isBreak ? 'Focus break in progress' : isCompleted ? 'Session complete' : 'Session ended'}
+          className="mx-auto grid min-h-full w-full max-w-7xl grid-cols-1 gap-5 overflow-y-auto sm:h-full lg:grid-cols-[minmax(0,0.9fr)_minmax(22rem,1.1fr)] lg:overflow-hidden"
         >
-          {isActive && (
-            <div className="mb-4 flex w-full justify-end gap-2">
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                aria-label={zenMode ? 'Studio view' : 'Zen view'}
-                aria-pressed={zenMode}
-                onClick={() => setZenMode((enabled) => !enabled)}
-              >
-                {zenMode ? 'Studio view' : 'Zen view'}
-              </button>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                aria-label="Pop-out mini window"
-                onClick={() => window.open('/session/mini', 'timberloop-mini-session', 'popup,width=420,height=320')}
-              >
-                Pop-out mini window
-              </button>
-            </div>
-          )}
-          {/* Status label */}
-          <p className={`text-xs font-semibold uppercase tracking-[0.16em] ${muted} mb-1`}>
-            {isRunning ? 'Focusing' : isPaused ? 'Paused' : isCompleted ? 'Session complete' : 'Session ended'}
-          </p>
-          {!isFailed && (
-            <h2 className={`font-display text-2xl font-semibold tracking-[-0.01em] ${ink} mt-1 mb-2 text-center`}>
-              {isActive ? (isPaused ? 'Paused — come back and finish' : 'Stay focused!') : 'Beautiful work.'}
-            </h2>
-          )}
-          {!isFailed && (
-            <span className={`mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${dark ? 'border-white/25 bg-white/10 text-white/80' : 'border-line bg-surface text-ink'}`}>
-              <span className="h-1.5 w-1.5 rounded-full bg-accent-500" aria-hidden="true" />
-              {isCompleted ? (lastReward?.intent || intent) : intent}
-            </span>
-          )}
-
-          {/* Terrarium with the tree — green progress ring loops around it */}
-          <Terrarium
-            species={sessionSpecies}
-            stage={growthStage}
-            progress={progress}
-            status={status}
-            withered={isFailed}
-            size={330}
-            arboretum={background}
-          />
-
-          {/* Time remaining */}
-          <div role="timer" aria-live="polite" aria-atomic="true" className="text-center -mt-6 relative z-10">
-            {/* Fixed-width digit container prevents layout jump when digits change width */}
-            <span className="inline-block min-w-[9ch] text-right">
-              <p className={`text-5xl sm:text-6xl font-bold tabular-nums tracking-tight ${ink}`} style={{ fontVariantNumeric: 'tabular-nums' }}>
-                {formatClock(secondsRemaining)}
-              </p>
-            </span>
-            <p className={`${muted} text-sm mt-1`}>
-              {durationMinutes} minute{durationMinutes === 1 ? '' : 's'}
-            </p>
-          </div>
-
-          {/* Integrated todo list */}
-          <div className="w-full max-w-xl mt-6 space-y-4">
-            {/* Todo list header */}
-            <div className="flex items-center justify-between mb-2">
-              <h2 className={`text-lg font-medium ${ink}`}>Focus intention</h2>
-              <button
-                type="button"
-                onClick={clearCompleted}
-                disabled={!tasks.some((t) => t.completed)}
-                className={`text-xs ${faint} ${dark ? 'hover:text-white' : 'hover:text-ink'} disabled:opacity-40 disabled:cursor-not-allowed`}
-              >
-                Clear completed
-              </button>
-            </div>
-
-            {/* Add task form */}
-            <form onSubmit={handleAddTask} className="flex items-center gap-3 mb-4">
-              <input
-                type="text"
-                value={newTaskText}
-                onChange={(e) => setNewTaskText(e.target.value)}
-                placeholder="What do you want to focus on?"
-                aria-label="Add a task"
-                className={`flex-1 min-h-[44px] rounded-lg border border-line2 bg-surface px-4 py-2 text-sm text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-brand-500 ${
-                  dark ? 'bg-white/5 border-control-border text-white placeholder:text-white/50' : ''
-                }`}
-              />
-              <button
-                type="submit"
-                className="btn btn--primary btn--sm px-4 py-2"
-                aria-label="Add task"
-              >
-                Add
-              </button>
-            </form>
-
-            {/* Task list */}
-            <div className="space-y-2">
-              {tasks.map((task) => (
-                <TodoItem
-                  key={task.id}
-                  task={task}
-                  onToggle={toggleTask}
-                  onRemove={removeTask}
-                  ink={ink}
-                  faint={faint}
-                  dark={dark}
-                />
-              ))}
-              {tasks.length === 0 && (
-                <p className={`text-center text-sm ${faint} py-6`}>
-                  No tasks yet. Add one to define your focus.
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Status copy */}
-          {isRunning && <p className={`${muted} text-sm text-center mt-4`}>Your {getSpecies(sessionSpecies).name.toLowerCase()} is growing…</p>}
-          {isPaused && <p className={`${muted} text-sm text-center mt-4`}>Paused. The pause limit is 60 seconds.</p>}
-          {isCompleted && <p className={`${muted} text-sm text-center mt-4`}>Session complete. Your tree has joined the forest.</p>}
-          {isCompleted && lastReward && (
-            <div className="w-full max-w-md mt-4 rounded-lg2 border border-line bg-surface/90 p-4 text-left shadow-card">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-semibold text-ink">Journey reward</h3>
-                <span className="chip chip--success">+{lastReward.xp} XP · +{lastReward.cosmetics} seeds</span>
+          {/* Left: tree + timer + controls */}
+          <div className="my-auto flex max-h-full min-h-0 flex-col items-center justify-start gap-2 overflow-y-auto py-3 text-center">
+            {isActive && (
+              <div className="flex w-full shrink-0 justify-end gap-2">
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  aria-label={zenMode ? 'Studio view' : 'Zen view'}
+                  aria-pressed={zenMode}
+                  onClick={() => setZenMode((enabled) => !enabled)}
+                >
+                  {zenMode ? 'Studio view' : 'Zen view'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  aria-label="Pop-out mini window"
+                  onClick={() => window.open('/session/mini', 'timberloop-mini-session', 'popup,width=420,height=320')}
+                >
+                  Pop-out mini window
+                </button>
               </div>
-              <p className="mt-2 text-xs text-muted">
-                Focus: <span className="font-medium text-ink">{lastReward.intent || intent}</span> · {lastReward.minutes} min ·{' '}
-                {lastReward.treePlanted ? `${getSpecies(lastReward.species).name} planted` : 'no tree this time'}
+            )}
+
+            {/* Status label */}
+            <p className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${muted}`}>
+              {isRunning ? 'Focusing' : isPaused ? 'Paused' : isBreak ? (status === SESSION_STATUS.BREAK_LONG ? 'Long break' : 'Short break') : isCompleted ? 'Session complete' : 'Session ended'}
+            </p>
+            {!isFailed && (
+              <h2 className={`font-display text-xl font-semibold tracking-[-0.01em] ${ink} sm:text-2xl`}>
+                {isBreak ? 'Take a moment to reset.' : isActive ? (isPaused ? 'Paused — come back and finish' : 'Stay focused!') : 'Beautiful work.'}
+              </h2>
+            )}
+            {!isFailed && (
+              <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-control-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-ink">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent-500" aria-hidden="true" />
+                {isBreak ? 'Rest and recharge' : isCompleted ? (lastReward?.intent || intent) : intent}
+              </span>
+            )}
+
+            {/* Terrarium with the tree — green progress ring loops around it */}
+            <div className="flex h-[min(36vh,300px)] w-[min(36vh,300px)] max-w-full shrink-0 items-center justify-center">
+              <Terrarium
+                species={sessionSpecies}
+                stage={growthStage}
+                progress={progress}
+                status={status}
+                withered={isFailed}
+                size={320}
+                arboretum={background}
+                className="terrarium-fill"
+              />
+            </div>
+
+            {/* Time remaining */}
+            <div role="timer" aria-live="polite" aria-atomic="true" className="relative z-10 -mt-4 text-center">
+              {/* Fixed-width digit container prevents layout jump when digits change width */}
+              <span className="inline-block min-w-[9ch] text-right">
+                <p className={`text-4xl font-bold tabular-nums tracking-tight sm:text-5xl ${ink}`} style={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {formatClock(secondsRemaining)}
+                </p>
+              </span>
+              <p className={`${muted} text-xs`}>
+                {isBreak
+                  ? `${status === SESSION_STATUS.BREAK_LONG ? longBreakMinutes : shortBreakMinutes} minute break`
+                  : `${durationMinutes} minute${durationMinutes === 1 ? '' : 's'}`}
               </p>
-              {lastReward.journey && (
-                <div className="mt-3 border-t border-line pt-3">
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
-                    <span>{lastReward.journey.count} session{lastReward.journey.count === 1 ? '' : 's'} completed</span>
-                    <span>
-                      {lastReward.journey.next
-                        ? `${lastReward.journey.next.at - lastReward.journey.count} to ${lastReward.journey.next.name}`
-                        : 'All journey tiers reached'}
-                    </span>
-                  </div>
-                  <div className="mt-1.5 h-1.5 w-full rounded-full bg-line2">
-                    <div
-                      className="h-full rounded-full bg-brand-600 transition-all"
-                      style={{
-                        width: `${Math.min(100, lastReward.journey.next ? Math.round((lastReward.journey.count / lastReward.journey.next.at) * 100) : 100)}%`,
-                      }}
-                    />
-                  </div>
-                  {lastReward.journey.milestone && (
-                    <p className="mt-2 text-xs font-semibold text-brand-700">
-                      Milestone unlocked: {lastReward.journey.milestone.name} — {lastReward.journey.milestone.reward}
-                    </p>
-                  )}
-                </div>
+            </div>
+
+            {/* Status copy */}
+            {isRunning && <p className={`${muted} text-xs`}>Your {getSpecies(sessionSpecies).name.toLowerCase()} is growing…</p>}
+            {isBreak && <p className={`${muted} text-xs`}>Step away from the screen, stretch, and come back refreshed.</p>}
+            {isRunning && presenceWarning && (
+              <p role="status" className="max-w-sm rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-xs text-ink">
+                {presenceWarning}
+              </p>
+            )}
+            {isPaused && <p className={`${muted} text-xs`}>Paused. The pause limit is 60 seconds.</p>}
+            {isCompleted && <p className={`${muted} text-xs`}>Session complete. Your tree has joined the forest.</p>}
+            {isFailed && (
+              <p className={`${muted} text-xs`}>
+                Session ended before completion, so the sapling didn&apos;t take root.
+              </p>
+            )}
+
+            {/* Controls */}
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              {isRunning && (
+                <>
+                  <button type="button" onClick={pauseSession} className="btn btn--secondary min-w-[9rem]" aria-label="Pause session">Pause</button>
+                  <button type="button" onClick={failSession} className="btn btn--ghost btn--sm" aria-label="Abandon session">Abandon</button>
+                </>
+              )}
+              {isPaused && (
+                <>
+                  <button type="button" onClick={resumeSession} className="btn btn--primary min-w-[9rem]" aria-label="Resume session">Resume</button>
+                  <button type="button" onClick={failSession} className="btn btn--ghost btn--sm" aria-label="Abandon session">Abandon</button>
+                </>
+              )}
+              {isBreak && <button type="button" onClick={skipBreak} className="btn btn--primary min-w-[9rem]">Finish break</button>}
+              {isCompleted && (
+                <>
+                  <button type="button" onClick={() => startBreak('short')} className="btn btn--secondary" aria-label={`Start short break, ${shortBreakMinutes} minutes`}>Short break · {shortBreakMinutes}m</button>
+                  <button type="button" onClick={() => startBreak('long')} className="btn btn--secondary" aria-label={`Start long break, ${longBreakMinutes} minutes`}>Long break · {longBreakMinutes}m</button>
+                  <button type="button" onClick={() => { setJustCompleted(true); navigate('/forest') }} className="btn btn--primary btn--lg" aria-label="View your forest">View My Forest</button>
+                </>
+              )}
+              {isFailed && (
+                <button type="button" onClick={resetSession} className="btn btn--secondary min-w-[9rem]" aria-label="Try again">Try again</button>
               )}
             </div>
-          )}
-
-          {/* In-session Spotify panel (focus sound) */}
-          {isActive && (
-            <div className="w-full max-w-xl mt-8 rounded-xl border border-line bg-deep-900 p-4 shadow-card">
-              <h4 className="text-sm font-semibold text-white">Spotify — focus sound</h4>
-              <p className="text-xs text-white/60">Playback linked to your active focus (requires Spotify subscription).</p>
-              <iframe
-                src="https://open.spotify.com/embed/playlist/37i9dQZF1DX3rxVfibe1L0"
-                width="100%"
-                height="152"
-                frameBorder="0"
-                allow="autoplay; clipboard-write; encrypted-media"
-                className="mt-3 rounded-lg"
-                title="Focus Spotify"
-              ></iframe>
-            </div>
-          )}
-          {isFailed && <p className={`${muted} text-sm text-center mt-4`}>Session ended before completion, so the sapling didn&apos;t take root.</p>}
-
-          {/* Controls */}
-          <div className="flex flex-col items-center gap-3 w-full max-w-xs mt-6">
-            {isRunning && (
-              <>
-                <button type="button" onClick={pauseSession} className={`btn w-full ${dark ? 'btn--secondary' : 'btn--secondary'}`} aria-label="Pause session">Pause</button>
-                <button type="button" onClick={failSession} className="btn btn--ghost btn--sm" aria-label="Abandon session">Abandon</button>
-              </>
-            )}
-            {isPaused && (
-              <>
-                <button type="button" onClick={resumeSession} className="btn btn--primary btn--lg w-full" aria-label="Resume session">Resume</button>
-                <button type="button" onClick={failSession} className="btn btn--ghost btn--sm" aria-label="Abandon session">Abandon</button>
-              </>
-            )}
-            {isCompleted && (
-              <button type="button" onClick={() => { setJustCompleted(true); navigate('/forest') }} className="btn btn--primary btn--lg w-full" aria-label="View your forest">View My Forest</button>
-            )}
-            {isFailed && (
-              <button type="button" onClick={resetSession} className="btn btn--secondary w-full" aria-label="Try again">Try again</button>
-            )}
           </div>
 
-          {isActive && (
-            <section aria-label="Focus integrity" className="mt-5 w-full max-w-xl rounded-lg2 border border-line bg-surface/80 p-4">
-              <h2 className={`text-sm font-semibold ${ink}`}>Browser focus signals</h2>
-              <p className={`mt-1 text-xs ${muted}`}>
-                These browser signals can indicate an interruption, but cannot determine what you are doing.
-              </p>
-              <dl className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                <div><dt className={faint}>Tab</dt><dd className={ink}>{integrity.visibility}</dd></div>
-                <div><dt className={faint}>Window</dt><dd className={ink}>{integrity.windowFocus}</dd></div>
-                <div><dt className={faint}>Fullscreen</dt><dd className={ink}>{integrity.fullscreen}</dd></div>
-              </dl>
-              {integrityEvents.length > 0 && (
-                <ul aria-live="polite" className={`mt-3 space-y-1 border-t border-line pt-2 ${muted}`}>
-                  {integrityEvents.map((event) => (
-                    <li key={event.id}>
-                      {event.type.replaceAll('_', ' ').toLowerCase()} · {new Date(event.timestamp).toLocaleTimeString()}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
+          {/* Right: tools (scrolls on its own if content is long) */}
+          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto lg:pr-1">
+            {isCompleted && lastReward && (
+              <div className={`${PANEL} p-3`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-ink">Journey reward</h3>
+                  <span className="chip chip--success">+{lastReward.xp} XP · +{lastReward.cosmetics} seeds</span>
+                </div>
+                <p className="mt-1.5 text-xs text-muted">
+                  Focus: <span className="font-medium text-ink">{lastReward.intent || intent}</span> · {lastReward.minutes} min ·{' '}
+                  {lastReward.treePlanted ? `${getSpecies(lastReward.species).name} planted` : 'no tree this time'}
+                </p>
+                {lastReward.journey && (
+                  <div className="mt-2 border-t border-line pt-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                      <span>{lastReward.journey.count} session{lastReward.journey.count === 1 ? '' : 's'} completed</span>
+                      <span>
+                        {lastReward.journey.next
+                          ? `${lastReward.journey.next.at - lastReward.journey.count} to ${lastReward.journey.next.name}`
+                          : 'All journey tiers reached'}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 w-full rounded-full bg-line2">
+                      <div
+                        className="h-full rounded-full bg-brand-600 transition-all"
+                        style={{
+                          width: `${Math.min(100, lastReward.journey.next ? Math.round((lastReward.journey.count / lastReward.journey.next.at) * 100) : 100)}%`,
+                        }}
+                      />
+                    </div>
+                    {lastReward.journey.milestone && (
+                      <p className={`mt-1.5 text-xs font-semibold ${dark ? 'text-brand-300' : 'text-brand-700'}`}>
+                        Milestone unlocked: {lastReward.journey.milestone.name} — {lastReward.journey.milestone.reward}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
-          {/* Optional presence check via webcam while focusing */}
-          {isRunning && (
-            <PresenceCam />
-          )}
+            {/* Focus intention / todo list */}
+            <div className={`${PANEL} p-3`}>
+              <div className="mb-1.5 flex items-center justify-between">
+                <h2 className={`text-sm font-semibold ${ink}`}>Focus intention</h2>
+                <button
+                  type="button"
+                  onClick={clearCompleted}
+                  disabled={!tasks.some((t) => t.completed)}
+                  className={`text-[11px] ${faint} hover:text-ink disabled:cursor-not-allowed disabled:opacity-40`}
+                >
+                  Clear completed
+                </button>
+              </div>
 
-          {/* Background picker (during active session too) */}
-          {isActive && (
-            <div className="w-full max-w-sm mt-8 pt-6 hairline">
-              <p className={`text-center text-xs ${faint} mb-3`}>Background</p>
-              <div className="flex justify-center gap-2.5">
-                {BACKGROUND_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setBackground(opt.id)}
-                    aria-pressed={background === opt.id}
-                    aria-label={`${opt.label} background`}
-                    title={opt.label}
-                    className={`h-11 w-11 rounded-full border transition-transform ${
-                      background === opt.id ? 'ring-2 ring-brand-500 ring-offset-2 scale-110' : 'hover:scale-105'
-                    } ${dark ? 'ring-offset-[#232a24]' : 'ring-offset-white'}`}
-                    style={{ background: opt.bg }}
+              <form onSubmit={handleAddTask} className="mb-2 flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newTaskText}
+                  onChange={(e) => setNewTaskText(e.target.value)}
+                  placeholder="What do you want to focus on?"
+                  aria-label="Add a task"
+                  className="min-h-[38px] flex-1 rounded-lg border border-control-border bg-surface px-3 py-1.5 text-sm text-ink placeholder:text-faint focus:outline-none focus:ring-2 focus:ring-brand-500"
+                />
+                <button
+                  type="submit"
+                  className="btn btn--primary btn--sm shrink-0"
+                  aria-label="Add task"
+                >
+                  Add
+                </button>
+              </form>
+
+              <div className="max-h-36 space-y-1.5 overflow-y-auto pr-1">
+                {tasks.map((task) => (
+                  <TodoItem
+                    key={task.id}
+                    task={task}
+                    onToggle={toggleTask}
+                    onRemove={removeTask}
+                    ink={ink}
+                    faint={faint}
+                    dark={dark}
                   />
                 ))}
-                {/* Custom colour */}
-                <label
-                  className={`relative flex h-11 w-11 cursor-pointer items-center justify-center overflow-hidden rounded-full border transition-transform hover:scale-105 ${
-                    /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(background) && !BACKGROUND_OPTIONS.some((o) => o.id === background)
-                      ? 'ring-2 ring-brand-500 ring-offset-2'
-                      : ''
-                  } ${dark ? 'border-white/40' : 'border-line2'}`}
-                  title="Custom background colour"
-                  aria-label="Custom background colour"
-                  style={{ background: /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(background) && !BACKGROUND_OPTIONS.some((o) => o.id === background) ? background : '#ffffff' }}
-                >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-ink/50" aria-hidden="true">
-                    <path d="M12 3a7 7 0 0 1 7 7c0 2.5-1.2 4-2.5 4H13v3l-3 3v-2.5A7 7 0 0 1 12 3z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-                  </svg>
-                  <input
-                    type="color"
-                    value={/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(background) && !BACKGROUND_OPTIONS.some((o) => o.id === background) ? background : '#f7f2e3'}
-                    onChange={(e) => setCustomBackground(e.target.value)}
-                    className="absolute inset-0 cursor-pointer opacity-0"
-                    aria-label="Choose a custom background colour"
-                  />
-                </label>
+                {tasks.length === 0 && (
+                  <p className={`py-3 text-center text-xs ${faint}`}>
+                    No tasks yet. Add one to define your focus.
+                  </p>
+                )}
               </div>
             </div>
-          )}
+
+            {isActive && (
+              <section aria-label="Focus integrity" className={`${PANEL} p-3`}>
+                <h2 className={`text-sm font-semibold ${ink}`}>Browser focus signals</h2>
+                <p className={`mt-0.5 text-[11px] ${muted}`}>
+                  These browser signals can indicate an interruption, but cannot determine what you are doing.
+                </p>
+                <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                  <div><dt className={faint}>Tab</dt><dd className={ink}>{integrity.visibility}</dd></div>
+                  <div><dt className={faint}>Window</dt><dd className={ink}>{integrity.windowFocus}</dd></div>
+                  <div><dt className={faint}>Fullscreen</dt><dd className={ink}>{integrity.fullscreen}</dd></div>
+                </dl>
+                {integrityEvents.length > 0 && (
+                  <ul aria-live="polite" className={`mt-2 max-h-20 space-y-1 overflow-y-auto border-t border-line pt-2 text-[11px] ${muted}`}>
+                    {integrityEvents.map((event) => (
+                      <li key={event.id}>
+                        {event.type.replaceAll('_', ' ').toLowerCase()} · {new Date(event.timestamp).toLocaleTimeString()}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {isActive && (
+              <>
+                <PresenceCam enabled={isRunning} onWarning={handlePresenceWarning} />
+                <div className="min-w-0 rounded-xl border border-line bg-deep-900 p-3 shadow-card">
+                  <h4 className="text-sm font-semibold text-white">Spotify — focus sound</h4>
+                  <p className="text-[11px] text-white/60">Playback linked to your active focus (requires Spotify subscription).</p>
+                  <iframe
+                    src="https://open.spotify.com/embed/playlist/37i9dQZF1DX3rxVfibe1L0"
+                    width="100%"
+                    height="96"
+                    frameBorder="0"
+                    allow="autoplay; clipboard-write; encrypted-media"
+                    className="mt-2 rounded-lg"
+                    title="Focus Spotify"
+                  ></iframe>
+                </div>
+              </>
+            )}
+
+            {isActive && (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`text-xs ${faint}`}>Background</span>
+                {backgroundSwatches(true)}
+              </div>
+            )}
+          </div>
         </section>
       )}
     </main>
@@ -651,21 +699,22 @@ className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-sm fo
  */
 function TodoItem({ task, onToggle, onRemove, ink, faint, dark }) {
   return (
-    <label className="group flex items-center gap-3 p-3 rounded-lg border border-control-border bg-surface cursor-pointer transition-colors hover:bg-surface2">
+    <label className="group flex cursor-pointer items-center gap-2.5 rounded-lg border border-control-border bg-surface p-2 transition-colors hover:bg-surface2">
       <input
         type="checkbox"
         checked={task.completed}
         onChange={() => onToggle(task.id)}
-        className={`h-4 w-4 rounded transition-colors ${dark ? 'border-control-border' : 'border-control-border'} ${
+        className={`h-4 w-4 rounded border-control-border transition-colors ${
           task.completed
-            ? 'bg-brand-600 border-brand-600'                : dark
-                  ? 'bg-white/5'
-                  : 'bg-surface'
+            ? 'border-brand-600 bg-brand-600'
+            : dark
+              ? 'bg-white/5'
+              : 'bg-surface'
         }`}
         aria-label={`${task.completed ? 'Mark as incomplete' : 'Mark as complete'}: ${task.text}`}
       />
-      <div className="flex-1 min-w-0">
-        <span className={`block ${task.completed ? 'line-through' : ''} ${task.completed ? faint : ink}`}>
+      <div className="min-w-0 flex-1">
+        <span className={`block text-sm ${task.completed ? 'line-through' : ''} ${task.completed ? faint : ink}`}>
           {task.text}
         </span>
       </div>
@@ -676,7 +725,7 @@ function TodoItem({ task, onToggle, onRemove, ink, faint, dark }) {
           onRemove(task.id)
         }}
         aria-label="Remove task"
-        className={`hidden h-3 w-3 items-center justify-center rounded-full ${faint} ${dark ? 'hover:text-white hover:bg-white/10' : 'hover:text-ink hover:bg-surface2/50'} group-hover:flex`}
+        className={`hidden h-3 w-3 items-center justify-center rounded-full ${faint} hover:bg-surface2/50 hover:text-ink group-hover:flex`}
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />

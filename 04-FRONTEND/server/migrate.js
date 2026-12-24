@@ -317,6 +317,59 @@ const MIGRATIONS = [
   ALTER TABLE focus_sessions ADD COLUMN intent TEXT;
   CREATE INDEX IF NOT EXISTS idx_users_role ON users (role);
   `,
+
+  // ── v13: shared rate-limit counters (FF_RATE_LIMIT_STORE=postgres) ───────
+  `
+  CREATE TABLE IF NOT EXISTS rate_limit_counters (
+    bucket_key   TEXT NOT NULL,
+    window_start INTEGER NOT NULL,
+    count        INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (bucket_key, window_start)
+  );
+  CREATE INDEX IF NOT EXISTS idx_rate_limit_counters_window ON rate_limit_counters (window_start);
+  `,
+
+  // ── v14: cosmetic titles (spend cosmetic_currency) ──────────────────────
+  `
+  ALTER TABLE accounts ADD COLUMN equipped_cosmetic TEXT;
+  CREATE TABLE IF NOT EXISTS cosmetic_purchases (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_id    TEXT NOT NULL,
+    item_name  TEXT NOT NULL,
+    cost       INTEGER NOT NULL CHECK (cost >= 0),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    UNIQUE(user_id, item_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_cosmetic_purchases_user ON cosmetic_purchases (user_id, created_at);
+  `,
+
+  // ── v15: two-factor auth (TOTP) + phone OTP verification ────────────────
+  `
+  CREATE TABLE IF NOT EXISTS user_mfa (
+    user_id             TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    totp_secret         TEXT,
+    totp_pending_secret TEXT,
+    totp_enabled        INTEGER NOT NULL DEFAULT 0,
+    backup_codes_json   TEXT NOT NULL DEFAULT '[]',
+    phone_number        TEXT,
+    phone_verified_at   TEXT,
+    updated_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS phone_otps (
+    id           TEXT PRIMARY KEY,
+    user_id      TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    phone_number TEXT NOT NULL,
+    otp_hash     TEXT NOT NULL,
+    attempts     INTEGER NOT NULL DEFAULT 0,
+    expires_at   TEXT NOT NULL,
+    consumed_at  TEXT,
+    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_phone_otps_user_created ON phone_otps (user_id, created_at DESC);
+  CREATE INDEX IF NOT EXISTS idx_phone_otps_expiry ON phone_otps (expires_at) WHERE consumed_at IS NULL;
+  `,
 ]
 
 // Tracks applied versions so the schema can migrate incrementally on startup.

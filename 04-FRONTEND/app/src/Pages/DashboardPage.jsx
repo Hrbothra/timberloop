@@ -14,7 +14,7 @@ import { useShopStore } from '../State/shopStore.js'
 import { useStatsStore } from '../State/statsStore.js'
 import { useSessionStore } from '../State/sessionStore.js'
 import { useUserStore } from '../State/userStore.js'
-import { formatDuration, formatDate, DATE_MEDIUM } from '../Utils/time.js'
+import { formatDuration, formatDate, formatClock, DATE_MEDIUM } from '../Utils/time.js'
 import { useAchievementsStore, ACHIEVEMENT_DEFS, levelFromXp } from '../State/achievementsStore.js'
 
 const QUICK_DURATIONS = [15, 25, 45, 60]
@@ -51,9 +51,13 @@ export default function DashboardPage() {
   const sessions = useStatsStore((s) => s.sessions)
   const durationMinutes = useSessionStore((s) => s.durationMinutes)
   const setDuration = useSessionStore((s) => s.setDuration)
+  const sessionStatus = useSessionStore((s) => s.status)
+  const secondsRemaining = useSessionStore((s) => s.secondsRemaining)
+  const sessionActive = sessionStatus === 'running' || sessionStatus === 'paused'
   const displayName = useUserStore((s) => s.displayName)
   const unlocked = useAchievementsStore((s) => s.unlocked)
   const [showStatsModal, setShowStatsModal] = useState(false)
+  const [selectedMilestone, setSelectedMilestone] = useState(null)
 
   const totalMinutes = trees.reduce((sum, t) => sum + (t.focusMinutes || 0), 0)
   const previewTrees = trees.slice(-6).reverse()
@@ -113,6 +117,29 @@ export default function DashboardPage() {
           </div>
         </header>
 
+        {/* ── Active session resume banner ── */}
+        {sessionActive && (
+          <div className="mb-5 flex flex-col gap-3 rounded-xl border border-line bg-surface px-4 py-3 shadow-card sm:flex-row sm:items-center sm:justify-between" role="status">
+            <div className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-600/10 text-brand-700 dark:text-brand-300" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink">
+                  {sessionStatus === 'paused' ? 'Session paused' : 'Focus session in progress'} — {formatClock(secondsRemaining)} left
+                </p>
+                <p className="text-xs text-muted">Return to the timer to keep your tree growing.</p>
+              </div>
+            </div>
+            <Link to="/session" className="btn btn--primary btn--sm shrink-0 self-start sm:self-auto">
+              Return to session
+            </Link>
+          </div>
+        )}
+
         {/* ── Wither alert ── */}
         {wither > 0 && (
           <div className="mb-5 flex flex-col gap-3 rounded-xl border border-warning/25 bg-warning/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" role="status">
@@ -142,6 +169,7 @@ export default function DashboardPage() {
                   <TreeArt
                     species={displayTree.speciesId}
                     stage={displayTree.stage}
+                    seed={displayTree.seed ?? displayTree.id}
                     className="h-32 w-32"
                   />
                 </div>
@@ -222,7 +250,7 @@ export default function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowStatsModal(true)}
-                className="text-xs font-semibold text-brand-600 underline hover:text-brand-700"
+                className="text-xs font-semibold text-brand-600 underline hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200"
               >
                 View statistics
               </button>
@@ -263,7 +291,7 @@ export default function DashboardPage() {
           <section className="panel p-5" aria-label="Your forest">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-xl font-semibold text-ink">Your forest</h2>
-              <Link to="/forest" className="text-xs font-semibold text-brand-700 hover:underline">
+              <Link to="/forest" className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
                 Open
               </Link>
             </div>
@@ -290,7 +318,7 @@ export default function DashboardPage() {
                       title={`${sp.name} — ${tree.focusMinutes}m`}
                       aria-label={`${sp.name} planted ${formatDate(tree.plantedAt, DATE_MEDIUM)}`}
                     >
-                      <TreeArt species={tree.speciesId} stage={tree.stage} className="h-12 w-12" />
+                      <TreeArt species={tree.speciesId} stage={tree.stage} seed={tree.seed ?? tree.id} className="h-12 w-12" />
                       <p className="mt-1.5 text-[10px] font-medium capitalize text-faint">{tree.stage}</p>
                     </Link>
                   )
@@ -303,28 +331,41 @@ export default function DashboardPage() {
         {/* ── Milestones + collection/ranked ── */}
         <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <section className="panel p-5" aria-label="Milestones">
-            <div className="flex items-baseline justify-between">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h2 className="font-display text-xl font-semibold text-ink">Milestones</h2>
-              <span className="text-xs text-faint">{unlockedCount} of {ACHIEVEMENT_DEFS.length} unlocked</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-faint">{unlockedCount} of {ACHIEVEMENT_DEFS.length} unlocked</span>
+                <Link
+                  to="/account"
+                  className="text-xs font-semibold text-brand-600 hover:underline dark:text-brand-300"
+                >
+                  View all
+                </Link>
+              </div>
             </div>
             <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
               {ACHIEVEMENT_DEFS.slice(0, 6).map((achievement) => {
-                const earned = Boolean(unlocked?.[achievement.id])
+                const earnedAt = unlocked?.[achievement.id]
+                const earned = Boolean(earnedAt)
                 return (
-                  <div
+                  <button
                     key={achievement.id}
-                    className={`flex flex-col items-center rounded-lg2 border px-2 py-3 text-center ${
+                    type="button"
+                    onClick={() => setSelectedMilestone(achievement)}
+                    className={`flex flex-col items-center rounded-lg2 border px-2 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                       earned
-                        ? 'border-brand-200 bg-brand-50/70 text-brand-700 dark:border-white/15 dark:bg-white/5 dark:text-brand-200'
-                        : 'border-line bg-surface2/40 text-faint'
+                        ? 'border-brand-200 bg-brand-50/70 text-brand-700 hover:border-brand-300 dark:border-white/15 dark:bg-white/5 dark:text-brand-200'
+                        : 'border-line bg-surface2/40 text-faint hover:border-brand-300 hover:text-muted'
                     }`}
                     title={achievement.description}
+                    aria-label={`${achievement.title} milestone — ${earned ? `unlocked ${formatDate(earnedAt, DATE_MEDIUM)}` : 'locked'}. Open details`}
+                    aria-haspopup="dialog"
                   >
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                       <path d={achievement.icon} />
                     </svg>
                     <p className="mt-1.5 text-[10px] font-semibold leading-tight">{achievement.title}</p>
-                  </div>
+                  </button>
                 )
               })}
             </div>
@@ -343,7 +384,7 @@ export default function DashboardPage() {
             <Link to="/ranked" className="group flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-surface2">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-ink">Ranked focus</p>
-                <p className="text-xs text-muted">Monthly ladder — in design</p>
+                <p className="text-xs text-muted">Leaderboard, rating and wins</p>
               </div>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden="true">
                 <path d="m9 6 6 6-6 6" />
@@ -385,6 +426,82 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      {/* Milestone details modal */}
+      {selectedMilestone && (() => {
+        const earnedAt = unlocked?.[selectedMilestone.id]
+        return (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm animate-fade-in"
+            onClick={() => setSelectedMilestone(null)}
+            role="presentation"
+          >
+            <div
+              className="dialog w-full max-w-sm rounded-xl bg-surface shadow-pop animate-scale-in"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="milestone-dialog-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="dialog__header flex items-center justify-between border-b border-line px-6 py-4">
+                <h2 id="milestone-dialog-title" className="dialog__title text-base font-bold text-ink">
+                  Milestone
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMilestone(null)}
+                  className="btn-icon h-11 w-11 text-muted hover:text-ink hover:bg-surface2"
+                  aria-label="Close milestone details"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
+              <div className="dialog__body px-6 py-5 text-center">
+                <div
+                  className={`mx-auto flex h-14 w-14 items-center justify-center rounded-full ${
+                    earnedAt ? 'bg-brand-100 text-brand-700' : 'bg-line2 text-faint'
+                  }`}
+                >
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d={selectedMilestone.icon} />
+                  </svg>
+                </div>
+                <h3 className="mt-4 font-display text-xl font-semibold text-ink">
+                  {selectedMilestone.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">
+                  {selectedMilestone.description}
+                </p>
+                <p
+                  className={`mt-4 text-xs font-semibold ${
+                    earnedAt ? 'text-brand-700 dark:text-brand-300' : 'text-faint'
+                  }`}
+                >
+                  {earnedAt
+                    ? `Unlocked on ${formatDate(earnedAt, DATE_MEDIUM)}`
+                    : 'Locked — keep focusing to earn this milestone.'}
+                </p>
+              </div>
+              <div className="dialog__footer flex items-center justify-end gap-3 border-t border-line px-6 py-4">
+                <Link
+                  to="/account"
+                  onClick={() => setSelectedMilestone(null)}
+                  className="btn btn--secondary btn--sm"
+                >
+                  View all milestones
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMilestone(null)}
+                  className="btn btn--ghost"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+      })()}
     </main>
   )
 }

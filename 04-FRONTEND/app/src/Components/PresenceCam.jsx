@@ -1,64 +1,75 @@
 /**
- * Optional local camera preview for a focus session.
+ * Silent local face-presence and gaze check for an active focus session.
  *
- * No frames are captured, uploaded, or analyzed. This preview is not an
- * attention detector and cannot affect the focus-session timer.
+ * Runs the camera and MediaPipe face model in the background with no preview
+ * window. When the user looks away from the screen (for example at a phone),
+ * leaves the camera view, or a second face appears, it calls onDistracted so
+ * the session stops automatically. Nothing leaves the browser: no frames are
+ * uploaded and no images are stored.
  */
+import { useEffect, useRef } from 'react'
 import useCamera from '../Hooks/useCamera.js'
+import useGazeTracking from '../Hooks/useGazeTracking.js'
 
-export default function PresenceCam() {
-  const { videoRef, on, permission, error, setError, start: startCamera, stop: stopCamera } = useCamera({
-    width: 320,
-    height: 240,
-  })
+/** Gaze states that mean the user is not looking at the screen. */
+const DISTRACTED_STATES = new Set(['away', 'noface', 'multiple'])
+/** Ignore early frames while the camera and face model warm up (ms). */
+const WARMUP_MS = 8000
 
-  const start = async () => {
-    const result = await startCamera()
-    if (!result.ok) {
-      setError(
-        result.reason === 'unavailable'
-          ? "Your browser doesn't expose a camera here."
-          : 'Camera access was denied or is unavailable. Check browser permissions and try again.'
-      )
+export default function PresenceCam({ enabled = false, onDistracted } = {}) {
+  const { videoRef, on, start, stop } = useCamera({ width: 640, height: 480 })
+  const stopRef = useRef(stop)
+  stopRef.current = stop
+  const onDistractedRef = useRef(onDistracted)
+  onDistractedRef.current = onDistracted
+  const seenFocusedRef = useRef(false)
+  const doneRef = useRef(false)
+  const startedAtRef = useRef(0)
+
+  // Start the camera in the background whenever the session is running, and
+  // release it on pause, end or unmount.
+  useEffect(() => {
+    if (!enabled) {
+      stop()
+      return undefined
     }
-  }
+    seenFocusedRef.current = false
+    doneRef.current = false
+    startedAtRef.current = Date.now()
+    start()
+    return () => stop()
+  }, [enabled, start, stop])
 
+  const gaze = useGazeTracking(videoRef, { enabled: enabled && on })
+
+  useEffect(() => {
+    if (!enabled || doneRef.current) return
+    if (gaze.status === 'focused') {
+      seenFocusedRef.current = true
+      return
+    }
+    if (!DISTRACTED_STATES.has(gaze.status)) return
+    // Before the first focused reading, allow time for the camera and model to
+    // start so a warm-up frame does not end a fresh session.
+    if (!seenFocusedRef.current && Date.now() - startedAtRef.current < WARMUP_MS) return
+    doneRef.current = true
+    stopRef.current()
+    onDistractedRef.current?.(gaze.status)
+  }, [enabled, gaze.status])
+
+  // Keep the video off-screen. It must stay in the page and playing so the
+  // face model can read frames without showing a webcam window.
   return (
-    <div className="mt-6 w-full max-w-xs">
-      <div className="overflow-hidden rounded-lg2 border border-line bg-surface shadow-card">
-        <div className="relative aspect-video w-full bg-deep-900">
-          <video ref={videoRef} autoPlay playsInline muted className="h-full w-full object-cover" aria-label="Local session camera preview" />
-          {!on && (
-            <div className="absolute inset-0 grid place-items-center bg-deep-900/85 p-4 text-center">
-              <div>
-                <p className="text-sm font-medium text-white">Camera is off</p>
-                <p className="mt-1 text-xs text-white/60">Optional local preview. No attention analysis is active.</p>
-              </div>
-            </div>
-          )}
-          {on && (
-            <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-full bg-deep-900/70 px-2 py-0.5 text-[10px] font-medium text-white">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" aria-hidden="true" />
-              Camera on · local only
-            </span>
-          )}
-        </div>
-        <div className="flex items-center justify-between gap-2 border-t border-line p-3">
-          {on ? (
-            <button type="button" className="btn btn--secondary btn--sm flex-1" onClick={stopCamera}>
-              Turn off camera
-            </button>
-          ) : (
-            <button type="button" className="btn btn--primary btn--sm flex-1" onClick={start}>
-              Turn on camera preview
-            </button>
-          )}
-        </div>
-        {permission === 'denied' && error && <p role="alert" className="border-t border-line px-3 py-2 text-[11px] text-danger">{error}</p>}
-      </div>
-      <p className="mt-2 text-[11px] text-muted">
-        Camera access is optional. Timberloop does not capture or transmit frames from this preview.
-      </p>
-    </div>
+    <video
+      ref={videoRef}
+      autoPlay
+      playsInline
+      muted
+      aria-hidden="true"
+      tabIndex={-1}
+      data-presence-status={gaze.status}
+      className="pointer-events-none fixed top-0 h-px w-px opacity-0"
+      style={{ left: -9999 }}
+    />
   )
 }

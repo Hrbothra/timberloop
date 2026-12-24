@@ -5,7 +5,7 @@ import path from 'node:path'
 import { setTimeout as delay } from 'node:timers'
 import { fileURLToPath } from 'node:url'
 
-// This file lives in 04-FRONTEND/app/config/scripts.
+// This file lives in 04-FRONTEND/app/scripts.
 const appDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const configDir = path.join(appDir, 'config')
 const apiDir = path.resolve(appDir, '../server')
@@ -39,10 +39,19 @@ if (webPort !== requestedWebPort) {
 const children = []
 let shuttingDown = false
 
+// On Windows, spawning a bare 'node' can resolve to a .cmd/.bat version-manager
+// shim, and Node then starts a cmd.exe window for every child. Use the real
+// Node binary (process.execPath) when it is a node executable.
+function resolveNodeBin() {
+  if (process.env.TIMBERLOOP_NODE_BIN) return process.env.TIMBERLOOP_NODE_BIN
+  const base = path.basename(process.execPath).toLowerCase()
+  if (base === 'node.exe' || base === 'node') return process.execPath
+  return 'node'
+}
+const NODE_BIN = resolveNodeBin()
+
 function launch(label, args, cwd, env) {
-  // 'node' resolves through PATH on every platform; process.execPath can be
-  // rewritten by shims, so use it only when it points at the running binary.
-  const child = spawn(process.env.TIMBERLOOP_NODE_BIN || 'node', args, {
+  const child = spawn(NODE_BIN, args, {
     cwd,
     env,
     stdio: ['inherit', 'pipe', 'pipe'],
@@ -83,6 +92,10 @@ const api = launch(
   {
     ...process.env,
     PORT: apiPort,
+    // Match the one-click launcher: use the local SQLite database by default,
+    // even when server/.env sets USE_POSTGRES=true. Set TIMBERLOOP_USE_POSTGRES=true
+    // to run the dev servers against PostgreSQL.
+    USE_POSTGRES: process.env.TIMBERLOOP_USE_POSTGRES === 'true' ? 'true' : 'false',
     FF_CORS: [...new Set([
       ...(process.env.FF_CORS || 'http://localhost:5173,http://127.0.0.1:5173').split(','),
       `http://127.0.0.1:${webPort}`,

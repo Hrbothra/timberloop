@@ -2,7 +2,7 @@
 //
 // Retrieval quality evaluation: MRR@5 and Hit@5 of the hybrid pgvector
 // pipeline against the project's own 96-case eval set
-// (07-AI/retrieval_eval.json). Baseline to compare against: the legacy
+// (07-AI/Retrieval/retrieval_eval.json). Baseline to compare against: the legacy
 // python lexical retriever scores MRR 0.389 (07-AI/evaluate_retrieval.py).
 //
 // Usage: node 12-TESTING/Performance/eval-mrr.mjs
@@ -13,7 +13,7 @@ import path from 'node:path'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SERVER = path.resolve(HERE, '..', '..', '04-FRONTEND', 'server')
-const EVAL_JSON = path.resolve(HERE, '..', '..', '07-AI', 'retrieval_eval.json')
+const EVAL_JSON = path.resolve(HERE, '..', '..', '07-AI', 'Retrieval', 'retrieval_eval.json')
 
 // Import the server's retriever via absolute file URL so its own relative
 // imports (.env, embeddings.js) resolve inside the server package context.

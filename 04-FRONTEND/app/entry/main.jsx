@@ -34,6 +34,16 @@ if (typeof window !== 'undefined' && !window.__ffErrorHandlersInstalled) {
   })
 }
 
+// PWA app shell: register the service worker in production builds only.
+// Development stays uncached so Vite hot reload always serves fresh modules.
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator && import.meta.env?.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('[sw] registration failed:', err?.message || err)
+    })
+  })
+}
+
 const container = document.getElementById('root')
 if (container) {
   ReactDOM.createRoot(container).render(

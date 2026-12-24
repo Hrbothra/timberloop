@@ -9,6 +9,41 @@ function now() {
   return new Date().toISOString()
 }
 
+// Bounded validation for roadmap node fields shared by create + update.
+function assertNodeFields({ title, description, parent_id, sort_order, estimated_effort_minutes }, { requireTitle = false } = {}) {
+  if (requireTitle || title !== undefined) {
+    const t = typeof title === 'string' ? title.trim() : ''
+    if (!t || t.length > 120) {
+      throw Object.assign(new Error('title must be 1–120 characters'), { code: 'validation' })
+    }
+  }
+  if (description !== undefined && description !== null) {
+    if (typeof description !== 'string') {
+      throw Object.assign(new Error('description must be text'), { code: 'validation' })
+    }
+    if (description.length > 4000) {
+      throw Object.assign(new Error('description must be <= 4000 characters'), { code: 'validation' })
+    }
+  }
+  if (parent_id !== undefined && parent_id !== null) {
+    if (typeof parent_id !== 'string' || parent_id.length > 64) {
+      throw Object.assign(new Error('parent_id must be a valid id'), { code: 'validation' })
+    }
+  }
+  if (sort_order !== undefined && sort_order !== null) {
+    const s = typeof sort_order === 'boolean' ? NaN : Number(sort_order)
+    if (!Number.isInteger(s) || s < 0 || s > 1_000_000) {
+      throw Object.assign(new Error('sort_order must be an integer between 0 and 1000000'), { code: 'validation' })
+    }
+  }
+  if (estimated_effort_minutes !== undefined && estimated_effort_minutes !== null) {
+    const e = typeof estimated_effort_minutes === 'boolean' ? NaN : Number(estimated_effort_minutes)
+    if (!Number.isInteger(e) || e < 0 || e > 10080) {
+      throw Object.assign(new Error('estimated_effort_minutes must be between 0 and 10080'), { code: 'validation' })
+    }
+  }
+}
+
 // ── Dependency engine ──────────────────────────────────────────────────────
 
 /**
@@ -179,17 +214,8 @@ export async function createNode(userId, roadmapId, { title, description, parent
   const roadmap = await verifyRoadmapOwnership(userId, roadmapId)
   if (!roadmap) return null
 
-  const t = (title ?? '').trim()
-  if (!t || t.length > 120) {
-    throw Object.assign(new Error('title must be 1–120 characters'), { code: 'validation' })
-  }
-
-  if (estimated_effort_minutes !== undefined && estimated_effort_minutes !== null) {
-    const e = Number(estimated_effort_minutes)
-    if (!Number.isInteger(e) || e < 0 || e > 10080) {
-      throw Object.assign(new Error('estimated_effort_minutes must be between 0 and 10080'), { code: 'validation' })
-    }
-  }
+  assertNodeFields({ title, description, parent_id, sort_order, estimated_effort_minutes }, { requireTitle: true })
+  const t = title.trim()
 
   const countRow = await queryOne('SELECT COUNT(*) AS n FROM roadmap_nodes WHERE roadmap_id = $1', [roadmapId])
   const count = countRow ? Number(countRow.n) : 0
@@ -232,17 +258,11 @@ export async function updateNode(userId, nodeId, patch) {
   `, [nodeId, userId])
   if (!node) return null
 
+  assertNodeFields(patch)
   if (patch.title !== undefined) {
-    const t = String(patch.title).trim()
+    const t = patch.title.trim()
     if (!t || t.length > 120) {
       throw Object.assign(new Error('title must be 1–120 characters'), { code: 'validation' })
-    }
-  }
-
-  if (patch.estimated_effort_minutes !== undefined && patch.estimated_effort_minutes !== null) {
-    const e = Number(patch.estimated_effort_minutes)
-    if (!Number.isInteger(e) || e < 0 || e > 10080) {
-      throw Object.assign(new Error('estimated_effort_minutes must be between 0 and 10080'), { code: 'validation' })
     }
   }
 
@@ -321,6 +341,12 @@ export async function reorderNodes(userId, roadmapId, siblingIds) {
   if (!Array.isArray(siblingIds) || siblingIds.length === 0) {
     throw Object.assign(new Error('sibling_ids must be a non-empty array'), { code: 'validation' })
   }
+  if (
+    siblingIds.length > MAX_NODES_PER_ROADMAP ||
+    siblingIds.some((id) => typeof id !== 'string' || !id || id.length > 64)
+  ) {
+    throw Object.assign(new Error('sibling_ids must be an array of valid node ids'), { code: 'validation' })
+  }
 
   return await withTransaction(async (client) => {
     for (let i = 0; i < siblingIds.length; i++) {
@@ -346,6 +372,10 @@ export async function addDependency(userId, nodeId, dependsOnNodeId) {
     WHERE rn.id = $1 AND g.user_id = $2
   `, [nodeId, userId])
   if (!node) return null
+
+  if (typeof dependsOnNodeId !== 'string' || !dependsOnNodeId || dependsOnNodeId.length > 64) {
+    throw Object.assign(new Error('depends_on_node_id must be a valid node id'), { code: 'validation' })
+  }
 
   if (nodeId === dependsOnNodeId) {
     throw Object.assign(new Error('A node cannot depend on itself'), { code: 'self_dependency' })

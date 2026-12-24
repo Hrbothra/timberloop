@@ -1,14 +1,37 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import {
+  BarChart3,
+  Brain,
+  BookOpen,
+  LayoutDashboard,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  MessageCircle,
+  Play,
+  Search,
+  Settings,
+  ShieldCheck,
+  ShoppingBag,
+  Target,
+  Timer,
+  Trees,
+  Trophy,
+  User,
+  Wind,
+  X,
+} from 'lucide-react'
 import { useSessionStore } from '../State/sessionStore.js'
 import { useForestStore } from '../State/forestStore.js'
 import { useUserStore } from '../State/userStore.js'
 import ThemeToggle from './ThemeToggle.jsx'
 import BrandMark from './BrandMark.jsx'
 import NotificationBell from './NotificationBell.jsx'
+import { Sheet, SheetContent, SheetClose } from './ui/sheet.jsx'
 
-// Primary navigation. Labels are deliberately short so the chrome stays
-// quiet; the routes and every feature behind them are unchanged.
+// Primary navigation. Labels are deliberately short so the chrome stays quiet.
 export const NAV_LINKS = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/session', label: 'Focus' },
@@ -18,175 +41,292 @@ export const NAV_LINKS = [
   { to: '/statistics', label: 'Insights' },
   { to: '/ranked', label: 'Ranked' },
   { to: '/chat', label: 'Coach' },
+  { to: '/meditation', label: 'Meditation' },
+  { to: '/games', label: 'Mind Games' },
+  { to: '/learn', label: 'Learn' },
 ]
 
-const pillClass = ({ isActive }) =>
-  `relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-semibold transition-colors duration-150 ${
-    isActive
-      ? 'bg-brand-600/10 text-brand-700 dark:bg-white/10 dark:text-white'
-      : 'text-muted hover:bg-surface2 hover:text-ink'
-  }`
+// Desktop keeps the core four links for older surfaces that import this list.
+export const PRIMARY_NAV_LINKS = NAV_LINKS.slice(0, 4)
 
-const drawerClass = ({ isActive }) =>
-  `flex items-center justify-between rounded-lg2 px-3 py-2.5 text-[15px] font-semibold transition-colors ${
-    isActive
-      ? 'bg-brand-600/10 text-brand-700 dark:bg-white/10 dark:text-white'
-      : 'text-muted hover:bg-surface2 hover:text-ink'
-  }`
+const NAV_ICONS = {
+  '/dashboard': LayoutDashboard,
+  '/session': Timer,
+  '/goals': Target,
+  '/forest': Trees,
+  '/shop': ShoppingBag,
+  '/statistics': BarChart3,
+  '/ranked': Trophy,
+  '/chat': MessageCircle,
+  '/meditation': Wind,
+  '/games': Brain,
+  '/learn': BookOpen,
+  '/admin': ShieldCheck,
+  '/account': User,
+  '/settings': Settings,
+}
 
-function Brand() {
+const PRACTICE_ROUTES = ['/dashboard', '/session', '/goals', '/forest', '/chat', '/meditation', '/games', '/learn']
+const COLLECT_ROUTES = ['/shop', '/statistics', '/ranked']
+
+function Brand({ onNavigate }) {
   return (
-    <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="Timberloop home">
-      <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-brand-600 text-white shadow-sm" aria-hidden="true">
-        <BrandMark className="h-[24px] w-[24px]" />
+    <Link
+      to="/dashboard"
+      onClick={onNavigate}
+      className="tl-rail__brand"
+      aria-label="Timberloop dashboard"
+    >
+      <span className="tl-rail__mark" aria-hidden="true">
+        <BrandMark className="h-[23px] w-[23px]" />
       </span>
-      <span className="font-display text-[19px] font-semibold tracking-[-0.015em] text-ink">Timberloop</span>
+      <span className="tl-rail__word">Timberloop</span>
     </Link>
   )
 }
 
-function NavPills({ horizontal }) {
+function RailBody({ layoutId, onNavigate, closeButton, collapsed = false, onToggleCollapse }) {
   const status = useSessionStore((s) => s.status)
   const isTimerActive = status === 'running' || status === 'paused'
   const role = useUserStore((s) => s.role)
-  const links = role === 'admin' ? [...NAV_LINKS, { to: '/admin', label: 'Admin' }] : NAV_LINKS
+  const isAuthenticated = useUserStore((s) => s.isAuthenticated)
+  const displayName = useUserStore((s) => s.displayName)
+  const avatarInitial = useUserStore((s) => s.avatarInitial)
+  const treeCount = useForestStore((s) => s.trees.length)
+
+  const collectItems = NAV_LINKS.filter((link) => COLLECT_ROUTES.includes(link.to))
+  if (role === 'admin') collectItems.push({ to: '/admin', label: 'Admin' })
+  const sections = [
+    { label: 'Practice', items: NAV_LINKS.filter((link) => PRACTICE_ROUTES.includes(link.to)) },
+    { label: 'Collect', items: collectItems },
+  ]
+
+  const linkClass = ({ isActive }) => `tl-rail__link${isActive ? ' is-active' : ''}`
 
   return (
-    <ul className={horizontal ? 'flex items-center gap-0.5' : 'flex flex-col gap-0.5'}>
-      {links.map(({ to, label }) => (
-        <li key={to}>
-          <NavLink to={to} className={horizontal ? pillClass : drawerClass}>
-            {label}
-            {to === '/session' && isTimerActive && (
-              <span className="h-1.5 w-1.5 rounded-full bg-accent-500" aria-label="Session active" />
-            )}
-          </NavLink>
-        </li>
-      ))}
-    </ul>
+    <>
+      <div className={closeButton ? 'tl-sheet__head' : undefined}>
+        <Brand onNavigate={onNavigate} />
+        {onToggleCollapse && (
+          <button type="button" className="tl-rail__collapse" onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+            aria-expanded={!collapsed} title={collapsed ? 'Expand navigation' : 'Collapse navigation'}>
+            {collapsed ? <PanelLeftOpen size={17} aria-hidden="true" /> : <PanelLeftClose size={17} aria-hidden="true" />}
+          </button>
+        )}
+        {closeButton}
+      </div>
+
+      <Link to="/session" onClick={onNavigate} className="tl-rail__cta">
+        <Play size={14} strokeWidth={2.4} aria-hidden="true" />
+        Start a focus session
+      </Link>
+
+      <nav aria-label="Primary" className="tl-rail__nav">
+        {sections.map((section) => (
+          <div key={section.label}>
+            <p className="tl-rail__label">{section.label}</p>
+            <ul className="tl-rail__group" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+              {section.items.map(({ to, label }) => {
+                const Icon = NAV_ICONS[to] || Trees
+                return (
+                  <li key={to}>
+                    <NavLink to={to} onClick={onNavigate} className={linkClass}>
+                      {({ isActive }) => (
+                        <>
+                          {isActive && (
+                            <motion.span
+                              layoutId={layoutId}
+                              className="tl-rail__pill"
+                              transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.7 }}
+                              aria-hidden="true"
+                            />
+                          )}
+                          <Icon size={17} strokeWidth={1.9} className="tl-rail__icon" aria-hidden="true" />
+                          <span className="tl-rail__text">{label}</span>
+                          {to === '/session' && isTimerActive && (
+                            <span className="tl-rail__dot" aria-label="Session active" />
+                          )}
+                        </>
+                      )}
+                    </NavLink>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      <div className="tl-rail__foot">
+        <Link to="/forest" onClick={onNavigate} className="tl-rail__forest">
+          <Trees size={14} aria-hidden="true" />
+          <span>
+            {treeCount} {treeCount === 1 ? 'tree' : 'trees'} in your forest
+          </span>
+        </Link>
+        <NavLink to="/account" onClick={onNavigate} className={linkClass}>
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <motion.span
+                  layoutId={layoutId}
+                  className="tl-rail__pill"
+                  transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.7 }}
+                  aria-hidden="true"
+                />
+              )}
+              <User size={17} strokeWidth={1.9} className="tl-rail__icon" aria-hidden="true" />
+              <span className="tl-rail__text">Account</span>
+            </>
+          )}
+        </NavLink>
+        <NavLink to="/settings" onClick={onNavigate} className={linkClass}>
+          {({ isActive }) => (
+            <>
+              {isActive && (
+                <motion.span
+                  layoutId={layoutId}
+                  className="tl-rail__pill"
+                  transition={{ type: 'spring', stiffness: 520, damping: 42, mass: 0.7 }}
+                  aria-hidden="true"
+                />
+              )}
+              <Settings size={17} strokeWidth={1.9} className="tl-rail__icon" aria-hidden="true" />
+              <span className="tl-rail__text">Settings</span>
+            </>
+          )}
+        </NavLink>
+
+        {isAuthenticated && (
+          <Link to="/account" onClick={onNavigate} className="tl-rail__user">
+            <span className="tl-rail__avatar" aria-hidden="true">
+              {avatarInitial || displayName?.[0]?.toUpperCase() || 'U'}
+            </span>
+            <span className="tl-rail__user-meta">
+              <span className="tl-rail__user-name">{displayName || 'Your account'}</span>
+              <span className="tl-rail__user-sub">
+                {role === 'admin' ? 'Admin' : 'Signed in'}
+              </span>
+            </span>
+          </Link>
+        )}
+      </div>
+    </>
   )
 }
 
 export default function Navbar() {
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('timberloop-nav-collapsed') === 'true' } catch { return false }
+  })
   const treeCount = useForestStore((s) => s.trees.length)
+  const isAuthenticated = useUserStore((s) => s.isAuthenticated)
+  const displayName = useUserStore((s) => s.displayName)
+  const avatarInitial = useUserStore((s) => s.avatarInitial)
   const location = useLocation()
 
-  // A navigation always dismisses the mobile drawer.
+  // A navigation always dismisses the mobile sheet.
   useEffect(() => {
     setOpen(false)
   }, [location.pathname])
 
+  const openCommand = () => window.dispatchEvent(new CustomEvent('timberloop:command'))
+  const toggleCollapsed = () => setCollapsed((value) => {
+    const next = !value
+    try { localStorage.setItem('timberloop-nav-collapsed', String(next)) } catch { /* preference is optional */ }
+    return next
+  })
+
   return (
-    <header className="sticky top-0 z-50 border-b border-line/80 bg-surface/85 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Brand />
+    <>
+      <aside className={`tl-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="Sidebar">
+        <RailBody layoutId="rail-active" collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
+      </aside>
 
-        {/* Desktop nav */}
-        <nav aria-label="Primary" className="hidden lg:block">
-          <NavPills horizontal />
-        </nav>
-
-        {/* Right cluster */}
-        <div className="flex items-center gap-1 sm:gap-2">
+      <header className="tl-topbar">
+        <div className="tl-topbar__inner">
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('timberloop:command'))}
-            className="hidden items-center gap-2 rounded-full border border-line bg-surface2/60 px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-control-border hover:text-ink sm:inline-flex"
-            aria-label="Open command palette"
+            className="tl-topbar__menu"
+            aria-label="Open navigation"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            onClick={() => setOpen(true)}
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="tl-topbar__search-mobile"
+            aria-label="Search pages and actions"
+            onClick={openCommand}
+          >
+            <Search size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={openCommand}
+            className="tl-topbar__search"
+            aria-label="Search pages and actions"
             aria-keyshortcuts="Meta+K Control+K"
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <span className="hidden xl:inline">Search</span>
-            <span className="kbd hidden xl:inline-flex" aria-hidden="true">⌘K</span>
+            <Search size={15} strokeWidth={2} aria-hidden="true" />
+            <span className="tl-topbar__search-text">Search or jump to…</span>
+            <span className="kbd" aria-hidden="true">
+              ⌘K
+            </span>
           </button>
 
-          <ThemeToggle />
-
-          <span className="hidden lg:inline-flex">
-            <NotificationBell />
-          </span>
+          <span className="tl-topbar__spacer" />
 
           <Link
             to="/forest"
-            className="hidden items-center gap-1.5 rounded-full border border-line bg-surface2/60 px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-control-border hover:text-ink xl:inline-flex"
+            className="tl-topbar__tree"
+            aria-label={`Your forest: ${treeCount} ${treeCount === 1 ? 'tree' : 'trees'}`}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 3c-4 3.2-6 7-6 10a6 6 0 0 0 12 0c0-2.4-1.3-4.9-3.4-6.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {treeCount} {treeCount === 1 ? 'tree' : 'trees'}
+            <Trees size={14} aria-hidden="true" />
+            <span>
+              {treeCount} {treeCount === 1 ? 'tree' : 'trees'}
+            </span>
           </Link>
-
-          <button
-            type="button"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md2 text-muted transition-colors hover:bg-surface2 hover:text-ink lg:hidden"
-            aria-expanded={open}
-            aria-controls="mobile-nav"
-            aria-label={open ? 'Close navigation' : 'Open navigation'}
-            onClick={() => setOpen(!open)}
-          >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
+          <NotificationBell />
+          <ThemeToggle className="tl-topbar__icon" />
+          {isAuthenticated && (
+            <Link
+              to="/account"
+              aria-label={`Profile${displayName ? `: ${displayName}` : ''}`}
+              title="Your profile"
+              className="tl-topbar__profile"
+            >
+              {avatarInitial || displayName?.[0]?.toUpperCase() || 'U'}
+            </Link>
+          )}
         </div>
-      </div>
+      </header>
 
-      {/* Mobile drawer */}
-      {open && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-ink/30 backdrop-blur-sm lg:hidden"
-            onClick={() => setOpen(false)}
-            aria-hidden="true"
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent
+          id="mobile-nav"
+          side="left"
+          title="Navigation"
+          description="Move between pages in Timberloop."
+        >
+          <RailBody
+            layoutId="sheet-nav-active"
+            onNavigate={() => setOpen(false)}
+            closeButton={
+              <SheetClose asChild>
+                <button type="button" className="tl-sheet__close" aria-label="Close navigation">
+                  <X size={19} aria-hidden="true" />
+                </button>
+              </SheetClose>
+            }
           />
-          <nav
-            id="mobile-nav"
-            aria-label="Primary"
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-xs flex-col border-l border-line bg-surface px-4 py-4 shadow-pop lg:hidden animate-slide-down"
-          >
-            <div className="mb-5 flex items-center justify-between">
-              <Brand />
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-md2 text-muted hover:bg-surface2 hover:text-ink"
-                aria-label="Close navigation"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-
-            <NavPills horizontal={false} />
-
-            <div className="mt-auto border-t border-line pt-4">
-              <Link
-                to="/forest"
-                className="flex items-center justify-between rounded-lg2 px-3 py-2.5 text-[15px] font-semibold text-muted hover:bg-surface2 hover:text-ink"
-              >
-                My forest
-                <span className="chip chip--muted">{treeCount} {treeCount === 1 ? 'tree' : 'trees'}</span>
-              </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false)
-                  window.dispatchEvent(new CustomEvent('timberloop:command'))
-                }}
-                className="mt-2 flex w-full items-center justify-between rounded-lg2 px-3 py-2.5 text-left text-sm font-medium text-faint hover:bg-surface2 hover:text-ink"
-              >
-                Jump to…
-                <span className="kbd">⌘K</span>
-              </button>
-            </div>
-          </nav>
-        </>
-      )}
-    </header>
+        </SheetContent>
+      </Sheet>
+    </>
   )
 }
